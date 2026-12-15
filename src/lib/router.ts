@@ -2,6 +2,9 @@ import { useSyncExternalStore } from "react";
 import { normalizeUsername, parseRepoRef } from "./github";
 
 export type Route =
+  /** Public marketing page at `/`. */
+  | { name: "landing" }
+  /** App home at `/app`. */
   | { name: "home" }
   | { name: "analyze"; username: string | null }
   | { name: "compare"; first: string | null; second: string | null }
@@ -23,7 +26,7 @@ export function parseRoute(pathname: string, search = ""): Route {
     if (u) return { name: "analyze", username: u };
     const c = params.get("compare")?.split(",") ?? [];
     if (c.length === 2) return { name: "compare", first: normalizeUsername(c[0]), second: normalizeUsername(c[1]) };
-    return { name: "home" };
+    return { name: "landing" };
   }
 
   const [head, a, b, ...rest] = parts;
@@ -39,6 +42,7 @@ export function parseRoute(pathname: string, search = ""): Route {
     };
   }
   if (rest.length > 0) return { name: "not_found" };
+  if (head === "app" && !a) return { name: "home" };
   if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
   if (head === "contributions" && !b) return { name: "contributions", username: normalizeUsername(a) };
   if (head === "compare") return { name: "compare", first: normalizeUsername(a), second: normalizeUsername(b) };
@@ -56,9 +60,11 @@ export function parseRoute(pathname: string, search = ""): Route {
 
 export function buildPath(route: Route): string {
   switch (route.name) {
-    case "home":
+    case "landing":
     case "not_found":
       return "/";
+    case "home":
+      return "/app";
     case "analyze":
       return route.username ? `/analyze/${encodeURIComponent(route.username)}` : "/analyze";
     case "compare":

@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-15 — Design v2 and landing page (PR 12)
+- New design system (D-012): zinc surfaces, emerald brand, Geist / Geist Mono, Lucide icons, quieter buttons and chips (T-017).
+- App shell: grouped sidebar (Profiles, Repositories, Open source), API usage and settings in the sidebar footer, breadcrumb top bar, mobile drawer.
+- Every page now opens with a left-aligned page header; the app home moved to `/app` with one search box for users or `owner/repo`, a tools grid and recents.
+- Landing page at `/` (T-018): hero with an HTML product preview, programs strip, features, Repo Buddy spotlight, how it works, scoring, FAQ, CTA, footer.
+- Next: page-by-page polish (T-019), then GitHub sign-in (T-020).
+
 ## 2026-12-15 — My contributions (PR 11)
 - `/contributions/:user` (T-016): a user's merged pull requests to repositories they don't own (three search requests).
 - `lib/contributions.ts` credits each PR to programs: Hacktoberfest by October + label/topic, GSSoC by label (year from "gssoc24"), CNCF/Apache/Mozilla/Python by organization (D-011).

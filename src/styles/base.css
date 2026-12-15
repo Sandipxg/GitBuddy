@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 
 *,
 *::before,
@@ -16,8 +15,9 @@ html {
 body {
   min-height: 100vh;
   font-family: var(--font);
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.55;
+  font-feature-settings: "ss01", "cv11";
   color: var(--text);
   background-color: var(--bg);
   background-image: var(--page-glow);
@@ -71,8 +71,19 @@ button:disabled {
 h1,
 h2,
 h3 {
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  font-weight: 650;
+}
+code,
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+code {
+  padding: 0.05rem 0.35rem;
+  border-radius: 5px;
+  background: var(--surface-3);
 }
 
 :focus-visible {
@@ -82,7 +93,7 @@ h3 {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--blue) 30%, transparent);
+  background: color-mix(in srgb, var(--brand) 30%, transparent);
 }
 
 .text-gradient {
@@ -93,10 +104,13 @@ h3 {
 }
 
 .eyebrow {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--accent);
 }
@@ -117,71 +131,107 @@ h3 {
 }
 
 /* ------------------------------------------------------------- buttons */
-.btn {
+.btn,
+.pdf-export-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  min-height: 38px;
-  padding: 0.5rem 1rem;
+  min-height: 34px;
+  padding: 0.4rem 0.85rem;
   border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  font-size: 0.9rem;
-  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 550;
   line-height: 1;
   white-space: nowrap;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
-.btn:active:not(:disabled) {
+.btn:hover:not(:disabled),
+.pdf-export-btn:hover:not(:disabled) {
+  background: var(--surface-3);
+  border-color: var(--border-strong);
+  text-decoration: none;
+}
+.btn:active:not(:disabled),
+.pdf-export-btn:active:not(:disabled) {
   transform: translateY(1px);
 }
-.btn:disabled {
-  opacity: 0.55;
+.btn:disabled,
+.pdf-export-btn:disabled {
+  opacity: 0.5;
 }
 .btn--primary {
   background: var(--accent);
+  border-color: transparent;
   color: var(--accent-contrast);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 .btn--primary:hover:not(:disabled) {
-  background: var(--blue-strong);
+  background: var(--accent-strong);
+  border-color: transparent;
+  color: var(--accent-contrast);
 }
-.btn--ghost,
-.btn--secondary {
-  background: var(--surface);
-  border-color: var(--border);
+.btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+.btn--ghost:hover:not(:disabled) {
+  background: var(--surface-2);
   color: var(--text);
-}
-.btn--ghost:hover:not(:disabled),
-.btn--secondary:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: transparent;
 }
 .btn--sm {
-  min-height: 32px;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.82rem;
+  min-height: 30px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8rem;
+}
+.btn--lg {
+  min-height: 44px;
+  padding: 0.6rem 1.2rem;
+  font-size: 0.95rem;
+  border-radius: var(--radius);
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.3rem 0.75rem;
+  padding: 0.28rem 0.7rem;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--text);
-  font-size: 0.83rem;
-  font-weight: 600;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 .chip:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--border-strong);
+  color: var(--text);
+  background: var(--surface-2);
 }
 .chip--accent {
-  border-color: color-mix(in srgb, var(--green) 45%, var(--border));
-  color: var(--green);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.chip--accent:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.chip--active,
+.chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
 }
 
 /* ---------------------------------------------------------------- card */
@@ -192,14 +242,15 @@ h3 {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 1.5rem;
+  padding: 1.35rem;
   box-shadow: var(--shadow-sm);
 }
 .card-vignette h3,
 .card h3 {
-  font-size: 1rem;
-  font-weight: 700;
-  margin-bottom: 1.1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 1rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;

@@ -1,5 +1,13 @@
 # Decisions
 
+## D-012 — Design v2: zinc + emerald, sidebar shell, Geist, Lucide
+- **Date:** 2026-12-15
+- **Status:** Accepted
+- **Context:** The UI looked like a GitHub clone (GitHub blues and greys, a top nav that was running out of room with six tools). The goal is a production-grade product look and a public landing page.
+- **Decision:** Neutral zinc surfaces with a single emerald brand accent (a nod to contribution squares), Geist and Geist Mono self-hosted with Fontsource, Lucide icons, and an app shell with a grouped sidebar and breadcrumb top bar. The marketing page lives at `/` and the app home moves to `/app`.
+- **Alternatives considered:** Keep the top nav (too crowded at six tools, and worse on mobile); Tailwind + shadcn/ui (a rewrite of ~4,500 lines of working CSS for the same result); Google Fonts (an extra third-party request on every visit).
+- **Consequences:** Two new dependencies (`lucide-react`, `@fontsource-variable/geist*`). Existing pages pick up the look through tokens and the shared `.hero` page header; page internals are polished page by page.
+
 ## D-011 — Infer program credits from labels, topics and organizations
 - **Date:** 2026-12-15
 - **Status:** Accepted

@@ -12,6 +12,7 @@ A client-only single-page app. The browser talks directly to the public GitHub R
 | Routing | ~60-line History-API router (`src/lib/router.ts`) | [D-007](./Decisions.md#d-007--tiny-in-house-router) |
 | Charts | Recharts | |
 | Animation | Framer Motion | |
+| Icons & fonts | Lucide, Geist / Geist Mono (Fontsource, self-hosted) | [D-012](./Decisions.md#d-012--design-v2-zinc--emerald-sidebar-shell-geist-lucide) |
 | PDF | html2canvas / html-to-image → jsPDF (lazy-loaded) | |
 | Tests | Vitest + Testing Library | [D-003](./Decisions.md#d-003--vitest--testing-library-github-actions-ci) |
 | CI | GitHub Actions | |
@@ -19,7 +20,7 @@ A client-only single-page app. The browser talks directly to the public GitHub R
 ## System overview
 ```mermaid
 flowchart LR
-  U[Browser] --> R[router.ts<br/>/ · /analyze/:user · /compare/:a/:b · /repo/:owner/:name · /repo-compare/… · /programs/:id · /contributions/:user]
+  U[Browser] --> R[router.ts<br/>/ landing · /app · /analyze/:user · /compare/:a/:b · /repo/:owner/:name · /repo-compare/… · /programs/:id · /contributions/:user]
   R --> P[Pages]
   P --> H[useGithubProfile<br/>useRepoInsights · useRepoSearch]
   H --> Q[(TanStack Query cache<br/>sessionStorage)]
@@ -34,10 +35,10 @@ flowchart LR
 ## Folder structure
 ```
 src/
-  App.tsx            # shell: header + route switch
+  App.tsx            # landing page, or AppShell + route switch
   main.tsx           # providers (Query persister), theme bootstrap
-  pages/             # Home, Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
-  components/        # UI pieces (ProfileCard, ComparisonMetrics, charts, dialogs, header…)
+  pages/             # Landing (/), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
+  components/        # UI pieces (AppShell sidebar + top bar, BrandMark, tools list, ProfileCard, charts, dialogs…)
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
   hooks/             # useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
   lib/               # framework-free, unit-tested logic
@@ -51,12 +52,14 @@ src/
     contributions.ts #   program credits per PR, summary, CV Markdown
     issueFilters.ts  #   difficulty / age / comments / linked-PR filters → search qualifiers
     router.ts        #   parse/build routes, navigate(), useRoute()
+    navClick.ts      #   in-app navigation for real <a href> links
+    search.ts        #   "user or owner/repo" → route (app home search)
     format.ts        #   number/date/size formatting
     queryClient.ts   #   TanStack Query config + persister
     types.ts         #   GitHub API types (trimmed)
   stores/            # Zustand: settings (token), rate limit, recents
   utils/exportPdf.ts # DOM → canvas → multi-page A4 PDF
-  styles/            # tokens, base, shell, search, home, profile, compare, repo, feedback, export
+  styles/            # tokens, base, shell, search (page header), home, landing, profile, compare, repo, feedback, export
   test/              # Vitest setup and fixtures
 ```
 
@@ -123,7 +126,7 @@ GSoC, GSSoC, CNCF and the others have no browser-friendly API, so each program i
 Issue queries add `is:open no:assignee archived:false`, newest first. Filters (`lib/issueFilters.ts`) append qualifiers server-side: difficulty labels (`label:` OR lists), `created:>=`, `comments:0` / `comments:<=n`, `-linked:pr`, and sort by created / updated / fewest comments; repo queries require a push in the last 180 days, sorted by stars. A program view costs two searches. GitHub's secondary (burst) limit is reported as `rate_limited` with a "wait a minute" message. Repo reports show "Part of" badges from `programsForRepo()` (topics or owner org).
 
 ### Routing
-`useRoute()` subscribes to `popstate` via `useSyncExternalStore`. `navigate()` pushes a new history entry. Hosting needs an SPA fallback: `public/_redirects` (Netlify) and `vercel.json` (Vercel). Legacy `/?user=x` and `/?compare=a,b` links are understood too.
+`useRoute()` subscribes to `popstate` via `useSyncExternalStore`. `navigate()` pushes a new history entry. Hosting needs an SPA fallback: `public/_redirects` (Netlify) and `vercel.json` (Vercel). Legacy `/?user=x` and `/?compare=a,b` links are understood too. `/` is the public landing page (rendered without the app shell); `/app` is the app home.
 
 ### PDF export
 `ExportPdfButton` captures the `.pdf-capture-root` element. A `.pdf-capture-active` class forces a 1200 px print layout; html2canvas (fallback: html-to-image) renders it; jsPDF slices the canvas into A4 pages with a header band and page numbers. Avatars are converted to data URLs first (`useExportableAvatarSrc`) so the canvas isn't tainted.

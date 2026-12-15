@@ -11,33 +11,36 @@
 - **Constraints:** client-only, free hosting (Netlify), unauthenticated GitHub API = 60 requests / hour / IP.
 
 ## Design system
-Tokens live in `src/styles/tokens.css`; dark is the default, `html[data-theme="light"]` overrides. Components only use tokens.
+Design v2 (D-012). Tokens live in `src/styles/tokens.css`; dark is the default, `html[data-theme="light"]` overrides. Components only use tokens.
 
 ### Colours
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `--bg` | #0b0f14 | #f6f8fa | Page background |
-| `--surface` / `--surface-2` / `--surface-3` | #11161d / #161c25 / #1d2530 | #fff / #f6f8fa / #eef1f4 | Cards, insets, tracks |
-| `--border` | #252d38 | #d8dee4 | Hairlines |
-| `--text` / `--text-muted` / `--text-subtle` | #e6edf3 / #8d96a0 / #6b7480 | #1f2328 / #59636e / #818b98 | Copy |
-| `--blue` (accent) | #4493f8 | #0969da | Links, primary buttons, developer 1 |
-| `--green` | #3fb950 | #1a7f37 | Success, winner, developer 2 |
-| `--amber`, `--red`, `--purple` | | | Warnings / leaders, errors / legend tier, persona |
-| `--gradient-brand` | blue → purple → green | | Logo mark, hero accent, VS pill |
+| `--bg` | #09090b | #fafafa | Page background |
+| `--surface` / `--surface-2` / `--surface-3` | #111113 / #18181b / #212125 | #fff / #f4f4f5 / #e9e9ec | Cards, insets, tracks |
+| `--border` / `--border-strong` | #25252a / #35353c | #e4e4e7 / #d4d4d8 | Hairlines |
+| `--text` / `--text-muted` / `--text-subtle` | #f4f4f5 / #a1a1aa / #71717a | #09090b / #52525b / #8a8a93 | Copy |
+| `--brand` (= `--accent`) | #34d399 (emerald) | #059669 | Primary buttons, active nav, links, charts |
+| `--brand-contrast` | #03140d | #fff | Text on brand buttons |
+| `--blue`, `--green`, `--amber`, `--red`, `--purple`, `--pink`, `--teal` | | | Data colours, tool tiles, states |
+| `--ring` | brand at 28% | | Focus ring on inputs |
 
 Tier colours: enthusiast = subtle grey, active = amber, rising = blue, elite = green, legend = red.
 
 ### Typography
-- Inter (400–800), system fallback; monospace stack for formulas and keyboard hints.
-- Headings 800 weight, tight letter-spacing (−0.02 to −0.035em). Numbers use `tabular-nums`.
+- Geist Variable for text, Geist Mono Variable for eyebrows, labels, numbers in previews and code (self-hosted via `@fontsource-variable/*`).
+- Headings weight 650 with tight tracking (−0.025 to −0.045em); body 15 px. Numbers use `tabular-nums`.
 
 ### Spacing & layout
-- Content max-width 1180 px; radii 8 / 12 / 18 / 24 px; cards are `--surface` with a 1 px border and a small shadow.
-- Breakpoints: 960 px (score badge wraps), 760 px (single-column insights, nav row), 560 px (stacked hero).
+- App shell: 248 px sidebar (grouped nav, API usage, settings/theme) and a sticky 56 px top bar with breadcrumbs. Below 960 px the sidebar becomes a drawer.
+- Every page opens with a left-aligned page header (`.hero`: eyebrow, title, description, input, actions) above a hairline.
+- Content max-width 1160 px; radii 6 / 10 / 14 / 20 px; cards are `--surface` with a 1 px border.
+- Landing page (`/`, `lp-` classes) has its own top nav, hero with an HTML product preview, and 1160 px sections.
 
 ### Motion
-- 150–200 ms colour/border transitions; Framer Motion for page fades and home hero stagger; everything respects `prefers-reduced-motion`.
+- 150–200 ms colour/border transitions; Framer Motion for page fades and the landing hero stagger; everything respects `prefers-reduced-motion`.
 
 ### Components & tone
-- Hand-written CSS components (no UI library): buttons (`.btn--primary/--ghost`), chips, cards, pills, modal.
+- Hand-written CSS components (no UI library): buttons (`.btn`, `--primary`, `--ghost`, `--sm`, `--lg`; `.pdf-export-btn` is the secondary style), chips, cards, pills, modal.
+- Icons: Lucide (`lucide-react`); `GithubIcon` for the GitHub mark; `BrandMark` (3×3 contribution squares) is the logo.
 - Copy is short, plain and friendly; numbers are always explained (score breakdown, tooltips).

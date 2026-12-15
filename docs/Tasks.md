@@ -3,6 +3,8 @@
 _Last updated: 2026-12-15_
 
 ## 🟡 In progress
+- [ ] T-019 Page-by-page restyle on design v2
+- [ ] T-020 Compulsory sign-in with GitHub (Better Auth)
 
 ## 🔜 Up next
 
@@ -14,6 +16,8 @@ _Last updated: 2026-12-15_
 - [ ] Playwright smoke tests
 
 ## ✅ Done (recent)
+- [x] T-017 Design v2: tokens, Geist, Lucide, sidebar app shell, page headers, app home at /app (2026-12-15)
+- [x] T-018 Landing page at / with product preview, features, FAQ (2026-12-15)
 - [x] T-016 My contributions: merged PRs to other projects, program credits, CV Markdown (2026-12-15)
 - [x] T-015 Repo Buddy compare: two repos side by side with a recommendation (2026-12-15)
 - [x] T-014 Issue filters on program pages: difficulty, age, comments, linked PR, presets (2026-12-15)

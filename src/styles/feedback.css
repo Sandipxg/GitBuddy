@@ -67,9 +67,4 @@
   color: var(--accent);
 }
 
-.not-found .hero h1 {
-  font-size: 5rem;
-}
-.not-found .btn {
-  margin-top: 1rem;
-}
+

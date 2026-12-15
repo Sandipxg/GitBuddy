@@ -963,11 +963,6 @@ a.badge:hover {
   border: 1px solid var(--border);
   background: var(--surface-2);
 }
-.chip--active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
 .issue-filters__reset {
   color: var(--text-muted);
 }

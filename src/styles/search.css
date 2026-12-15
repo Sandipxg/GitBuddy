@@ -4,40 +4,64 @@
   width: 100%;
   max-width: var(--content-width);
   margin: 0 auto;
-  padding: 3rem 1.5rem 4rem;
+  padding: 2rem 1.75rem 4rem;
 }
 .dashboard {
   width: 100%;
   max-width: var(--content-width);
   margin: 0 auto;
-  padding: 3.5rem 1.5rem 4rem;
+  padding: 2.25rem 1.75rem 4rem;
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
+  gap: 2rem;
+}
+@media (max-width: 560px) {
+  .page,
+  .dashboard {
+    padding: 1.5rem 1rem 3rem;
+  }
 }
 
+/* Page header: every page opens with one. */
 .hero {
+  position: relative;
   width: 100%;
-  max-width: 760px;
-  margin: 0 auto;
-  text-align: center;
-  animation: fade-up 0.4s var(--ease);
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  animation: fade-up 0.35s var(--ease);
 }
-.hero h1 {
-  font-size: clamp(2rem, 4.5vw, 3rem);
-  font-weight: 800;
+.hero .eyebrow {
   margin-bottom: 0.6rem;
 }
+.hero h1 {
+  font-size: clamp(1.6rem, 2.6vw, 2.05rem);
+  font-weight: 650;
+  margin-bottom: 0.45rem;
+}
 .hero > p {
-  font-size: 1.08rem;
+  max-width: 640px;
+  font-size: 0.98rem;
   color: var(--text-muted);
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.4rem;
+}
+.hero--compact {
+  padding-bottom: 1.4rem;
 }
 .hero--compact h1 {
-  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  font-size: 1.35rem;
+  margin-bottom: 0.9rem;
 }
 .hero--compact > p {
   display: none;
+}
+.hero .search-form,
+.hero .comparison-search {
+  margin: 0;
+}
+.hero .recents {
+  justify-content: flex-start;
+  margin-left: 0;
 }
 
 /* ------------------------------------------------------- username search */
@@ -49,16 +73,16 @@
   width: 100%;
   max-width: 640px;
   margin: 0 auto;
-  padding: 0.4rem;
-  border-radius: var(--radius-lg);
+  padding: 0.3rem;
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-sm);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .search-form:focus-within {
   border-color: var(--accent);
-  box-shadow: var(--shadow), 0 0 0 4px var(--accent-soft);
+  box-shadow: var(--shadow-sm), var(--ring);
 }
 .search-field {
   flex: 1;
@@ -73,8 +97,8 @@
 .search-field input {
   flex: 1;
   min-width: 0;
-  height: 46px;
-  padding: 0 0.75rem;
+  height: 40px;
+  padding: 0 0.65rem;
   border: 0;
   background: transparent;
   font-size: 1rem;
@@ -94,16 +118,17 @@
   color: var(--text-muted);
 }
 .search-form > button {
-  height: 46px;
-  padding: 0 1.5rem;
-  border-radius: var(--radius);
+  height: 40px;
+  padding: 0 1.2rem;
+  border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--accent-contrast);
-  font-weight: 700;
+  font-size: 0.9rem;
+  font-weight: 600;
   transition: background 0.15s ease, opacity 0.15s ease;
 }
 .search-form > button:hover:not(:disabled) {
-  background: var(--blue-strong);
+  background: var(--accent-strong);
 }
 .search-form > button:disabled {
   opacity: 0.5;
@@ -130,11 +155,11 @@
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
-  padding: 1.25rem;
-  border-radius: var(--radius-xl);
+  padding: 1rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-sm);
   display: grid;
   gap: 1rem;
 }
@@ -157,9 +182,9 @@
   color: var(--text-muted);
 }
 .input-group input {
-  height: 46px;
-  padding: 0 0.9rem;
-  border-radius: var(--radius);
+  height: 42px;
+  padding: 0 0.85rem;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--bg);
   font-size: 1rem;
@@ -168,7 +193,7 @@
 .input-group input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: var(--ring);
 }
 .input-group input::placeholder {
   color: var(--text-subtle);
@@ -176,8 +201,8 @@
 .swap-button {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: 1px solid var(--border);
   background: var(--surface-2);
@@ -198,11 +223,11 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  height: 48px;
-  border-radius: var(--radius);
-  background: var(--green);
-  color: #fff;
-  font-weight: 700;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
   transition: filter 0.15s ease, opacity 0.15s ease;
 }
 .search-button:hover:not(:disabled) {
@@ -236,7 +261,7 @@
 .hero-pdf-row {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.5rem;
   margin-top: 1.25rem;
 }

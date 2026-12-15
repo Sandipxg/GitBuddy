@@ -5,37 +5,6 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-.pdf-export-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  min-height: 34px;
-  padding: 0.35rem 0.85rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.83rem;
-  font-weight: 600;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
-}
-.pdf-export-btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.pdf-export-btn:disabled {
-  opacity: 0.5;
-}
-.pdf-export-btn:not(.pdf-export-btn--preview):not(.pdf-export-btn--share) {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
-}
-.pdf-export-btn:not(.pdf-export-btn--preview):not(.pdf-export-btn--share):hover:not(:disabled) {
-  background: var(--blue-strong);
-  color: var(--accent-contrast);
-}
 .pdf-export-btn__busy {
   width: 14px;
   height: 14px;

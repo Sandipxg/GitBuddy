@@ -2,7 +2,9 @@ import { buildPath, parseRoute } from "./router";
 
 describe("router", () => {
   it.each([
-    ["/", "", { name: "home" }],
+    ["/", "", { name: "landing" }],
+    ["/app", "", { name: "home" }],
+    ["/app/x", "", { name: "not_found" }],
     ["/analyze", "", { name: "analyze", username: null }],
     ["/analyze/torvalds", "", { name: "analyze", username: "torvalds" }],
     ["/analyze/bad%20name", "", { name: "analyze", username: null }],
@@ -33,6 +35,7 @@ describe("router", () => {
   it("builds paths that round-trip", () => {
     const routes = [
       { name: "home" as const },
+      { name: "landing" as const },
       { name: "analyze" as const, username: "torvalds" },
       { name: "compare" as const, first: "a", second: "b" },
       { name: "repo" as const, owner: "facebook", repo: "react" },
