@@ -25,7 +25,7 @@ export default function Dashboard({ username }: { username: string | null }) {
 
   return (
     <div className="dashboard">
-      <section className="hero">
+      <section className={`hero${username ? " hero--compact" : ""}`}>
         <h1>GitHub Profile Analyzer</h1>
         <p>Score, languages, activity and repository quality for any public GitHub profile.</p>
 

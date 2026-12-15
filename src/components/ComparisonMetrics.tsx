@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import { useGithubProfile } from "../hooks/useGithubProfile";
+import { useExportableAvatarSrc } from "../hooks/useExportableAvatarSrc";
 import { COMPARE_METRICS, compareValues, tally, winner, type Side } from "../lib/compare";
 import { formatDate, formatNumber } from "../lib/format";
 import type { GitHubProfile } from "../lib/types";
@@ -21,7 +22,9 @@ function ProfileSummary({
   side,
   score,
   isOverallWinner,
+  avatarSrc: src,
 }: {
+  avatarSrc: string;
   profile: GitHubProfile;
   side: Exclude<Side, "tie">;
   score: number;
@@ -31,7 +34,12 @@ function ProfileSummary({
   return (
     <div className={`compare-profile-summary ${side}`}>
       <div className="compare-profile-main">
-        <img src={user.avatar_url} alt={`${user.login}'s avatar`} referrerPolicy="no-referrer" />
+        <img
+          src={src}
+          alt={`${user.login}'s avatar`}
+          referrerPolicy="no-referrer"
+          {...(/^https?:\/\//.test(src) ? { crossOrigin: "anonymous" as const } : {})}
+        />
         <div>
           <span className="compare-profile-kicker">{side === "first" ? "Developer 1" : "Developer 2"}</span>
           <h3>{user.name || user.login}</h3>
@@ -67,7 +75,9 @@ export default function ComparisonMetrics({ usernames, onExportReady }: Props) {
   const first = useGithubProfile(usernames.first);
   const second = useGithubProfile(usernames.second);
 
-  const ready = !!first.data && !!second.data;
+  const avatarA = useExportableAvatarSrc(first.data?.user.avatar_url ?? "");
+  const avatarB = useExportableAvatarSrc(second.data?.user.avatar_url ?? "");
+  const ready = !!first.data && !!second.data && avatarA.exportReady && avatarB.exportReady;
 
   useEffect(() => {
     onExportReady?.(ready);
@@ -137,9 +147,9 @@ export default function ComparisonMetrics({ usernames, onExportReady }: Props) {
       </div>
 
       <div className="compare-summary-grid">
-        <ProfileSummary profile={first.data} side="first" score={a.score} isOverallWinner={overall === "first"} />
+        <ProfileSummary profile={first.data} avatarSrc={avatarA.src} side="first" score={a.score} isOverallWinner={overall === "first"} />
         <div className="compare-vs-pill">VS</div>
-        <ProfileSummary profile={second.data} side="second" score={b.score} isOverallWinner={overall === "second"} />
+        <ProfileSummary profile={second.data} avatarSrc={avatarB.src} side="second" score={b.score} isOverallWinner={overall === "second"} />
       </div>
 
       <div className="compare-table" aria-label="GitHub profile metrics">

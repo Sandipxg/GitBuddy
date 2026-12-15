@@ -38,7 +38,14 @@ export default function AppHeader({ route }: { route: Route }) {
             navigate({ name: "home" });
           }}
         >
-          <img src="/Gpa.png" alt="" width={28} height={28} />
+          <span className="app-logo__mark" aria-hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 19V9" />
+              <path d="M10 19V5" />
+              <path d="M16 19v-7" />
+              <path d="M22 19H2" />
+            </svg>
+          </span>
           <span>
             GitHub <strong>Analyzer</strong>
           </span>

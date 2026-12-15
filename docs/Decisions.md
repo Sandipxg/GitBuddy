@@ -1,5 +1,13 @@
 # Decisions
 
+## D-008 — Hand-written CSS design system instead of Tailwind
+- **Date:** 2026-12-15
+- **Status:** Accepted
+- **Context:** The UI needed a full restyle. Tailwind + shadcn/ui are suggested (not confirmed) preferences.
+- **Decision:** Rewrite the stylesheets as plain CSS on design tokens, keeping the existing class names. The PDF capture relies on specific class names and `!important` print overrides, and the app is small.
+- **Alternatives considered:** Tailwind + shadcn/ui: a much bigger diff touching every component, and the PDF capture rules would need rework.
+- **Consequences:** No new build tooling. Revisit if the component count grows a lot.
+
 ## D-007 — Tiny in-house router
 - **Date:** 2026-12-15
 - **Status:** Accepted

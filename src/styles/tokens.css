@@ -1,0 +1,103 @@
+/* Design tokens. Dark is the default; light overrides below. */
+
+:root {
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg: #0b0f14;
+  --surface: #11161d;
+  --surface-2: #161c25;
+  --surface-3: #1d2530;
+  --border: #252d38;
+  --border-strong: #343e4b;
+
+  /* text */
+  --text: #e6edf3;
+  --text-muted: #8d96a0;
+  --text-subtle: #6b7480;
+
+  /* accents */
+  --blue: #4493f8;
+  --blue-strong: #1f6feb;
+  --green: #3fb950;
+  --amber: #d29922;
+  --orange: #db6d28;
+  --red: #f85149;
+  --purple: #a371f7;
+  --pink: #db61a2;
+
+  --accent: var(--blue);
+  --accent-contrast: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--blue) 14%, transparent);
+  --green-soft: color-mix(in srgb, var(--green) 14%, transparent);
+
+  --gradient-brand: linear-gradient(120deg, #4493f8 0%, #a371f7 55%, #3fb950 100%);
+  --gradient-blue: linear-gradient(135deg, #4493f8 0%, #1f6feb 100%);
+  --page-glow:
+    radial-gradient(900px 500px at 10% -10%, rgba(68, 147, 248, 0.14), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(163, 113, 247, 0.1), transparent 60%);
+
+  /* shape & depth */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.45);
+
+  /* type */
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  /* layout */
+  --content-width: 1180px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Legacy aliases used by inline styles / charts. */
+  --bg-primary: var(--bg);
+  --bg-secondary: var(--surface);
+  --bg-card: var(--surface);
+  --accent-blue: var(--blue);
+  --accent-green: var(--green);
+  --text-primary: var(--text);
+  --text-secondary: var(--text-muted);
+  --border-color: var(--border);
+  --shadow-md: var(--shadow);
+  --repo-item-bg: var(--surface-2);
+  --glass-bg: var(--surface-2);
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f6f8fa;
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --surface-3: #eef1f4;
+  --border: #d8dee4;
+  --border-strong: #c1c8d0;
+
+  --text: #1f2328;
+  --text-muted: #59636e;
+  --text-subtle: #818b98;
+
+  --blue: #0969da;
+  --blue-strong: #0550ae;
+  --green: #1a7f37;
+  --amber: #9a6700;
+  --orange: #bc4c00;
+  --red: #cf222e;
+  --purple: #8250df;
+  --pink: #bf3989;
+
+  --gradient-brand: linear-gradient(120deg, #0969da 0%, #8250df 55%, #1a7f37 100%);
+  --gradient-blue: linear-gradient(135deg, #0969da 0%, #0550ae 100%);
+  --page-glow:
+    radial-gradient(900px 500px at 10% -10%, rgba(9, 105, 218, 0.09), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(130, 80, 223, 0.07), transparent 60%);
+
+  --shadow-sm: 0 1px 2px rgba(31, 35, 40, 0.08);
+  --shadow: 0 8px 24px rgba(31, 35, 40, 0.08);
+  --shadow-lg: 0 24px 64px rgba(31, 35, 40, 0.16);
+}

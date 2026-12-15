@@ -49,7 +49,7 @@ src/
     types.ts         #   GitHub API types (trimmed)
   stores/            # Zustand: settings (token), rate limit, recents
   utils/exportPdf.ts # DOM → canvas → multi-page A4 PDF
-  styles/            # CSS (tokens + components)
+  styles/            # tokens, base, shell, search, home, profile, compare, feedback, export
   test/              # Vitest setup and fixtures
 ```
 

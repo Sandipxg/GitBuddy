@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-15 — UI overhaul (PR 4)
+- Replaced `index.css` / `App.css` / `Home.css` (~2,800 lines, much of it dead or global element overrides) with a token-based design system in `src/styles/` (T-007).
+- New home page: search-first hero, example profiles, tool cards, feature grid, "how the score works" with the tier ladder.
+- Fixed the mobile layout (profile card overflowed at 390 px); verified 390 px and 1300 px in light and dark.
+- **Fix:** comparison PDF showed broken avatars (export started before the avatars were converted to data URLs).
+- Added component tests for `SearchBar` and `RepoList` (66 tests).
+- Next: comparison/analyzer feature extras (T-008, T-009).
+
 ## 2026-12-15 — Routing & app shell (PR 3)
 - URL routes `/analyze/:user` and `/compare/:a/:b` with a tiny History-API router; browser back/forward works; share button copies the link (T-005).
 - Sticky header with Analyze / Compare nav, live rate-limit pill, settings dialog (token is validated before saving, clear cache / recents) (T-006).

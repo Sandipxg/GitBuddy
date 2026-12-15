@@ -5,7 +5,6 @@ _Last updated: 2026-12-15_
 ## 🟡 In progress
 
 ## 🔜 Up next
-- [ ] T-007 UI refresh: design tokens, home page, responsive profile/comparison layouts (mobile is broken today)
 - [ ] T-008 Comparison upgrades: radar chart, language overlap, unified scoring breakdown
 - [ ] T-009 Analyzer extras: highlights / achievements, top repos, share link
 
@@ -15,6 +14,7 @@ _Last updated: 2026-12-15_
 - [ ] Playwright smoke tests
 
 ## ✅ Done (recent)
+- [x] T-007 UI refresh: design tokens, new home page, responsive layouts, dark/light polish (2026-12-15)
 - [x] T-010 All source migrated to TypeScript (2026-12-15)
 - [x] T-006 Settings dialog (token, clear cache), rate-limit indicator, recent searches (2026-12-15)
 - [x] T-005 URL routing with shareable links and working back button (2026-12-15)

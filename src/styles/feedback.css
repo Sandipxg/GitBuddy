@@ -1,0 +1,75 @@
+/* Loading, empty and error states */
+
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 50%;
+  }
+  to {
+    background-position: 0 50%;
+  }
+}
+.skeleton-container {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+}
+.skeleton-container .profile-info {
+  flex: 1;
+}
+.stats-inline {
+  display: flex;
+  gap: 1rem;
+}
+
+.error-message {
+  max-width: 620px;
+  margin: 1rem auto;
+  padding: 1.75rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--red) 35%, var(--border));
+  background: color-mix(in srgb, var(--red) 6%, var(--surface));
+  text-align: center;
+}
+.error-message--rate_limited {
+  border-color: color-mix(in srgb, var(--amber) 40%, var(--border));
+  background: color-mix(in srgb, var(--amber) 7%, var(--surface));
+}
+.error-message__title {
+  display: block;
+  font-size: 1.1rem;
+  margin-bottom: 0.35rem;
+}
+.error-message p {
+  color: var(--text-muted);
+}
+.error-message__hint {
+  margin-top: 0.35rem;
+  font-size: 0.87rem;
+}
+.error-message__retry {
+  margin-top: 1rem;
+  min-height: 36px;
+  padding: 0.4rem 1.1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-weight: 600;
+}
+.error-message__retry:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.not-found .hero h1 {
+  font-size: 5rem;
+}
+.not-found .btn {
+  margin-top: 1rem;
+}

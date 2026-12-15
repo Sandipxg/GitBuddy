@@ -2,10 +2,15 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { queryClient, queryPersister, CACHE_MAX_AGE } from "./lib/queryClient";
-import "./index.css";
-import "./App.css";
-import "./styles/components.css";
+import "./styles/tokens.css";
+import "./styles/base.css";
 import "./styles/shell.css";
+import "./styles/search.css";
+import "./styles/home.css";
+import "./styles/profile.css";
+import "./styles/compare.css";
+import "./styles/feedback.css";
+import "./styles/export.css";
 import App from "./App";
 
 {

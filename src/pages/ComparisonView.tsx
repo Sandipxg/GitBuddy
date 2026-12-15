@@ -28,7 +28,7 @@ export default function ComparisonView({ first, second }: { first: string | null
 
   return (
     <div className="dashboard comparison-view">
-      <section className="hero">
+      <section className={`hero${both ? " hero--compact" : ""}`}>
         <h1>Compare GitHub Profiles</h1>
         <p>Put two developers side by side across ten metrics, scored the same way.</p>
 
