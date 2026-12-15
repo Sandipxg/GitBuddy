@@ -61,6 +61,9 @@ export default function AppHeader({ route }: { route: Route }) {
           <NavLink to={{ name: "repo", owner: null, repo: null }} active={route.name === "repo"}>
             Repo Buddy
           </NavLink>
+          <NavLink to={{ name: "programs", id: null, org: null }} active={route.name === "programs"}>
+            Programs
+          </NavLink>
         </nav>
 
         <div className="app-header__actions">

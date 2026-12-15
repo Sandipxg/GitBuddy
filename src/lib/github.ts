@@ -1,5 +1,7 @@
 import type {
   DiscoverRepo,
+  DiscoverIssue,
+  DiscoverIssueResult,
   DiscoverResult,
   GitHubLicense,
   GitHubProfile,
@@ -123,17 +125,23 @@ async function request<T>(path: string, opts: InternalOptions = {}): Promise<T> 
       rateLimit,
     );
   }
-  if ((res.status === 403 || res.status === 429) && (rateLimit?.remaining === 0 || res.status === 429)) {
-    throw new GitHubApiError("rate_limited", "GitHub's API rate limit was reached.", res.status, rateLimit);
-  }
-  let message = `GitHub returned an error (${res.status}).`;
+  let body: { message?: string } | null = null;
   try {
-    const body = (await res.json()) as { message?: string };
-    if (body?.message) message = body.message;
+    body = (await res.json()) as { message?: string };
   } catch {
     /* ignore non-JSON bodies */
   }
-  throw new GitHubApiError("unknown", message, res.status, rateLimit);
+  // Primary limit (remaining = 0), 429, or GitHub's "secondary rate limit" for bursts of searches.
+  if (
+    (res.status === 403 || res.status === 429) &&
+    (rateLimit?.remaining === 0 || res.status === 429 || /rate limit/i.test(body?.message ?? ""))
+  ) {
+    const secondary = rateLimit !== null && rateLimit.remaining > 0 && res.status !== 429;
+    throw secondary
+      ? new GitHubApiError("rate_limited", "GitHub is slowing down rapid searches. Wait a minute and try again.", res.status, null)
+      : new GitHubApiError("rate_limited", "GitHub's API rate limit was reached.", res.status, rateLimit);
+  }
+  throw new GitHubApiError("unknown", body?.message || `GitHub returned an error (${res.status}).`, res.status, rateLimit);
 }
 
 /* ----------------------------------------------------------------------------
@@ -487,6 +495,36 @@ export async function searchRepositories(
       forks_count: r.forks_count ?? 0,
       open_issues_count: r.open_issues_count ?? 0,
       pushed_at: r.pushed_at ?? null,
+    })),
+  };
+}
+
+interface RawSearchIssue {
+  id: number;
+  number: number;
+  title: string;
+  html_url: string;
+  repository_url: string;
+  labels: (string | { name?: string })[];
+  comments: number;
+  created_at: string;
+}
+
+/** Issue search (used by Programs & organizations). Shares the search API's small limit. */
+export async function searchIssues(query: string, opts?: RequestOptions): Promise<DiscoverIssueResult> {
+  const params = new URLSearchParams({ q: query, sort: "created", order: "desc", per_page: "30" });
+  const body = await request<{ total_count: number; items: RawSearchIssue[] }>(`/search/issues?${params}`, opts);
+  return {
+    total: body.total_count,
+    items: body.items.map<DiscoverIssue>((i) => ({
+      id: i.id,
+      number: i.number,
+      title: i.title,
+      html_url: i.html_url,
+      repo: i.repository_url.split("/").slice(-2).join("/"),
+      labels: i.labels.map((l) => (typeof l === "string" ? l : (l.name ?? ""))).filter(Boolean),
+      comments: i.comments,
+      created_at: i.created_at,
     })),
   };
 }

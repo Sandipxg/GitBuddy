@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-15 — Programs & organizations (PR 8)
+- New `/programs` section (T-013): GSoC, GSSoC, CNCF, Hacktoberfest, Apache, Mozilla, Python and first-timers. Each shows open unassigned beginner issues and active projects, plus official links and caveats.
+- Any GitHub organization at `/programs/org/:login`. CNCF projects and past GSoC orgs appear as chips that open their organization view.
+- Repo reports show "Part of" badges (e.g. CNCF, GSSoC, Hacktoberfest); the Repo Buddy landing page links every program.
+- GitHub's secondary (burst) search limit now shows a clear "wait a minute" message; header nav fits four items on 360 px screens.
+- Decision D-010; backlog ideas added to Tasks.
+
 ## 2026-12-15 — Repo Buddy (PR 7)
 - New section at `/repo` and `/repo/:owner/:name` (T-012): repository analytics (stars, contributors, commit activity, PR merge stats, languages, top contributors, releases).
 - Beginner-friendliness score out of 100 with five explained checks, a verdict, warnings and step-by-step "your first contribution" guide; beginner issues are found through the repo's own labels.

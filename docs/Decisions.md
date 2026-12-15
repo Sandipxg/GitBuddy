@@ -1,5 +1,16 @@
 # Decisions
 
+## D-010 — Programs as GitHub search scopes
+- **Date:** 2026-12-15
+- **Status:** Accepted
+- **Context:** Users want GSoC, GSSoC, CNCF and other programs' projects in Repo Buddy. None of them offers a public API that a browser can call (CORS), and the app has no backend.
+- **Decision:** Describe each program as GitHub searches (topics, issue labels, organizations) in `src/lib/programs.ts`. Link the official sites, which stay the source of truth for dates and the current participant list. GSoC organizations are shown as past participants only, and are never used to claim that a repo is "part of GSoC".
+- **Alternatives considered:**
+  - Scraping official sites: no CORS, breaks often.
+  - A build-time snapshot of program data: goes stale.
+  - A backend proxy: out of scope (see Aim).
+- **Consequences:** Coverage depends on maintainers tagging repos and issues. Adding a program means adding one object and a test. Searches share GitHub's small search limit, so each view uses exactly two.
+
 ## D-009 — Repo Buddy scoring heuristic
 - **Date:** 2026-12-15
 - **Status:** Accepted

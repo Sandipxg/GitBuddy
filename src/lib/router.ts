@@ -6,6 +6,7 @@ export type Route =
   | { name: "analyze"; username: string | null }
   | { name: "compare"; first: string | null; second: string | null }
   | { name: "repo"; owner: string | null; repo: string | null }
+  | { name: "programs"; id: string | null; org: string | null }
   | { name: "not_found" };
 
 /** Parses a pathname (plus legacy query params) into a route. */
@@ -26,6 +27,11 @@ export function parseRoute(pathname: string, search = ""): Route {
   if (rest.length > 0) return { name: "not_found" };
   if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
   if (head === "compare") return { name: "compare", first: normalizeUsername(a), second: normalizeUsername(b) };
+  if (head === "programs") {
+    if (a === "org") return b ? { name: "programs", id: null, org: normalizeUsername(b) } : { name: "not_found" };
+    if (b) return { name: "not_found" };
+    return { name: "programs", id: a && /^[a-z0-9-]{1,40}$/.test(a) ? a : null, org: null };
+  }
   if (head === "repo") {
     const ref = a && b ? parseRepoRef(`${a}/${b}`) : null;
     return { name: "repo", owner: ref?.owner ?? null, repo: ref?.repo ?? null };
@@ -44,6 +50,9 @@ export function buildPath(route: Route): string {
       return route.first && route.second
         ? `/compare/${encodeURIComponent(route.first)}/${encodeURIComponent(route.second)}`
         : "/compare";
+    case "programs":
+      if (route.org) return `/programs/org/${encodeURIComponent(route.org)}`;
+      return route.id ? `/programs/${encodeURIComponent(route.id)}` : "/programs";
     case "repo":
       return route.owner && route.repo
         ? `/repo/${encodeURIComponent(route.owner)}/${encodeURIComponent(route.repo)}`

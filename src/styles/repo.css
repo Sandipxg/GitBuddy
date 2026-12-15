@@ -696,3 +696,259 @@ a.badge:hover {
 .pdf-capture-active .repo-buddy-link {
   display: none;
 }
+
+/* ------------------------------------------------------------ programs & organizations */
+.repo-programs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.repo-programs > span {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.repo-programs .chip,
+.program-orgs .chip {
+  padding: 0.2rem 0.65rem;
+  font-size: 0.78rem;
+}
+.program-orgs .chip img {
+  border-radius: 4px;
+}
+.repo-programs-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+  padding: 1.25rem 1.4rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--purple) 35%, var(--border));
+  background:
+    radial-gradient(500px 160px at 0% 0%, color-mix(in srgb, var(--purple) 12%, transparent), transparent 70%),
+    var(--surface);
+}
+.repo-programs-strip h2 {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.repo-programs-strip p {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.program-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1.75rem;
+}
+.program-card {
+  --program: var(--accent);
+  display: flex;
+  gap: 0.8rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+.program-card:hover {
+  border-color: var(--program);
+  transform: translateY(-2px);
+}
+.program-card.is-active {
+  border-color: var(--program);
+  background:
+    linear-gradient(color-mix(in srgb, var(--program) 10%, transparent), transparent),
+    var(--surface);
+  box-shadow: 0 0 0 1px var(--program);
+}
+.program-card__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius);
+  font-size: 1.3rem;
+  background: color-mix(in srgb, var(--program) 14%, transparent);
+}
+.program-card__body {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.program-card__body strong {
+  font-size: 0.98rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.program-card__body small {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--program);
+}
+.program-card__tagline {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+.program-grid--compact .program-card__tagline {
+  display: none;
+}
+.program-grid--compact .program-card {
+  align-items: center;
+  padding: 0.7rem 0.8rem;
+}
+.program-grid--compact .program-card__icon {
+  width: 34px;
+  height: 34px;
+  font-size: 1.05rem;
+}
+.programs-hint {
+  text-align: center;
+  color: var(--text-muted);
+}
+.programs-hint code,
+.program-note code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+.program-detail {
+  --program: var(--accent);
+  display: grid;
+  gap: 1.25rem;
+}
+.program-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 1.6rem;
+  border-color: color-mix(in srgb, var(--program) 40%, var(--border));
+  background:
+    radial-gradient(600px 200px at 0% 0%, color-mix(in srgb, var(--program) 12%, transparent), transparent 70%),
+    var(--surface);
+}
+.program-header__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-lg);
+  font-size: 1.8rem;
+  background: color-mix(in srgb, var(--program) 16%, transparent);
+}
+.program-header__avatar {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+}
+.program-header__body {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.program-kind {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--program);
+}
+.program-header h2 {
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.program-header p {
+  color: var(--text-muted);
+  max-width: 75ch;
+}
+.program-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+.program-links .pdf-export-btn,
+.program-issues .repo-panel__head .pdf-export-btn {
+  text-decoration: none;
+}
+.program-note {
+  font-size: 0.85rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--amber) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
+  color: var(--text) !important;
+}
+.program-orgs {
+  display: grid;
+  gap: 0.5rem;
+}
+.program-orgs > span {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.program-issue__repo {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent);
+}
+.program-issue__repo:hover {
+  text-decoration: underline;
+}
+.program-more {
+  margin-top: 0.75rem;
+}
+.program-projects {
+  display: grid;
+  gap: 0.9rem;
+}
+.program-projects h3 {
+  font-size: 1.1rem;
+}
+.program-projects h3 small {
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 1100px) {
+  .program-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .program-card {
+    gap: 0.6rem;
+    padding: 0.75rem;
+  }
+  .program-card__body strong {
+    font-size: 0.9rem;
+  }
+  .program-grid--compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .program-grid:not(.program-grid--compact) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .program-header {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.2rem;
+  }
+}

@@ -189,3 +189,21 @@ export interface DiscoverResult {
   total: number;
   items: DiscoverRepo[];
 }
+
+/** Issue as returned by the issue search API (trimmed). */
+export interface DiscoverIssue {
+  id: number;
+  number: number;
+  title: string;
+  html_url: string;
+  /** "owner/repo" */
+  repo: string;
+  labels: string[];
+  comments: number;
+  created_at: string;
+}
+
+export interface DiscoverIssueResult {
+  total: number;
+  items: DiscoverIssue[];
+}

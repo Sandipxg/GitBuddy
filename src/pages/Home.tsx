@@ -15,7 +15,7 @@ const FEATURES = [
   { icon: "🩺", title: "Repository health", text: "How many repos are original, documented, licensed and deployed." },
   { icon: "⚖️", title: "Head-to-head compare", text: "Two developers across ten metrics, with a clear winner per metric." },
   { icon: "🧭", title: "Repo Buddy", text: "Analytics for any repository and a clear verdict on whether a beginner should contribute." },
-  { icon: "🔭", title: "Find projects to join", text: "Search active repos with good first issues by language, topic and size." },
+  { icon: "🔭", title: "Programs & projects", text: "Beginner issues from GSoC, GSSoC, CNCF, Hacktoberfest and any GitHub organization." },
   { icon: "📄", title: "PDF & share links", text: "Export a polished A4 report or copy a link that opens the same view." },
 ];
 

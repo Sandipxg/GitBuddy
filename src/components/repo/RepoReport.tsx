@@ -9,6 +9,8 @@ import { assessRepo, BEGINNER_LABEL_RE, languageShares, type Assessment, type Ch
 import { formatCompact, formatDate, formatNumber, formatRelative, formatSizeKb } from "../../lib/format";
 import { languageColor } from "../../lib/languageColors";
 import { useRecents } from "../../stores/recents";
+import { programsForRepo } from "../../lib/programs";
+import { navigate } from "../../lib/router";
 import type { RepoInsights } from "../../lib/types";
 
 const STATUS_ICON: Record<Check["status"], string> = { good: "✓", ok: "~", bad: "✕", unknown: "?" };
@@ -341,6 +343,27 @@ function NextSteps({ data, a }: { data: RepoInsights; a: Assessment }) {
   );
 }
 
+function ProgramBadges({ fullName, topics }: { fullName: string; topics: string[] }) {
+  const programs = programsForRepo(fullName, topics);
+  if (programs.length === 0) return null;
+  return (
+    <div className="repo-programs">
+      <span>Part of</span>
+      {programs.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          className="chip"
+          title={`More ${p.short} projects and issues`}
+          onClick={() => navigate({ name: "programs", id: p.id, org: null })}
+        >
+          {p.icon} {p.short}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function RepoHeader({ data, a }: { data: RepoInsights; a: Assessment }) {
   const { repo, releases, contributors } = data;
   const latest = releases?.[0];
@@ -390,6 +413,7 @@ function RepoHeader({ data, a }: { data: RepoInsights; a: Assessment }) {
               </a>
             )}
           </div>
+          <ProgramBadges fullName={repo.full_name} topics={repo.topics} />
           {repo.topics.length > 0 && (
             <div className="rb-topics">
               {repo.topics.slice(0, 10).map((t) => (

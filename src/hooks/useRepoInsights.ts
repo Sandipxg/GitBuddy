@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { fetchRepoInsights, searchRepositories } from "../lib/github";
+import { fetchRepoInsights, searchIssues, searchRepositories } from "../lib/github";
 import type { DiscoverSort } from "../lib/repoBuddy";
 import { useRateLimit, useSettings } from "../stores/settings";
 
@@ -22,5 +22,15 @@ export function useRepoSearch(query: string | null, sort: DiscoverSort) {
     queryFn: ({ signal }) => searchRepositories(query!, sort, { signal, token }),
     enabled: !!query,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Open-issue search (programs & organizations). `query` null disables the request. */
+export function useIssueSearch(query: string | null) {
+  const token = useSettings((s) => s.token);
+  return useQuery({
+    queryKey: ["issues", query, token ? "auth" : "anon"],
+    queryFn: ({ signal }) => searchIssues(query!, { signal, token }),
+    enabled: !!query,
   });
 }

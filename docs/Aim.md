@@ -23,6 +23,7 @@ Type a username and, within seconds, get a shareable, exportable analysis of tha
 - [x] Caching + rate-limit aware error handling
 - [x] Recent searches
 - [x] Repo Buddy: repository analytics, beginner-friendliness verdict, next steps, project discovery
+- [x] Programs & organizations: GSoC, GSSoC, CNCF, Hacktoberfest and any GitHub org (issues + projects)
 
 ### Out of scope (for now)
 - Backend / user accounts — not needed; everything runs client-side.

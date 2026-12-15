@@ -1,4 +1,4 @@
-import { describeError, fetchProfile, GitHubApiError, normalizeUsername, parseRateLimit } from "./github";
+import { describeError, fetchProfile, GitHubApiError, normalizeUsername, parseRateLimit, searchIssues } from "./github";
 
 function jsonResponse(body: unknown, init: ResponseInit & { headers?: Record<string, string> } = {}) {
   return new Response(JSON.stringify(body), {
@@ -86,6 +86,32 @@ describe("fetchProfile", () => {
     expect(err.rateLimit.resetAt).toBe(2_000_000_000_000);
     expect(onRateLimit).toHaveBeenCalled();
     expect(describeError(err)).toMatch(/resets in about/);
+  });
+
+  it("treats GitHub's secondary (burst) limit as rate_limited without a reset time", async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse(
+        { message: "You have exceeded a secondary rate limit." },
+        { status: 403, headers: { "x-ratelimit-limit": "30", "x-ratelimit-remaining": "25", "x-ratelimit-reset": "2000000000" } },
+      ),
+    );
+    const err = await searchIssues("is:issue", { fetchImpl: fetchImpl as typeof fetch }).catch((e) => e);
+    expect(err.kind).toBe("rate_limited");
+    expect(err.rateLimit).toBeNull();
+    expect(describeError(err)).toMatch(/Wait a minute/);
+  });
+
+  it("does not let the search bucket overwrite the core rate-limit pill", async () => {
+    const onRateLimit = vi.fn();
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse(
+        { total_count: 1, items: [{ id: 1, number: 7, title: "t", html_url: "u", repository_url: "https://api.github.com/repos/o/r", labels: [{ name: "good first issue" }], comments: 0, created_at: "2026-01-01T00:00:00Z" }] },
+        { headers: { "x-ratelimit-limit": "10", "x-ratelimit-remaining": "9", "x-ratelimit-reset": "1", "x-ratelimit-resource": "search" } },
+      ),
+    );
+    const res = await searchIssues("q", { fetchImpl: fetchImpl as typeof fetch, onRateLimit });
+    expect(res.items[0]).toMatchObject({ repo: "o/r", labels: ["good first issue"], number: 7 });
+    expect(onRateLimit).not.toHaveBeenCalled();
   });
 
   it("rejects invalid usernames without a request", async () => {

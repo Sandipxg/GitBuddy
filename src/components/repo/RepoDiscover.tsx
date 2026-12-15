@@ -10,9 +10,8 @@ import {
   STAR_RANGES,
   type DiscoverFilters,
 } from "../../lib/repoBuddy";
-import { navigate } from "../../lib/router";
-import { formatCompact, formatNumber, formatRelative } from "../../lib/format";
-import { languageColor } from "../../lib/languageColors";
+import { formatNumber } from "../../lib/format";
+import RepoResultCard from "./RepoResultCard";
 
 const ACTIVE_OPTIONS = [
   { days: 7, label: "Past week" },
@@ -135,42 +134,9 @@ export default function RepoDiscover() {
             {isFetching ? "Searching…" : `${formatNumber(data.total)} repositories match · showing ${data.items.length}`}
           </p>
           <ul className={`repo-results${isFetching ? " is-stale" : ""}`}>
-            {data.items.map((r) => {
-              const [owner, repo] = r.full_name.split("/");
-              return (
-                <li key={r.id} className="repo-result">
-                  <div className="repo-result__top">
-                    <img src={r.owner.avatar_url} alt="" width={28} height={28} loading="lazy" referrerPolicy="no-referrer" />
-                    <a href={r.html_url} target="_blank" rel="noreferrer" title="Open on GitHub">
-                      {r.full_name}
-                    </a>
-                  </div>
-                  <p>{r.description || "No description provided."}</p>
-                  {r.topics.length > 0 && (
-                    <div className="rb-topics">
-                      {r.topics.map((t) => (
-                        <span key={t} className="rb-topic">
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <div className="repo-result__meta">
-                    {r.language && (
-                      <span>
-                        <span className="lang-dot" style={{ backgroundColor: languageColor(r.language) }} /> {r.language}
-                      </span>
-                    )}
-                    <span>★ {formatCompact(r.stargazers_count)}</span>
-                    <span>⑂ {formatCompact(r.forks_count)}</span>
-                    {r.pushed_at && <span>updated {formatRelative(r.pushed_at)}</span>}
-                  </div>
-                  <button type="button" className="repo-result__cta" onClick={() => navigate({ name: "repo", owner, repo })}>
-                    Check with Repo Buddy →
-                  </button>
-                </li>
-              );
-            })}
+            {data.items.map((r) => (
+              <RepoResultCard key={r.id} repo={r} />
+            ))}
           </ul>
         </>
       ) : null}

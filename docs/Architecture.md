@@ -19,7 +19,7 @@ A client-only single-page app. The browser talks directly to the public GitHub R
 ## System overview
 ```mermaid
 flowchart LR
-  U[Browser] --> R[router.ts<br/>/ · /analyze/:user · /compare/:a/:b · /repo/:owner/:name]
+  U[Browser] --> R[router.ts<br/>/ · /analyze/:user · /compare/:a/:b · /repo/:owner/:name · /programs/:id]
   R --> P[Pages]
   P --> H[useGithubProfile<br/>useRepoInsights · useRepoSearch]
   H --> Q[(TanStack Query cache<br/>sessionStorage)]
@@ -36,9 +36,9 @@ flowchart LR
 src/
   App.tsx            # shell: header + route switch
   main.tsx           # providers (Query persister), theme bootstrap
-  pages/             # Home, Dashboard (analyze), ComparisonView, RepoBuddy, NotFound
+  pages/             # Home, Dashboard (analyze), ComparisonView, RepoBuddy, Programs, NotFound
   components/        # UI pieces (ProfileCard, ComparisonMetrics, charts, dialogs, header…)
-    repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover
+    repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
   hooks/             # useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
   lib/               # framework-free, unit-tested logic
     github.ts        #   API client, pagination, typed errors, username parsing
@@ -46,6 +46,7 @@ src/
     compare.ts       #   comparison metrics + winners
     insights.ts      #   achievements, language overlap, radar axes
     repoBuddy.ts     #   repo activity / PR / issue stats, beginner score, discovery query
+    programs.ts      #   GSoC, GSSoC, CNCF… as GitHub search scopes; programsForRepo()
     router.ts        #   parse/build routes, navigate(), useRoute()
     format.ts        #   number/date/size formatting
     queryClient.ts   #   TanStack Query config + persister
@@ -100,6 +101,21 @@ sequenceDiagram
 ```
 About 9–12 core requests per repository. Discovery uses `GET /search/repositories` with `good-first-issues:>=3` / `help-wanted-issues:>=3`, a star range and a `pushed:>=` window. Search has its own limit (10/min anonymous) and does not update the header's rate-limit pill.
 
+### Programs & organizations
+GSoC, GSSoC, CNCF and the others have no browser-friendly API, so each program in `lib/programs.ts` is a pair of GitHub search scopes ([D-010](./Decisions.md#d-010--programs-as-github-search-scopes)):
+
+| Program | Projects (`/search/repositories`) | Issues (`/search/issues`) |
+|---|---|---|
+| GSoC | `topic:gsoc` | `label:gsoc,…` (+ past mentoring orgs as chips) |
+| GSSoC | `topic:gssoc` | `label:gssoc,gssoc24,gssoc25,gssoc-ext…` |
+| CNCF | `org:` for 18 graduated/incubating projects | beginner labels in the same orgs |
+| Hacktoberfest | `topic:hacktoberfest` | `label:hacktoberfest` |
+| Apache, Mozilla, Python | `org:apache` / `org:mozilla` / `org:python org:pypa` | beginner labels in those orgs |
+| First-timers | `topic:first-timers-only` | `label:"first-timers-only",…` |
+| Any organization (`/programs/org/:login`) | `org:<login>` | beginner labels in that org |
+
+Issue queries add `is:open no:assignee archived:false`, newest first; repo queries require a push in the last 180 days, sorted by stars. A program view costs two searches. GitHub's secondary (burst) limit is reported as `rate_limited` with a "wait a minute" message. Repo reports show "Part of" badges from `programsForRepo()` (topics or owner org).
+
 ### Routing
 `useRoute()` subscribes to `popstate` via `useSyncExternalStore`. `navigate()` pushes a new history entry. Hosting needs an SPA fallback: `public/_redirects` (Netlify) and `vercel.json` (Vercel). Legacy `/?user=x` and `/?compare=a,b` links are understood too.
 
@@ -144,7 +160,7 @@ Average of four rates: original (not a fork), described, licensed, has a homepag
 ## External services
 | Service | Purpose | Config |
 |---|---|---|
-| api.github.com | All profile data | optional user token (Settings, localStorage) |
+| api.github.com | All profile, repository and search data | optional user token (Settings, localStorage) |
 | ghchart.rshah.org | Contribution calendar image | none |
 | Google Fonts | Inter | none |
 

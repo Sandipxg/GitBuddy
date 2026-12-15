@@ -39,6 +39,9 @@ Analyse any public GitHub profile, put two developers side by side, or ask **Rep
   </tr>
 </table>
 
+### Programs & organizations
+![GSSoC program page with open beginner issues](./public/screenshots/programs.png)
+
 ---
 
 ## Features
@@ -79,6 +82,11 @@ Analyse any public GitHub profile, put two developers side by side, or ask **Rep
 - **Your first contribution.** Step-by-step guide with links to the contributing guide, the issues and the fork page.
 - **Discover projects** (`/repo`). Active repositories with good-first or help-wanted issues, filtered by language, topic, size and recency.
 - **Links from profiles.** Every original repo in the profile analyzer has a "Repo Buddy →" link.
+
+**Programs & organizations** (`/programs`)
+- **Programs:** GSoC, GSSoC, CNCF, Hacktoberfest, Apache, Mozilla, Python and first-timers-only. Each shows open unassigned beginner issues and active projects, with links to the official site.
+- **Any GitHub organization:** `/programs/org/kubernetes` lists that org's beginner issues and projects.
+- **"Part of" badges:** repo reports show which programs a repo belongs to (e.g. CNCF, GSSoC).
 
 **App**
 - **Real URLs.** Back and forward work, and every view has a shareable link.

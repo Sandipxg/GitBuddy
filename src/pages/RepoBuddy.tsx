@@ -5,6 +5,7 @@ import ShareButton from "../components/ShareButton";
 import { RecentRepos } from "../components/RecentSearches";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { absoluteUrl, navigate } from "../lib/router";
+import { PROGRAMS } from "../lib/programs";
 
 const EXAMPLES: [string, string][] = [
   ["freeCodeCamp", "freeCodeCamp"],
@@ -81,6 +82,22 @@ export default function RepoBuddy({ owner, repo }: { owner: string | null; repo:
                 <p>{c.text}</p>
               </article>
             ))}
+          </div>
+          <div className="repo-programs-strip">
+            <div>
+              <h2>Contribute through a program</h2>
+              <p>GSoC, GSSoC, CNCF, Hacktoberfest and more, or any GitHub organization.</p>
+            </div>
+            <div className="repo-presets">
+              {PROGRAMS.map((p) => (
+                <button key={p.id} type="button" className="chip" onClick={() => navigate({ name: "programs", id: p.id, org: null })}>
+                  {p.icon} {p.short}
+                </button>
+              ))}
+              <button type="button" className="chip chip--accent" onClick={() => navigate({ name: "programs", id: null, org: null })}>
+                Any organization →
+              </button>
+            </div>
           </div>
           <RepoDiscover />
         </section>
