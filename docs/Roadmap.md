@@ -6,9 +6,17 @@ This roadmap outlines the planned enhancements and future directions for the **G
 
 ## Phase 1: Performance & Rate Limit Shield (Short-Term)
 
-* [ ] **GitHub Personal Access Token (PAT) Support**: Add an optional settings input allowing users to provide a PAT. This upgrades their rate limits from 60 requests/hour to 5,000 requests/hour.
-* [ ] **Session Caching**: Cache fetched profiles and repository lists in `sessionStorage` or `localStorage` to prevent duplicate API queries upon returning to recently viewed profiles.
-* [ ] **Advanced Error Recovery**: Provide descriptive error screens when rate limits are hit, including countdown timers showing when the limit resets.
+* [x] **GitHub Personal Access Token (PAT) Support**: Add an optional settings input allowing users to provide a PAT. This upgrades their rate limits from 60 requests/hour to 5,000 requests/hour.
+* [x] **Session Caching**: Cache fetched profiles and repository lists in `sessionStorage` or `localStorage` to prevent duplicate API queries upon returning to recently viewed profiles.
+* [x] **Advanced Error Recovery**: Provide descriptive error screens when rate limits are hit, including countdown timers showing when the limit resets.
+
+---
+
+## Shipped extras
+
+* [x] Achievements / highlights, top repositories, JSON export.
+* [x] Comparison skill-shape radar and language overlap.
+* [x] Design-system UI refresh with light/dark themes and mobile layouts.
 
 ---
 
@@ -16,7 +24,7 @@ This roadmap outlines the planned enhancements and future directions for the **G
 
 * [ ] **Code Frequency Breakdown**: Expand the repository analyzer to evaluate commit frequencies and monthly coding intensity.
 * [ ] **Issue & PR Analytics**: Fetch and display metrics regarding public PR contributions, issue resolutions, and open-source collaboration metrics.
-* [ ] **Shareable Comparison URLs**: Encode compared usernames in URL query parameters (e.g. `/compare?u1=userA&u2=userB`) so users can share direct comparison results.
+* [x] **Shareable Comparison URLs**: Encode compared usernames in URL query parameters (e.g. `/compare?u1=userA&u2=userB`) so users can share direct comparison results.
 
 ---
 

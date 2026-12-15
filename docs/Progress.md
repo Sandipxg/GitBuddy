@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-15 — README & docs refresh (PR 6)
+- Rewrote the root README: current features, stack table, architecture diagram, scripts, docs links (T-011).
+- New dark-theme screenshots, including the comparison insights view.
+- Roadmap: ticked shipped items (token, caching, rate-limit errors, shareable URLs); Aim Definition of Done met.
+- Next: backlog — events feed, team dashboards, Playwright smoke tests.
+
 ## 2026-12-15 — Insights features (PR 5)
 - New `lib/insights.ts` (tested): achievements from profile data, language overlap (Jaccard), six-axis radar scores (T-008, T-009).
 - Analyzer: "Highlights" card with earned badges and the top three original repositories; JSON export of the analysed data.

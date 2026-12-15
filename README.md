@@ -1,107 +1,130 @@
-# 🚀 GitHub Profile Analyzer & Comparer
+# GitHub Profile Analyzer & Comparer
 
-A professional, high-fidelity **React & Vite-based developer analytics dashboard** that inspects GitHub profiles, performs deep metrics analysis, and allows real-time side-by-side profile comparisons. It features fully polished custom PDF generation and export capabilities.
+Analyse any public GitHub profile, or put two developers side by side. Built with React 19, TypeScript, TanStack Query and Recharts. Everything runs in the browser against the GitHub REST API, with no backend.
 
-[![React](https://img.shields.io/badge/React-19.0-61DAFB?logo=react&logoColor=black&style=flat-square)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-5.0-646CFF?logo=vite&logoColor=white&style=flat-square)](https://vitejs.dev)
-[![Recharts](https://img.shields.io/badge/Recharts-3.7-22B573?logo=chart&style=flat-square)](https://recharts.org)
+[![CI](https://github.com/Sandipxg/Github_analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/Sandipxg/Github_analyzer/actions/workflows/ci.yml)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black&style=flat-square)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://www.typescriptlang.org)
+[![Vite](https://img.shields.io/badge/Vite-rolldown-646CFF?logo=vite&logoColor=white&style=flat-square)](https://vitejs.dev)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
 
 ---
 
-## 📸 Preview
+## Preview
 
-### 🏠 Homepage
-![Homepage](./public/screenshots/homepage.png)
+### Home
+![Home page](./public/screenshots/homepage.png)
 
-### 📊 Profile Analysis
+### Profile analysis
 <table width="100%">
   <tr>
-    <td width="50%">
-      <img src="./public/screenshots/profile_analysis_01.png" alt="Profile Analysis Part 1" />
-    </td>
-    <td width="50%">
-      <img src="./public/screenshots/profile_analysis_02.png" alt="Profile Analysis Part 2" />
-    </td>
+    <td width="50%"><img src="./public/screenshots/profile_analysis_01.png" alt="Profile overview, score and stats" /></td>
+    <td width="50%"><img src="./public/screenshots/profile_analysis_02.png" alt="Highlights and top repositories" /></td>
   </tr>
 </table>
 
-### 🆚 Profile Comparison
-Compare two GitHub profiles side-by-side:
-![Profile Comparison](./public/screenshots/profile_compare.png)
+### Comparison
+<table width="100%">
+  <tr>
+    <td width="50%"><img src="./public/screenshots/profile_compare.png" alt="Head-to-head scoreboard" /></td>
+    <td width="50%"><img src="./public/screenshots/profile_compare_insights.png" alt="Skill-shape radar and language overlap" /></td>
+  </tr>
+</table>
 
 ---
 
-## 🏗️ System Documentation
+## Features
 
-To support open-source contributions and maintainability, the project includes structured guides for developers:
+**Profile analyzer** (`/analyze/:user`)
+- **Developer score and tier.** Score = stars × 2 + forks + followers + original repos × 3. The page shows the breakdown and your progress to the next tier.
+- **Highlights.** Achievements earned from real data (Mega star, Influencer, Polyglot, Veteran, On fire, and others) plus your top three original repositories.
+- **Charts.**
+  - Language mix (donut chart and bars).
+  - Repositories created per year.
+  - Contribution heat-map.
+- **Repository audit.** Originality, README/description coverage, licences, live homepages and a health score.
+- **Repository list.**
+  - Search, sort, filter by language, and hide forks.
+  - Topic, licence and archived tags.
+- **Export.** A multi-page A4 PDF report, a JSON download of the analysed data, and a shareable link.
 
-- **[docs/Architecture.md](docs/Architecture.md)**: Details the design patterns, React hooks, data flow, and PDF generation pipeline.
-- **[CONTRIBUTING.md](CONTRIBUTING.md)**: Outlines workspace setup, linting rules, code conventions, and pull request procedures.
-- **[docs/Roadmap.md](docs/Roadmap.md)**: Highlights future milestones and features planned for the platform.
+**Comparison** (`/compare/:a/:b`)
+- **Scoreboard.** Ten head-to-head metrics with winners and an overall tally.
+- **Skill-shape radar.** Six axes: popularity, community, output, activity, breadth and quality.
+- **Language overlap.** Shared languages side by side, with a similarity score.
+- **Export.** PDF export and a shareable link.
 
----
-
-## 💡 What Works Today
-
-- **Direct Profile Search**: Instant lookup of any public GitHub developer with clean loading skeletons and error boundaries.
-- **Developer Score calculation**: Custom rating algorithms based on public repo counts, forks, stars, and follower counts.
-- **Repository Quality Audit**: Automated calculation of originality rates, documentation coverage, license availability, and homepage deployment rates.
-- **Interactive Data Visualizations**:
-  - **Language Diagnostics**: Recharts-based interactive Donut PieChart and custom CSS progress percentages.
-  - **Activity Timeline**: Year-over-year project creation activity charts.
-- **Side-by-Side Comparison**: Comprehensive side-by-side metrics comparing two developers across stars, forks, and final scores.
-- **A4 PDF Exporting**: Clean multi-page PDF generation via CORS-friendly canvas capturing for developer summaries.
-- **Responsive Theme Engine**: Light/Dark theme switching utilizing global CSS custom properties.
-
----
-
-## 🛠️ Stack & Technologies
-
-* **Frontend Framework**: React 19 (compiled with `rolldown-vite` / Vite)
-* **Data Visualization**: Recharts (SVG-based charts)
-* **PDF Compilation**: html2canvas, html-to-image, jsPDF
-* **Animation**: Framer Motion
-* **Styling**: Vanilla CSS3 (glassmorphic layout variables, grid/flex structures)
-* **Data Layer**: GitHub REST API v3 (unauthenticated public endpoints)
+**App**
+- **Real URLs.** Back and forward work, and every view has a shareable link.
+- **Recent searches.**
+  - Search accepts profile URLs and @handles.
+  - Press `/` to focus the search box.
+- **Optional GitHub token.** Stored only in your browser. It raises the API limit from 60 to 5,000 requests an hour, and a live rate-limit indicator shows what's left.
+- **Caching.** Responses are cached for an hour (TanStack Query, persisted to sessionStorage), and up to 500 repos are loaded per user.
+- **Themes and layout.** Light and dark themes on a token-based design system, responsive down to 360 px.
 
 ---
 
-## 🚀 Getting Started
+## Stack
 
-### Prerequisites
-* Node.js (v18.0.0 or higher)
-* npm
+| Layer | Tool |
+|---|---|
+| UI | React 19, TypeScript (strict), Vite (rolldown) |
+| Server data | TanStack Query (+ sessionStorage persister) |
+| Client state | Zustand (settings, recents, rate limit) |
+| Charts / motion | Recharts, Framer Motion |
+| PDF | html2canvas, html-to-image, jsPDF |
+| Quality | Vitest + Testing Library, typescript-eslint, GitHub Actions CI |
 
-### Local Setup
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Sandipxg/Github_analyzer.git
-   cd Github_analyzer
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Run the development server:
-   ```bash
-   npm run dev
-   ```
-   Open `http://localhost:5173` in your browser.
+```mermaid
+flowchart LR
+  UI[Pages & components] --> H[useGithubProfile]
+  H --> Q[TanStack Query cache]
+  Q --> C[lib/github.ts]
+  C --> GH[(GitHub REST API)]
+  UI --> L[lib/analytics · compare · insights]
+```
 
-4. Build for production:
-   ```bash
-   npm run build
-   ```
+More detail: [docs/Architecture.md](docs/Architecture.md).
 
 ---
 
-## ⚠️ Current Caveats
+## Getting started
 
-- **GitHub API Rate Limits**: Unauthenticated clients are restricted by GitHub to a default rate limit of 60 requests per hour.
-- **CORS Avatar Capture**: Profile pictures from GitHub are processed through a CORS canvas fetcher (`useExportableAvatarSrc`) to prevent image tainting on exported PDFs. If the client cannot connect to GitHub's avatar subdomain, avatars will fall back to placeholders in downloads.
-- **State Router**: The application uses a React state router (`mode === "home" | "analyzer" | "comparison"`), meaning the browser's back/forward buttons will not navigate between views.
+Requires Node 22 (see `.nvmrc`).
+
+```bash
+git clone https://github.com/Sandipxg/Github_analyzer.git
+cd Github_analyzer
+npm install
+npm run dev        # http://localhost:5173
+```
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run check` | Lint, typecheck, run the tests and build (same as CI) |
+| `npm test` | Vitest unit and component tests |
+| `npm run build` | Typecheck and build to `dist/` |
 
 ---
 
-*Built with ❤️ using React & Recharts*
+## Documentation
+
+All docs live in [`/docs`](docs/README.md):
+- [Aim](docs/Aim.md)
+- [Context and design system](docs/Context.md)
+- [Architecture](docs/Architecture.md)
+- [Tasks](docs/Tasks.md)
+- [Decisions](docs/Decisions.md)
+- [Progress](docs/Progress.md)
+- [Setup](docs/Setup.md)
+- [Roadmap](docs/Roadmap.md)
+
+Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Limitations
+
+- **Rate limits.** Without a token, GitHub allows 60 requests an hour per IP. Add a token in Settings to raise it.
+- **Repo cap.** Only the first 500 repositories of a user are loaded; the UI says when the list is truncated.
+- **Contribution heat-map.** It comes from a third-party image service, so it is missing if that service is unreachable.

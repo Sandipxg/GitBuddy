@@ -30,5 +30,5 @@ Type a username and, within seconds, get a shareable, exportable analysis of tha
 - [x] Any public profile analyzes correctly, including users with more than 100 repositories.
 - [x] Analyzer and comparison use the same score formula.
 - [x] Rate-limit errors show a clear message with reset time.
-- [ ] CI (lint, typecheck, tests, build) is green on `main`.
-- [ ] Docs are up to date.
+- [x] CI (lint, typecheck, tests, build) is green on `main`.
+- [x] Docs are up to date.
