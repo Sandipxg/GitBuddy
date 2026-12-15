@@ -34,7 +34,7 @@
 }
 .repo-hero__info h2 {
   font-size: clamp(1.4rem, 3vw, 1.9rem);
-  font-weight: 800;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 .repo-hero__info h2 a {
@@ -113,7 +113,7 @@ a.badge:hover {
 }
 .repo-verdict h2 {
   font-size: clamp(1.4rem, 3vw, 1.9rem);
-  font-weight: 800;
+  font-weight: 700;
   color: var(--verdict);
   margin: 0.15rem 0 0.3rem;
 }
@@ -148,7 +148,7 @@ a.badge:hover {
 }
 .score-ring__label strong {
   font-size: 2.1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .score-ring__label small {
   color: var(--text-muted);
@@ -188,7 +188,7 @@ a.badge:hover {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.85rem;
   color: var(--c);
   background: color-mix(in srgb, var(--c) 15%, transparent);
@@ -289,7 +289,7 @@ a.badge:hover {
 }
 .repo-mini-stats strong {
   font-size: 1.4rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .repo-mini-stats span {
   font-size: 0.78rem;
@@ -442,7 +442,7 @@ a.badge:hover {
   height: 1.6rem;
   border-radius: 50%;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--accent-contrast);
   background: var(--accent);
 }
@@ -468,17 +468,41 @@ a.badge:hover {
   gap: 0.85rem;
   margin-bottom: 2.5rem;
 }
-.repo-criteria .feature-card {
-  padding: 1.1rem;
+.criteria-card {
+  padding: 1rem 1.05rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
-.repo-criteria h3 small {
-  font-size: 0.72rem;
-  font-weight: 700;
+.criteria-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.8rem;
+}
+.criteria-card__icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   color: var(--accent);
-  margin-left: 0.25rem;
+  background: var(--accent-soft);
 }
-.repo-criteria p {
-  font-size: 0.83rem;
+.criteria-card small {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-subtle);
+}
+.criteria-card h3 {
+  margin-bottom: 0.3rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.criteria-card p {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-muted);
 }
 
 .repo-discover {
@@ -486,8 +510,8 @@ a.badge:hover {
   gap: 1.1rem;
 }
 .repo-discover__head h2 {
-  font-size: clamp(1.3rem, 2.6vw, 1.7rem);
-  font-weight: 800;
+  font-size: 1.15rem;
+  font-weight: 600;
 }
 .repo-discover__head p {
   color: var(--text-muted);
@@ -726,14 +750,14 @@ a.badge:hover {
   margin-bottom: 2.5rem;
   padding: 1.25rem 1.4rem;
   border-radius: var(--radius-lg);
-  border: 1px solid color-mix(in srgb, var(--purple) 35%, var(--border));
+  border: 1px solid var(--border);
   background:
-    radial-gradient(500px 160px at 0% 0%, color-mix(in srgb, var(--purple) 12%, transparent), transparent 70%),
+    radial-gradient(500px 160px at 0% 0%, var(--accent-soft), transparent 70%),
     var(--surface);
 }
 .repo-programs-strip h2 {
-  font-size: 1.15rem;
-  font-weight: 800;
+  font-size: 1rem;
+  font-weight: 600;
 }
 .repo-programs-strip p {
   font-size: 0.88rem;
@@ -865,7 +889,7 @@ a.badge:hover {
 }
 .program-header h2 {
   font-size: clamp(1.35rem, 3vw, 1.8rem);
-  font-weight: 800;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 .program-header p {
@@ -1110,7 +1134,7 @@ label.issue-filters__toggle {
   padding: 0.15rem 0.6rem;
   border-radius: 999px;
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
   color: #fff;
   background: var(--green);
 }
@@ -1131,7 +1155,7 @@ label.issue-filters__toggle {
 .rc-side__name {
   display: block;
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
   overflow-wrap: anywhere;
 }
@@ -1314,7 +1338,7 @@ label.issue-filters__toggle {
 }
 .contrib-stats strong {
   font-size: 1.45rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

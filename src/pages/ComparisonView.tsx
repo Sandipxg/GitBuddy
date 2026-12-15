@@ -1,3 +1,5 @@
+import { Scale } from "lucide-react";
+import EmptyState from "../components/EmptyState";
 import { useEffect, useRef, useState } from "react";
 import ComparisonSearch from "../components/ComparisonSearch";
 import ComparisonMetrics from "../components/ComparisonMetrics";
@@ -29,7 +31,8 @@ export default function ComparisonView({ first, second }: { first: string | null
   return (
     <div className="dashboard comparison-view">
       <section className={`hero${both ? " hero--compact" : ""}`}>
-        <h1>Compare GitHub Profiles</h1>
+        <span className="eyebrow">Compare profiles</span>
+        <h1>Compare two developers</h1>
         <p>Put two developers side by side across ten metrics, scored the same way.</p>
 
         <ComparisonSearch
@@ -54,7 +57,7 @@ export default function ComparisonView({ first, second }: { first: string | null
         )}
       </section>
 
-      {both && (
+      {both ? (
         <section className="content">
           <div ref={pdfRef} className="pdf-capture-root pdf-capture-root--comparison">
             <div className="comparison-container">
@@ -62,6 +65,18 @@ export default function ComparisonView({ first, second }: { first: string | null
             </div>
           </div>
         </section>
+      ) : (
+        <EmptyState
+          icon={Scale}
+          title="Two developers, one scoreboard"
+          text="Enter two usernames to compare them metric by metric, with the same scoring for both."
+          examples={[
+            { label: "gaearon vs yyx990803", to: { name: "compare", first: "gaearon", second: "yyx990803" } },
+            { label: "torvalds vs gvanrossum", to: { name: "compare", first: "torvalds", second: "gvanrossum" } },
+            { label: "sindresorhus vs tj", to: { name: "compare", first: "sindresorhus", second: "tj" } },
+          ]}
+          points={["Ten metrics with winners", "Skill-shape radar", "Language overlap", "Shareable link and PDF"]}
+        />
       )}
     </div>
   );

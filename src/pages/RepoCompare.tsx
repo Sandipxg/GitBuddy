@@ -1,3 +1,5 @@
+import { GitCompareArrows } from "lucide-react";
+import EmptyState from "../components/EmptyState";
 import { useMemo } from "react";
 import { motion } from "framer-motion";
 import ComparisonSearch from "../components/ComparisonSearch";
@@ -255,7 +257,12 @@ export default function RepoCompare({ first, second }: { first: string | null; s
           <CompareBody key={`${first}|${second}`} first={first} second={second} />
         </section>
       ) : (
-        <p className="programs-hint">Each repository uses about 10 GitHub API requests. Add a token in Settings if you compare often.</p>
+        <EmptyState
+          icon={GitCompareArrows}
+          title="Not sure where to start?"
+          text="Pick two repositories and Repo Buddy will tell you which one is the better first contribution, and why."
+          points={["Beginner score for both", "Activity and merge speed", "Unclaimed beginner issues", "A clear recommendation"]}
+        />
       )}
     </div>
   );

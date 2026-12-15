@@ -1,3 +1,5 @@
+import { UserRoundSearch } from "lucide-react";
+import EmptyState from "../components/EmptyState";
 import { useEffect, useRef, useState } from "react";
 import SearchBar from "../components/SearchBar";
 import ProfileCard from "../components/ProfileCard";
@@ -27,8 +29,9 @@ export default function Dashboard({ username }: { username: string | null }) {
   return (
     <div className="dashboard">
       <section className={`hero${username ? " hero--compact" : ""}`}>
-        <h1>GitHub Profile Analyzer</h1>
-        <p>Score, languages, activity and repository quality for any public GitHub profile.</p>
+        <span className="eyebrow">Profile analyzer</span>
+        <h1>Analyze a GitHub profile</h1>
+        <p>Developer score, languages, activity and repository quality for any public account.</p>
 
         <SearchBar
           key={username ?? ""}
@@ -55,12 +58,20 @@ export default function Dashboard({ username }: { username: string | null }) {
         )}
       </section>
 
-      {username && (
+      {username ? (
         <section className="content">
           <div ref={pdfRef} className="pdf-capture-root">
             <ProfileCard username={username} onExportReady={setExportReady} />
           </div>
         </section>
+      ) : (
+        <EmptyState
+          icon={UserRoundSearch}
+          title="Look up any developer"
+          text="Enter a GitHub username, @handle or profile link. Press / to jump to the search box."
+          examples={["torvalds", "gaearon", "sindresorhus", "yyx990803"].map((u) => ({ label: u, to: { name: "analyze", username: u } }))}
+          points={["Developer score and tier", "Languages and persona", "Activity timeline", "Repository health audit", "PDF and JSON export"]}
+        />
       )}
     </div>
   );

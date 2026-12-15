@@ -38,7 +38,7 @@ src/
   App.tsx            # landing page, or AppShell + route switch
   main.tsx           # providers (Query persister), theme bootstrap
   pages/             # Landing (/), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
-  components/        # UI pieces (AppShell sidebar + top bar, BrandMark, tools list, ProfileCard, charts, dialogs…)
+  components/        # UI pieces (AppShell sidebar + top bar, BrandMark, EmptyState, tools list, ProfileCard, charts, dialogs…)
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
   hooks/             # useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
   lib/               # framework-free, unit-tested logic
@@ -59,7 +59,7 @@ src/
     types.ts         #   GitHub API types (trimmed)
   stores/            # Zustand: settings (token), rate limit, recents
   utils/exportPdf.ts # DOM → canvas → multi-page A4 PDF
-  styles/            # tokens, base, shell, search (page header), home, landing, profile, compare, repo, feedback, export
+  styles/            # tokens, base, shell, search (page header), home (+ empty state), landing, profile, compare, repo, feedback, export, polish (cross-page rules, loaded last), polish (cross-page overrides, loaded last)
   test/              # Vitest setup and fixtures
 ```
 

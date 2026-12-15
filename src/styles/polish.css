@@ -1,0 +1,66 @@
+/*
+ * Cross-page rules for design v2, loaded last so they win over page files.
+ * Keep this short: prefer fixing a page file when a rule only affects one page.
+ */
+
+/* Small uppercase labels: one monospace style everywhere. */
+.score-badge__label,
+.analysis-stat span,
+.section-eyebrow,
+.overall-result span,
+.compare-profile-kicker,
+.compare-timeline span,
+.compare-table-head,
+.lang-overlap__only span,
+.repo-verdict__kicker,
+.repo-filters label span,
+.program-kind,
+.program-orgs > span,
+.issue-filters__row label > span,
+.input-group label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Big numbers: tabular, slightly tighter. */
+.analysis-stat strong,
+.repo-mini-stats strong,
+.contrib-stats strong,
+.score-badge__value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Section titles inside cards. */
+.repo-panel h3,
+.card-vignette > h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.repo-panel__sub {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+/* Inputs and selects share the field look. */
+select,
+.repo-filters input,
+.repo-filters select,
+.issue-filters select,
+.repo-controls input,
+.repo-controls select {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text);
+}
+select:focus-visible,
+.repo-filters input:focus,
+.repo-controls input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}

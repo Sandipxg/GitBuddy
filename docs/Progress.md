@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-15 — Page polish (PR 13)
+- Every tool page has the same header (eyebrow, title, description) and an empty state with examples before anything is searched (T-019).
+- One monospace style for small uppercase labels and lighter heading weights across pages (`styles/polish.css`, loaded last).
+- Repo Buddy: Lucide criteria cards, brand-tinted programs strip, smaller section headings.
+- Mobile drawer no longer leaks a shadow when closed.
+
 ## 2026-12-15 — Design v2 and landing page (PR 12)
 - New design system (D-012): zinc surfaces, emerald brand, Geist / Geist Mono, Lucide icons, quieter buttons and chips (T-017).
 - App shell: grouped sidebar (Profiles, Repositories, Open source), API usage and settings in the sidebar footer, breadcrumb top bar, mobile drawer.

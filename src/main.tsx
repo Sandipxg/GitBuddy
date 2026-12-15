@@ -15,6 +15,7 @@ import "./styles/compare.css";
 import "./styles/repo.css";
 import "./styles/feedback.css";
 import "./styles/export.css";
+import "./styles/polish.css";
 import App from "./App";
 
 {

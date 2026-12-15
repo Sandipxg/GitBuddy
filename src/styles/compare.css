@@ -30,7 +30,7 @@
 .comparison-scoreboard-header h2 {
   margin-top: 0.2rem;
   font-size: clamp(1.4rem, 3vw, 1.9rem);
-  font-weight: 800;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 .comparison-tally {
@@ -151,7 +151,7 @@
   background: var(--green-soft);
   color: var(--green);
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -164,7 +164,7 @@
   background: var(--gradient-brand);
   color: #fff;
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
   box-shadow: 0 0 0 5px var(--surface);
 }
 

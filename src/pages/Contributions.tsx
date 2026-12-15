@@ -1,3 +1,5 @@
+import { Award } from "lucide-react";
+import EmptyState from "../components/EmptyState";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ErrorState from "../components/ErrorState";
@@ -272,6 +274,14 @@ export default function Contributions({ username }: { username: string | null })
         )}
       </section>
 
+      {!username && (
+        <EmptyState
+          icon={Award}
+          title="Your open-source CV, in one page"
+          text="Enter your GitHub username to list your merged pull requests to other people's projects, and see which programs they count toward."
+          points={["GSSoC and Hacktoberfest credits", "CNCF, Apache, Mozilla, Python", "Monthly chart", "Copy as Markdown"]}
+        />
+      )}
       {username && (
         <section className="content">
           {error ? (

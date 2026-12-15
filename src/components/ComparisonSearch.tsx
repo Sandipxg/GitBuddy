@@ -23,7 +23,7 @@ export default function ComparisonSearch({
   parse = normalizeUsername,
   labels = ["Developer 1", "Developer 2"],
   placeholders = ["e.g. gaearon", "e.g. sindresorhus"],
-  submitLabel = "Compare Profiles",
+  submitLabel = "Compare profiles",
   invalidMessage = `"{value}" doesn't look like a GitHub username.`,
   sameMessage = "Pick two different developers to compare.",
 }: Props) {
