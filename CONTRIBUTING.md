@@ -30,9 +30,10 @@ To start developing locally:
 
 To keep the codebase clean and maintainable, we enforce the following conventions:
 
-* **Semicolons**: Do not use semicolons at the end of statements.
-* **Quotes**: Use single quotes (`'`) instead of double quotes (`"`) for strings (except in JSX attributes).
+* **TypeScript**: New files are written in TypeScript (`.ts` / `.tsx`) with `strict` mode on.
+* **Semicolons & quotes**: Use semicolons and double quotes (`"`), matching the existing code.
 * **Indentation**: Use **2 spaces** for indentation. No tabs.
+* **Tests**: Pure logic (anything in `src/lib` / `src/utils`) ships with a Vitest test next to it (`*.test.ts`).
 * **Component Exports**: Use named exports or default components in functional form:
   ```javascript
   export default function MyComponent() {
@@ -43,15 +44,16 @@ To keep the codebase clean and maintainable, we enforce the following convention
 
 ---
 
-## 3. Linting
+## 3. Checks
 
-Before pushing your changes, run the linter to verify formatting and detect syntax issues:
+Before pushing your changes, run the same checks CI runs (lint, typecheck, tests, production build):
 
 ```bash
-npm run lint
+npm run check
 ```
 
-If the linter reports warnings or errors, resolve them before submitting your pull request.
+Individual steps are available as `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`.
+Every pull request runs these checks in GitHub Actions and must be green before merging.
 
 ---
 

@@ -7,41 +7,11 @@ export function safeFilenameSegment(name) {
   return s.slice(0, 80) || "export";
 }
 
-const MAX_CANVAS_EDGE = 12000;
 const PDF_MAX_CANVAS_EDGE = 8192;
 
 /** 1×1 transparent PNG — avoids html-to-image rejecting failed image fetches */
 const IMAGE_PLACEHOLDER =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
-
-function computeScale(element) {
-  const rect = element.getBoundingClientRect();
-  const sw = Math.max(
-    1,
-    element.scrollWidth,
-    element.offsetWidth,
-    Math.ceil(rect.width)
-  );
-  const sh = Math.max(
-    1,
-    element.scrollHeight,
-    element.offsetHeight,
-    Math.ceil(rect.height)
-  );
-
-  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
-  let scale = Math.min(2, Math.max(1, dpr * 1.1));
-
-  while (sw * scale > MAX_CANVAS_EDGE || sh * scale > MAX_CANVAS_EDGE) {
-    scale *= 0.85;
-    if (scale < 0.55) {
-      scale = 0.55;
-      break;
-    }
-  }
-
-  return { scale, sw, sh };
-}
 
 /** Wait until all <img> descendants have finished loading (avatars, etc.). */
 function waitForImages(container) {
@@ -255,12 +225,6 @@ export async function captureElementToCanvas(element, options = {}) {
     try {
       const htmlToImageModule = await import("html-to-image");
       const toCanvas = htmlToImageModule.toCanvas;
-      const width = Math.max(
-        1,
-        element.scrollWidth,
-        element.offsetWidth,
-        element.clientWidth
-      );
       const height = Math.max(
         1,
         element.scrollHeight,

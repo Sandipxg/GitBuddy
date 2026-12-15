@@ -36,9 +36,9 @@ Compare two GitHub profiles side-by-side:
 
 To support open-source contributions and maintainability, the project includes structured guides for developers:
 
-- **[ARCHITECTURE.md](ARCHITECTURE.md)**: Details the design patterns, React hooks, data flow, and PDF generation pipeline.
+- **[docs/Architecture.md](docs/Architecture.md)**: Details the design patterns, React hooks, data flow, and PDF generation pipeline.
 - **[CONTRIBUTING.md](CONTRIBUTING.md)**: Outlines workspace setup, linting rules, code conventions, and pull request procedures.
-- **[ROADMAP.md](ROADMAP.md)**: Highlights future milestones and features planned for the platform.
+- **[docs/Roadmap.md](docs/Roadmap.md)**: Highlights future milestones and features planned for the platform.
 
 ---
 

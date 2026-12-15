@@ -114,10 +114,6 @@ export default function ProfileCard({ username, onExportReady }) {
     0
   );
 
-  const updatedAt = repos
-    .map((repo) => new Date(repo.updated_at).getTime())
-    .filter(Boolean)
-    .sort((a, b) => b - a)[0];
 
   const profileMeta = [
     user.location ? `📍 ${user.location}` : null,
