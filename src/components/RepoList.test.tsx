@@ -9,12 +9,19 @@ const repos = [
   repo({ name: "gamma-fork", language: "Go", fork: true, stargazers_count: 1 }),
 ];
 
-const names = () => screen.getAllByRole("article").map((a) => within(a).getByRole("link").textContent);
+const names = () => screen.getAllByRole("article").map((a) => within(a).getAllByRole("link")[0].textContent);
 
 describe("RepoList", () => {
   it("sorts by stars by default", () => {
     render(<RepoList repos={repos} />);
     expect(names()).toEqual(["beta", "alpha", "gamma-fork"]);
+  });
+
+  it("links original, non-archived repos to Repo Buddy", () => {
+    render(<RepoList repos={repos} />);
+    const links = screen.getAllByRole("link", { name: /repo buddy/i });
+    expect(links).toHaveLength(2);
+    expect(links[0].getAttribute("href")).toMatch(/^\/repo\/[^/]+\/beta$/);
   });
 
   it("filters by language, forks and topic search", async () => {

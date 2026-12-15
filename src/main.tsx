@@ -9,6 +9,7 @@ import "./styles/search.css";
 import "./styles/home.css";
 import "./styles/profile.css";
 import "./styles/compare.css";
+import "./styles/repo.css";
 import "./styles/feedback.css";
 import "./styles/export.css";
 import App from "./App";

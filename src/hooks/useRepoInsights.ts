@@ -1,0 +1,26 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { fetchRepoInsights, searchRepositories } from "../lib/github";
+import type { DiscoverSort } from "../lib/repoBuddy";
+import { useRateLimit, useSettings } from "../stores/settings";
+
+/** Loads a repository and the activity data Repo Buddy needs (cached like profiles). */
+export function useRepoInsights(owner: string | null, repo: string | null) {
+  const token = useSettings((s) => s.token);
+  const setRateLimit = useRateLimit((s) => s.setRateLimit);
+  return useQuery({
+    queryKey: ["repo", `${owner}/${repo}`.toLowerCase(), token ? "auth" : "anon"],
+    queryFn: ({ signal }) => fetchRepoInsights(owner!, repo!, { signal, token, onRateLimit: setRateLimit }),
+    enabled: !!owner && !!repo,
+  });
+}
+
+/** Repository search for discovery. `query` null disables the request. */
+export function useRepoSearch(query: string | null, sort: DiscoverSort) {
+  const token = useSettings((s) => s.token);
+  return useQuery({
+    queryKey: ["discover", query, sort, token ? "auth" : "anon"],
+    queryFn: ({ signal }) => searchRepositories(query!, sort, { signal, token }),
+    enabled: !!query,
+    placeholderData: keepPreviousData,
+  });
+}

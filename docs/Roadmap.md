@@ -17,6 +17,7 @@ This roadmap outlines the planned enhancements and future directions for the **G
 * [x] Achievements / highlights, top repositories, JSON export.
 * [x] Comparison skill-shape radar and language overlap.
 * [x] Design-system UI refresh with light/dark themes and mobile layouts.
+* [x] **Repo Buddy**: repository analytics, beginner-friendliness verdict, first-contribution guide and project discovery.
 
 ---
 

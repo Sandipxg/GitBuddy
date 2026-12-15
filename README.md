@@ -1,6 +1,6 @@
 # GitHub Profile Analyzer & Comparer
 
-Analyse any public GitHub profile, or put two developers side by side. Built with React 19, TypeScript, TanStack Query and Recharts. Everything runs in the browser against the GitHub REST API, with no backend.
+Analyse any public GitHub profile, put two developers side by side, or ask **Repo Buddy** whether a repository is a good first open-source contribution. Built with React 19, TypeScript, TanStack Query and Recharts. Everything runs in the browser against the GitHub REST API, with no backend.
 
 [![CI](https://github.com/Sandipxg/Github_analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/Sandipxg/Github_analyzer/actions/workflows/ci.yml)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black&style=flat-square)](https://react.dev)
@@ -31,6 +31,14 @@ Analyse any public GitHub profile, or put two developers side by side. Built wit
   </tr>
 </table>
 
+### Repo Buddy
+<table width="100%">
+  <tr>
+    <td width="50%"><img src="./public/screenshots/repo_buddy_report.png" alt="Repo Buddy beginner-friendliness verdict" /></td>
+    <td width="50%"><img src="./public/screenshots/repo_buddy_discover.png" alt="Find projects to contribute to" /></td>
+  </tr>
+</table>
+
 ---
 
 ## Features
@@ -53,6 +61,24 @@ Analyse any public GitHub profile, or put two developers side by side. Built wit
 - **Skill-shape radar.** Six axes: popularity, community, output, activity, breadth and quality.
 - **Language overlap.** Shared languages side by side, with a similarity score.
 - **Export.** PDF export and a shareable link.
+
+**Repo Buddy** (`/repo/:owner/:name`)
+- **Repository analytics.**
+  - Stars, contributors, 12-week commit activity, latest release.
+  - Pull-request merge rate and median time to merge.
+  - Languages and top contributors.
+- **Beginner-friendliness verdict.** A score out of 100 from five explained checks:
+  - Activity.
+  - Maintainer responsiveness.
+  - Newcomer issues.
+  - Contributor docs.
+  - Community size.
+
+  Warnings cover no licence, very popular projects, huge codebases and forks.
+- **Beginner issues.** Open issues under the project's own beginner labels, unassigned first.
+- **Your first contribution.** Step-by-step guide with links to the contributing guide, the issues and the fork page.
+- **Discover projects** (`/repo`). Active repositories with good-first or help-wanted issues, filtered by language, topic, size and recency.
+- **Links from profiles.** Every original repo in the profile analyzer has a "Repo Buddy →" link.
 
 **App**
 - **Real URLs.** Back and forward work, and every view has a shareable link.
@@ -82,7 +108,7 @@ flowchart LR
   H --> Q[TanStack Query cache]
   Q --> C[lib/github.ts]
   C --> GH[(GitHub REST API)]
-  UI --> L[lib/analytics · compare · insights]
+  UI --> L[lib/analytics · compare · insights · repoBuddy]
 ```
 
 More detail: [docs/Architecture.md](docs/Architecture.md).

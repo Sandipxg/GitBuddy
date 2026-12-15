@@ -10,6 +10,9 @@ describe("router", () => {
     ["/compare/a/b", "", { name: "compare", first: "a", second: "b" }],
     ["/", "?user=octocat", { name: "analyze", username: "octocat" }],
     ["/", "?compare=a,b", { name: "compare", first: "a", second: "b" }],
+    ["/repo", "", { name: "repo", owner: null, repo: null }],
+    ["/repo/vercel/next.js", "", { name: "repo", owner: "vercel", repo: "next.js" }],
+    ["/repo/bad%20owner/x", "", { name: "repo", owner: null, repo: null }],
     ["/nope", "", { name: "not_found" }],
     ["/analyze/a/b", "", { name: "not_found" }],
   ])("parses %s%s", (path, search, expected) => {
@@ -21,6 +24,8 @@ describe("router", () => {
       { name: "home" as const },
       { name: "analyze" as const, username: "torvalds" },
       { name: "compare" as const, first: "a", second: "b" },
+      { name: "repo" as const, owner: "facebook", repo: "react" },
+      { name: "repo" as const, owner: null, repo: null },
     ];
     for (const r of routes) expect(parseRoute(buildPath(r))).toEqual(r);
     expect(buildPath({ name: "compare", first: "a", second: null })).toBe("/compare");

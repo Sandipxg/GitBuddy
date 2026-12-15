@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { navigate, type Route } from "../lib/router";
+import { buildPath, navigate, type Route } from "../lib/router";
 import GithubStar from "./GithubStar";
 import ThemeToggle from "./ThemeToggle";
 import RateLimitIndicator from "./RateLimitIndicator";
 import SettingsDialog from "./SettingsDialog";
 
 function NavLink({ to, active, children }: { to: Route; active: boolean; children: string }) {
-  const href = to.name === "analyze" ? "/analyze" : to.name === "compare" ? "/compare" : "/";
+  const href = buildPath(to);
   return (
     <a
       href={href}
@@ -57,6 +57,9 @@ export default function AppHeader({ route }: { route: Route }) {
           </NavLink>
           <NavLink to={{ name: "compare", first: null, second: null }} active={route.name === "compare"}>
             Compare
+          </NavLink>
+          <NavLink to={{ name: "repo", owner: null, repo: null }} active={route.name === "repo"}>
+            Repo Buddy
           </NavLink>
         </nav>
 

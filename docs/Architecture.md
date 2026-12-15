@@ -19,13 +19,13 @@ A client-only single-page app. The browser talks directly to the public GitHub R
 ## System overview
 ```mermaid
 flowchart LR
-  U[Browser] --> R[router.ts<br/>/ · /analyze/:user · /compare/:a/:b]
+  U[Browser] --> R[router.ts<br/>/ · /analyze/:user · /compare/:a/:b · /repo/:owner/:name]
   R --> P[Pages]
-  P --> H[useGithubProfile]
+  P --> H[useGithubProfile<br/>useRepoInsights · useRepoSearch]
   H --> Q[(TanStack Query cache<br/>sessionStorage)]
   Q --> C[lib/github.ts]
   C --> GH[(api.github.com)]
-  P --> A[lib/analytics.ts<br/>lib/compare.ts]
+  P --> A[lib/analytics.ts · compare.ts<br/>insights.ts · repoBuddy.ts]
   P --> S[(Zustand<br/>settings · recents · rate limit)]
   S -. token .-> C
   C -. rate-limit headers .-> S
@@ -36,21 +36,23 @@ flowchart LR
 src/
   App.tsx            # shell: header + route switch
   main.tsx           # providers (Query persister), theme bootstrap
-  pages/             # Home, Dashboard (analyze), ComparisonView, NotFound
+  pages/             # Home, Dashboard (analyze), ComparisonView, RepoBuddy, NotFound
   components/        # UI pieces (ProfileCard, ComparisonMetrics, charts, dialogs, header…)
-  hooks/             # useGithubProfile, useTheme, useDocumentTitle, useExportableAvatarSrc
+    repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover
+  hooks/             # useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
   lib/               # framework-free, unit-tested logic
     github.ts        #   API client, pagination, typed errors, username parsing
     analytics.ts     #   totals, score, tiers, persona, languages, timeline, audit
     compare.ts       #   comparison metrics + winners
     insights.ts      #   achievements, language overlap, radar axes
+    repoBuddy.ts     #   repo activity / PR / issue stats, beginner score, discovery query
     router.ts        #   parse/build routes, navigate(), useRoute()
     format.ts        #   number/date/size formatting
     queryClient.ts   #   TanStack Query config + persister
     types.ts         #   GitHub API types (trimmed)
   stores/            # Zustand: settings (token), rate limit, recents
   utils/exportPdf.ts # DOM → canvas → multi-page A4 PDF
-  styles/            # tokens, base, shell, search, home, profile, compare, feedback, export
+  styles/            # tokens, base, shell, search, home, profile, compare, repo, feedback, export
   test/              # Vitest setup and fixtures
 ```
 
@@ -79,6 +81,25 @@ sequenceDiagram
 
 Errors are `GitHubApiError` with a `kind` (`not_found`, `rate_limited`, `unauthorized`, `network`, `invalid`, `unknown`). `not_found`, `rate_limited`, `unauthorized` and `invalid` are never retried; `ErrorState` renders a specific message (with reset time for rate limits).
 
+### Repo Buddy
+```mermaid
+sequenceDiagram
+  participant Page as RepoBuddy page
+  participant Client as lib/github.ts
+  participant GH as api.github.com
+  Page->>Client: fetchRepoInsights(owner, repo)
+  Client->>GH: GET /repos/{o}/{r}
+  par optional parts (failures → null)
+    Client->>GH: /languages · /contributors · /commits (100)
+    Client->>GH: /pulls?state=closed (50) · /issues?state=open (100)
+    Client->>GH: /labels → /issues?labels=<beginner label> (≤3)
+    Client->>GH: /community/profile · /releases
+  end
+  Client-->>Page: RepoInsights (cached 1 h like profiles)
+  Page->>Page: repoBuddy.assessRepo() → score, verdict, checks, warnings
+```
+About 9–12 core requests per repository. Discovery uses `GET /search/repositories` with `good-first-issues:>=3` / `help-wanted-issues:>=3`, a star range and a `pushed:>=` window. Search has its own limit (10/min anonymous) and does not update the header's rate-limit pill.
+
 ### Routing
 `useRoute()` subscribes to `popstate` via `useSyncExternalStore`. `navigate()` pushes a new history entry. Hosting needs an SPA fallback: `public/_redirects` (Netlify) and `vercel.json` (Vercel). Legacy `/?user=x` and `/?compare=a,b` links are understood too.
 
@@ -103,6 +124,19 @@ Implemented once in `scoreBreakdown()` and used by both analyzer and comparison 
 
 ### Persona
 From the most common primary language across repos: Frontend Architect (JS/TS/HTML/CSS/Vue/Svelte), Systems Architect (Go/Rust/C/C++/Java/C#/Zig), Data Scientist / AI Dev (Python/R/Julia/Jupyter), Backend Specialist (PHP/Ruby/Elixir/Scala), Mobile Developer (Swift/Kotlin/Dart/Obj-C), DevOps Engineer (Shell/PowerShell/Dockerfile/HCL/Nix), otherwise "`<Language>` Developer".
+
+### Beginner-friendliness score (Repo Buddy)
+Out of 100, see [D-009](./Decisions.md#d-009--repo-buddy-scoring-heuristic):
+
+| Check | Max | Full marks when |
+|---|---|---|
+| Activity | 25 | last commit ≤ 7 days ago |
+| Maintainers | 20 | ≥ 60 % of recent PRs merged, median merge ≤ 3 days, ≥ 3 merges from outsiders |
+| Newcomer issues | 20 | ≥ 5 unassigned issues with a beginner label |
+| Contributor docs | 20 | README, CONTRIBUTING, licence, code of conduct, issue + PR templates |
+| Community | 15 | ≥ 10 active authors in 90 days, ≥ 50 contributors |
+
+Verdicts: ≥ 75 great first project, ≥ 55 good fit, ≥ 35 possible with patience, otherwise not ideal. Archived or disabled repos are always "not ideal". Warnings (no licence, very popular, huge codebase, unanswered issues, fork) are shown separately and don't change the score.
 
 ### Repository health
 Average of four rates: original (not a fork), described, licensed, has a homepage.

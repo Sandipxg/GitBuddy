@@ -4,6 +4,7 @@ import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import ComparisonView from "./pages/ComparisonView";
 import NotFound from "./pages/NotFound";
+import RepoBuddy from "./pages/RepoBuddy";
 import { useRoute } from "./lib/router";
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
             {route.name === "home" && <Home />}
             {route.name === "analyze" && <Dashboard username={route.username} />}
             {route.name === "compare" && <ComparisonView first={route.first} second={route.second} />}
+            {route.name === "repo" && <RepoBuddy owner={route.owner} repo={route.repo} />}
             {route.name === "not_found" && <NotFound />}
           </motion.div>
         </AnimatePresence>

@@ -1,5 +1,13 @@
 # Decisions
 
+## D-009 — Repo Buddy scoring heuristic
+- **Date:** 2026-12-15
+- **Status:** Accepted
+- **Context:** Repo Buddy has to tell a beginner whether a repository is a good first contribution, client-side, within the anonymous limit of 60 requests an hour.
+- **Decision:** A transparent 100-point score from five checks (activity, maintainer response, newcomer issues, contributor docs, community), computed from small samples: latest 100 commits, last 50 closed PRs, latest 100 open issues, plus issues under the repo's own beginner labels (found via `/labels`). Each check shows its points and the reason. Archived or disabled repos are capped. Optional data failing (empty repo, huge repo) leaves that part empty instead of failing the report.
+- **Alternatives considered:** GitHub's `/stats/*` endpoints (often return 202 while computing, so unreliable for a first view); search API for issue counts (separate 10/min limit, slower); an opaque ML-style score (not explainable).
+- **Consequences:** About 9–12 requests per repo. Numbers are samples, so the UI labels them ("last 50 closed PRs", "100+ commits"). Weights live in `src/lib/repoBuddy.ts` and are covered by tests.
+
 ## D-008 — Hand-written CSS design system instead of Tailwind
 - **Date:** 2026-12-15
 - **Status:** Accepted

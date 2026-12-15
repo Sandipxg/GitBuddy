@@ -1,15 +1,16 @@
 # Aim
 
 ## Problem
-GitHub profiles show raw numbers but no interpretation. Recruiters, hiring managers and developers themselves want a quick, visual read of "what kind of developer is this and how active / impactful are they?" — and a fair way to compare two people.
+GitHub profiles and repositories show raw numbers but no interpretation. Recruiters, hiring managers and developers themselves want a quick, visual read of "what kind of developer is this and how active / impactful are they?" — and a fair way to compare two people. Newcomers to open source also struggle to tell whether a repository is a good place for a first contribution.
 
 ## Goal
-Type a username and, within seconds, get a shareable, exportable analysis of that developer — or a side-by-side comparison of two.
+Type a username and, within seconds, get a shareable, exportable analysis of that developer — or a side-by-side comparison of two. Type a repository and get its analytics plus an honest beginner-friendliness verdict.
 
 ## Target users
 - **Developers** — check their own profile, find gaps (docs, licences), share a report.
 - **Recruiters / hiring managers** — quickly assess or compare candidates and export a PDF.
 - **Students** — benchmark themselves against peers.
+- **First-time contributors** — find active, welcoming projects and know where to start (Repo Buddy).
 
 ## Scope
 ### In scope (v1)
@@ -21,6 +22,7 @@ Type a username and, within seconds, get a shareable, exportable analysis of tha
 - [x] Optional GitHub token for higher rate limits
 - [x] Caching + rate-limit aware error handling
 - [x] Recent searches
+- [x] Repo Buddy: repository analytics, beginner-friendliness verdict, next steps, project discovery
 
 ### Out of scope (for now)
 - Backend / user accounts — not needed; everything runs client-side.
@@ -32,3 +34,4 @@ Type a username and, within seconds, get a shareable, exportable analysis of tha
 - [x] Rate-limit errors show a clear message with reset time.
 - [x] CI (lint, typecheck, tests, build) is green on `main`.
 - [x] Docs are up to date.
+- [x] Repo Buddy explains every point of its beginner score and never recommends archived repositories.

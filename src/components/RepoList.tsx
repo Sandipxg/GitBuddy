@@ -1,3 +1,4 @@
+import { buildPath, navigate } from "../lib/router";
 import { useMemo, useState } from "react";
 import { languageColor } from "../lib/languageColors";
 import { formatNumber, formatRelative, formatSizeKb } from "../lib/format";
@@ -119,6 +120,21 @@ export default function RepoList({ repos }: { repos: GitHubRepo[] }) {
                 </a>
                 {repo.fork && <span className="repo-tag">fork</span>}
                 {repo.archived && <span className="repo-tag repo-tag--warn">archived</span>}
+                {!repo.fork && !repo.archived && (
+                  <a
+                    className="repo-buddy-link"
+                    href={buildPath({ name: "repo", owner: repo.full_name.split("/")[0], repo: repo.name })}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                      e.preventDefault();
+                      navigate({ name: "repo", owner: repo.full_name.split("/")[0], repo: repo.name });
+                    }}
+                    title="Analyse this repository with Repo Buddy"
+                    data-pdf-hide
+                  >
+                    Repo Buddy →
+                  </a>
+                )}
               </div>
               <p>{repo.description || "No description provided"}</p>
               {repo.topics && repo.topics.length > 0 && (

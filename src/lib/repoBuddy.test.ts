@@ -1,0 +1,202 @@
+import {
+  activityStats,
+  assessRepo,
+  buildDiscoverQuery,
+  DEFAULT_DISCOVER,
+  issueStats,
+  languageShares,
+  pullStats,
+  verdictFor,
+} from "./repoBuddy";
+import { parseRepoRef } from "./github";
+import type { RepoInsights } from "./types";
+
+const NOW = Date.parse("2026-06-01T00:00:00Z");
+const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
+
+function insights(overrides: Partial<RepoInsights> = {}, repo: Partial<RepoInsights["repo"]> = {}): RepoInsights {
+  return {
+    repo: {
+      id: 1,
+      name: "proj",
+      full_name: "acme/proj",
+      html_url: "https://github.com/acme/proj",
+      description: "A project",
+      homepage: null,
+      owner: { login: "acme", avatar_url: "" },
+      fork: false,
+      archived: false,
+      disabled: false,
+      parent_full_name: null,
+      language: "TypeScript",
+      topics: [],
+      license: { key: "mit", name: "MIT License", spdx_id: "MIT" },
+      default_branch: "main",
+      stargazers_count: 2000,
+      forks_count: 200,
+      subscribers_count: 40,
+      open_issues_count: 30,
+      size: 4000,
+      has_issues: true,
+      has_discussions: false,
+      has_wiki: false,
+      created_at: daysAgo(1000),
+      updated_at: daysAgo(1),
+      pushed_at: daysAgo(1),
+      ...repo,
+    },
+    languages: { TypeScript: 900, CSS: 100 },
+    contributors: Array.from({ length: 30 }, (_, i) => ({
+      login: `dev${i}`,
+      avatar_url: "",
+      html_url: "",
+      contributions: 30 - i,
+      bot: false,
+    })),
+    commits: Array.from({ length: 40 }, (_, i) => ({ sha: `${i}`, date: daysAgo(i * 2), author: `dev${i % 12}`, message: "m" })),
+    closedPulls: Array.from({ length: 20 }, (_, i) => ({
+      number: i,
+      created_at: daysAgo(10 + i),
+      closed_at: daysAgo(8 + i),
+      merged_at: i % 5 === 0 ? null : daysAgo(8 + i),
+      author: `dev${i}`,
+      association: i % 2 ? "CONTRIBUTOR" : "MEMBER",
+    })),
+    openIssues: Array.from({ length: 10 }, (_, i) => ({
+      number: i,
+      title: `Issue ${i}`,
+      html_url: "",
+      created_at: daysAgo(3),
+      comments: 1,
+      labels: i < 6 ? ["good first issue"] : ["bug"],
+      assigned: i === 0,
+    })),
+    community: {
+      health_percentage: 100,
+      readme: true,
+      contributing: "https://github.com/acme/proj/blob/main/CONTRIBUTING.md",
+      code_of_conduct: true,
+      license: true,
+      issue_template: true,
+      pull_request_template: true,
+    },
+    releases: [],
+    fetchedAt: NOW,
+    ...overrides,
+  };
+}
+
+describe("parseRepoRef", () => {
+  it.each([
+    ["facebook/react", { owner: "facebook", repo: "react" }],
+    ["https://github.com/vercel/next.js", { owner: "vercel", repo: "next.js" }],
+    ["github.com/a-b/c_d/tree/main/src", { owner: "a-b", repo: "c_d" }],
+    ["https://github.com/o/r.git", { owner: "o", repo: "r" }],
+    ["git@github.com:o/r.git", { owner: "o", repo: "r" }],
+    [" o/r?tab=readme ", { owner: "o", repo: "r" }],
+  ])("%s", (input, expected) => expect(parseRepoRef(input)).toEqual(expected));
+
+  it.each(["", "react", "bad owner/x", "o/..", "-o/r", "o/r r"])("rejects %j", (input) => expect(parseRepoRef(input)).toBeNull());
+});
+
+describe("activityStats", () => {
+  it("counts recent commits, authors and weekly buckets", () => {
+    const a = activityStats(insights(), NOW);
+    expect(a.daysSinceLastCommit).toBe(0);
+    expect(a.commits30d).toBe(16);
+    expect(a.commits90d).toBe(40);
+    expect(a.commits90dCapped).toBe(false);
+    expect(a.activeAuthors90d).toBe(12);
+    expect(a.weekly).toHaveLength(12);
+    expect(a.weekly.reduce((s, w) => s + w.commits, 0)).toBe(40);
+  });
+
+  it("falls back to pushed_at without commits", () => {
+    expect(activityStats(insights({ commits: null }), NOW).daysSinceLastCommit).toBe(1);
+  });
+});
+
+describe("pullStats / issueStats", () => {
+  it("measures merge rate, speed and outside contributions, ignoring bots", () => {
+    const p = pullStats([
+      { number: 1, created_at: daysAgo(4), closed_at: daysAgo(2), merged_at: daysAgo(2), author: "a", association: "FIRST_TIME_CONTRIBUTOR" },
+      { number: 2, created_at: daysAgo(4), closed_at: daysAgo(3), merged_at: null, author: "b", association: "NONE" },
+      { number: 3, created_at: daysAgo(4), closed_at: daysAgo(3), merged_at: daysAgo(3), author: "dependabot[bot]", association: "NONE" },
+    ]);
+    expect(p).toMatchObject({ sample: 2, merged: 1, mergeRate: 0.5, medianMergeDays: 2, outsideMerged: 1, firstTimeMerged: 1 });
+    expect(pullStats(null).mergeRate).toBeNull();
+  });
+
+  it("finds beginner issues across label spellings", () => {
+    const mk = (labels: string[], assigned = false) => ({ number: 1, title: "", html_url: "", created_at: daysAgo(30), comments: 0, labels, assigned });
+    const s = issueStats([mk(["good-first-issue"]), mk(["Beginner Friendly"], true), mk(["help wanted"]), mk(["bug"]), mk(["easy"])], NOW);
+    expect(s.beginner).toHaveLength(3);
+    expect(s.beginnerOpen).toHaveLength(2);
+    expect(s.helpWanted).toBe(1);
+    expect(s.unansweredRate).toBe(1);
+  });
+});
+
+describe("assessRepo", () => {
+  it("rates a healthy, welcoming project as great", () => {
+    const a = assessRepo(insights(), NOW);
+    expect(a.score).toBeGreaterThanOrEqual(75);
+    expect(a.verdict.id).toBe("great");
+    expect(a.checks.map((c) => c.id)).toEqual(["activity", "maintainers", "issues", "onboarding", "community"]);
+    expect(a.checks.reduce((s, c) => s + c.max, 0)).toBe(100);
+    expect(a.warnings).toEqual([]);
+  });
+
+  it("rates an abandoned project as not ideal", () => {
+    const a = assessRepo(
+      insights(
+        {
+          commits: [{ sha: "x", date: daysAgo(900), author: "solo", message: "" }],
+          closedPulls: [],
+          openIssues: [],
+          contributors: [{ login: "solo", avatar_url: "", html_url: "", contributions: 5, bot: false }],
+          community: null,
+        },
+        { license: null, pushed_at: daysAgo(900) },
+      ),
+      NOW,
+    );
+    expect(a.verdict.id).toBe("avoid");
+    expect(a.warnings.some((w) => w.includes("No licence"))).toBe(true);
+  });
+
+  it("always rejects archived repositories", () => {
+    const a = assessRepo(insights({}, { archived: true }), NOW);
+    expect(a.score).toBeLessThanOrEqual(10);
+    expect(a.verdict.id).toBe("avoid");
+  });
+
+  it("maps scores to verdicts", () => {
+    expect([90, 60, 40, 10].map(verdictFor)).toEqual(["great", "good", "maybe", "avoid"]);
+  });
+});
+
+describe("languageShares", () => {
+  it("returns percentages and groups the tail", () => {
+    expect(languageShares({ A: 50, B: 50 })).toEqual([
+      { name: "A", percent: 50 },
+      { name: "B", percent: 50 },
+    ]);
+    const many = languageShares({ A: 60, B: 10, C: 10, D: 10, E: 5, F: 3, G: 2 }, 4);
+    expect(many.map((l) => l.name)).toEqual(["A", "B", "C", "Other"]);
+    expect(many[3].percent).toBeCloseTo(20);
+    expect(languageShares({})).toEqual([]);
+  });
+});
+
+describe("buildDiscoverQuery", () => {
+  it("builds a search query with activity window and filters", () => {
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, language: "C#", topic: "Machine Learning" }, NOW)).toBe(
+      "good-first-issues:>=3 stars:100..5000 pushed:>=2026-05-02 archived:false is:public language:C# topic:machine-learning",
+    );
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, language: "Jupyter Notebook", signal: "help-wanted-issues" }, NOW)).toContain(
+      'help-wanted-issues:>=3 stars:100..5000 pushed:>=2026-05-02 archived:false is:public language:"Jupyter Notebook"',
+    );
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, stars: "1; drop" }, NOW)).toContain("stars:>=10 ");
+  });
+});

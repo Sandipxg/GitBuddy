@@ -50,9 +50,9 @@
 
 .home-modes {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
-  max-width: 900px;
+  max-width: 1100px;
   margin: 1.5rem auto 0;
 }
 .mode-card {
@@ -83,6 +83,13 @@
   border-radius: var(--radius);
   background: var(--accent-soft);
   color: var(--blue);
+}
+.mode-card--purple:hover {
+  border-color: var(--purple);
+}
+.mode-card--purple .mode-card__icon {
+  background: color-mix(in srgb, var(--purple) 14%, transparent);
+  color: var(--purple);
 }
 .mode-card--green .mode-card__icon {
   background: var(--green-soft);
@@ -127,7 +134,7 @@
 
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
 }
 .feature-card {
@@ -238,7 +245,16 @@
   --tier-color: var(--red);
 }
 
+@media (max-width: 1100px) {
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 860px) {
+  .home-modes {
+    grid-template-columns: 1fr;
+    max-width: 560px;
+  }
   .feature-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

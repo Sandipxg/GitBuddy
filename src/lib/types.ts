@@ -63,3 +63,129 @@ export interface RateLimitInfo {
   /** Epoch milliseconds when the limit resets. */
   resetAt: number;
 }
+
+/* ----------------------------------------------------------------------------
+ * Repo Buddy
+ * ------------------------------------------------------------------------- */
+
+export interface RepoOwner {
+  login: string;
+  avatar_url: string;
+  type?: string;
+}
+
+/** Subset of `GET /repos/{owner}/{repo}` used by Repo Buddy. */
+export interface RepoDetails {
+  id: number;
+  name: string;
+  full_name: string;
+  html_url: string;
+  description: string | null;
+  homepage: string | null;
+  owner: RepoOwner;
+  fork: boolean;
+  archived: boolean;
+  disabled: boolean;
+  parent_full_name: string | null;
+  language: string | null;
+  topics: string[];
+  license: GitHubLicense | null;
+  default_branch: string;
+  stargazers_count: number;
+  forks_count: number;
+  subscribers_count: number;
+  /** Open issues plus open pull requests (GitHub counts both). */
+  open_issues_count: number;
+  size: number;
+  has_issues: boolean;
+  has_discussions: boolean;
+  has_wiki: boolean;
+  created_at: string;
+  updated_at: string;
+  pushed_at: string | null;
+}
+
+export interface RepoContributor {
+  login: string;
+  avatar_url: string;
+  html_url: string;
+  contributions: number;
+  bot: boolean;
+}
+
+export interface RepoCommit {
+  sha: string;
+  date: string;
+  author: string | null;
+  message: string;
+}
+
+export interface RepoPull {
+  number: number;
+  created_at: string;
+  closed_at: string | null;
+  merged_at: string | null;
+  author: string | null;
+  /** GitHub's author_association (OWNER, MEMBER, COLLABORATOR, CONTRIBUTOR, FIRST_TIME_CONTRIBUTOR, NONE…). */
+  association: string;
+}
+
+export interface RepoIssue {
+  number: number;
+  title: string;
+  html_url: string;
+  created_at: string;
+  comments: number;
+  labels: string[];
+  assigned: boolean;
+}
+
+export interface RepoCommunity {
+  health_percentage: number;
+  readme: boolean;
+  contributing: string | null;
+  code_of_conduct: boolean;
+  license: boolean;
+  issue_template: boolean;
+  pull_request_template: boolean;
+}
+
+export interface RepoRelease {
+  tag: string;
+  name: string | null;
+  html_url: string;
+  published_at: string | null;
+}
+
+/** Everything Repo Buddy loads for one repository. Optional parts are null when GitHub didn't return them. */
+export interface RepoInsights {
+  repo: RepoDetails;
+  languages: Record<string, number>;
+  contributors: RepoContributor[] | null;
+  commits: RepoCommit[] | null;
+  closedPulls: RepoPull[] | null;
+  openIssues: RepoIssue[] | null;
+  community: RepoCommunity | null;
+  releases: RepoRelease[] | null;
+  fetchedAt: number;
+}
+
+/** Repository as returned by the search API (trimmed). */
+export interface DiscoverRepo {
+  id: number;
+  full_name: string;
+  html_url: string;
+  description: string | null;
+  owner: RepoOwner;
+  language: string | null;
+  topics: string[];
+  stargazers_count: number;
+  forks_count: number;
+  open_issues_count: number;
+  pushed_at: string | null;
+}
+
+export interface DiscoverResult {
+  total: number;
+  items: DiscoverRepo[];
+}

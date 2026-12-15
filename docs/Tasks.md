@@ -12,6 +12,7 @@ _Last updated: 2026-12-15_
 - [ ] Playwright smoke tests
 
 ## ✅ Done (recent)
+- [x] T-012 Repo Buddy: repo analytics, beginner verdict, next steps, project discovery (2026-12-15)
 - [x] T-011 README refresh with new screenshots (2026-12-15)
 - [x] T-009 Analyzer extras: achievements, top repos, JSON export (2026-12-15)
 - [x] T-008 Comparison upgrades: skill-shape radar, language overlap (2026-12-15)

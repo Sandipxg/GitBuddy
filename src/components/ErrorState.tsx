@@ -4,18 +4,21 @@ import { formatRelative } from "../lib/format";
 interface Props {
   error: unknown;
   onRetry?: () => void;
+  /** What was being loaded, for the not-found / invalid titles. */
+  subject?: "user" | "repository";
 }
 
-export default function ErrorState({ error, onRetry }: Props) {
+export default function ErrorState({ error, onRetry, subject = "user" }: Props) {
+  const noun = subject === "repository" ? "Repository" : "User";
   const kind = error instanceof GitHubApiError ? error.kind : "unknown";
   const resetAt = error instanceof GitHubApiError ? error.rateLimit?.resetAt : undefined;
   const title =
     kind === "not_found"
-      ? "User not found"
+      ? `${noun} not found`
       : kind === "rate_limited"
         ? "Rate limit reached"
         : kind === "invalid"
-          ? "Invalid username"
+          ? subject === "repository" ? "Invalid repository" : "Invalid username"
           : kind === "unauthorized"
             ? "Token rejected"
             : kind === "network"

@@ -1,0 +1,425 @@
+import type { RepoInsights, RepoIssue, RepoPull } from "./types";
+
+const DAY = 24 * 3600 * 1000;
+const daysBetween = (from: string | number, to: number) => (to - new Date(from).getTime()) / DAY;
+
+function median(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+/* ----------------------------------------------------------------------------
+ * Activity
+ * ------------------------------------------------------------------------- */
+
+export interface ActivityStats {
+  /** Days since the most recent commit on the default branch (falls back to pushed_at). */
+  daysSinceLastCommit: number | null;
+  commits30d: number;
+  commits90d: number;
+  /** True when every fetched commit (the API sample is 100) is inside 90 days, so the real count is higher. */
+  commits90dCapped: boolean;
+  /** Distinct commit authors in the last 90 days (from the sample). */
+  activeAuthors90d: number;
+  /** Commits per week, oldest first, for the last `weeks` weeks. */
+  weekly: { week: string; commits: number }[];
+}
+
+export function activityStats(data: RepoInsights, now = Date.now(), weeks = 12): ActivityStats {
+  const commits = data.commits ?? [];
+  const dated = commits.filter((c) => c.date);
+  const last = dated[0]?.date ?? data.repo.pushed_at;
+  const in90 = dated.filter((c) => daysBetween(c.date, now) <= 90);
+
+  const weekly = Array.from({ length: weeks }, (_, i) => {
+    const end = now - (weeks - 1 - i) * 7 * DAY;
+    const start = end - 7 * DAY;
+    const count = dated.filter((c) => {
+      const t = new Date(c.date).getTime();
+      return t > start && t <= end;
+    }).length;
+    return { week: new Date(start + DAY).toLocaleDateString(undefined, { month: "short", day: "numeric" }), commits: count };
+  });
+
+  return {
+    daysSinceLastCommit: last ? Math.max(0, Math.floor(daysBetween(last, now))) : null,
+    commits30d: dated.filter((c) => daysBetween(c.date, now) <= 30).length,
+    commits90d: in90.length,
+    commits90dCapped: dated.length >= 100 && in90.length === dated.length,
+    activeAuthors90d: new Set(in90.map((c) => c.author?.toLowerCase()).filter(Boolean)).size,
+    weekly,
+  };
+}
+
+/* ----------------------------------------------------------------------------
+ * Pull requests
+ * ------------------------------------------------------------------------- */
+
+const INSIDERS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+const isBot = (login: string | null) => !!login && /\[bot\]$|^dependabot|^renovate/i.test(login);
+
+export interface PullStats {
+  /** Recently closed PRs considered (bots excluded). */
+  sample: number;
+  merged: number;
+  /** merged / sample, 0–1, or null without data. */
+  mergeRate: number | null;
+  /** Median days from opening to merge. */
+  medianMergeDays: number | null;
+  /** Merged PRs from people outside the core team. */
+  outsideMerged: number;
+  /** Merged PRs from people GitHub marks as first-time contributors. */
+  firstTimeMerged: number;
+}
+
+export function pullStats(pulls: RepoPull[] | null): PullStats {
+  const list = (pulls ?? []).filter((p) => !isBot(p.author));
+  const merged = list.filter((p) => p.merged_at);
+  const outside = merged.filter((p) => !INSIDERS.has(p.association));
+  return {
+    sample: list.length,
+    merged: merged.length,
+    mergeRate: list.length ? merged.length / list.length : null,
+    medianMergeDays: median(merged.map((p) => daysBetween(p.created_at, new Date(p.merged_at!).getTime()))),
+    outsideMerged: outside.length,
+    firstTimeMerged: merged.filter((p) => /FIRST_TIME|FIRST_TIMER/.test(p.association)).length,
+  };
+}
+
+/* ----------------------------------------------------------------------------
+ * Issues
+ * ------------------------------------------------------------------------- */
+
+/** Labels projects use for newcomer-friendly work. */
+export const BEGINNER_LABEL_RE = /good[\s_-]*first|first[\s_-]*timer|beginner|starter|easy|newcomer|low[\s_-]*hanging|up[\s_-]*for[\s_-]*grabs/i;
+export const HELP_LABEL_RE = /help[\s_-]*wanted|contributions?[\s_-]*welcome|pr[\s_-]*welcome/i;
+
+export interface IssueStats {
+  sample: number;
+  beginner: RepoIssue[];
+  /** Beginner issues nobody is assigned to yet. */
+  beginnerOpen: RepoIssue[];
+  helpWanted: number;
+  /** Share (0–1) of issues older than 14 days that have no comment at all. */
+  unansweredRate: number | null;
+}
+
+export function issueStats(issues: RepoIssue[] | null, now = Date.now()): IssueStats {
+  const list = issues ?? [];
+  const beginner = list.filter((i) => i.labels.some((l) => BEGINNER_LABEL_RE.test(l)));
+  const aged = list.filter((i) => daysBetween(i.created_at, now) > 14);
+  return {
+    sample: list.length,
+    beginner,
+    beginnerOpen: beginner.filter((i) => !i.assigned),
+    helpWanted: list.filter((i) => i.labels.some((l) => HELP_LABEL_RE.test(l))).length,
+    unansweredRate: aged.length >= 5 ? aged.filter((i) => i.comments === 0).length / aged.length : null,
+  };
+}
+
+/* ----------------------------------------------------------------------------
+ * Beginner-friendliness assessment
+ * ------------------------------------------------------------------------- */
+
+export type CheckStatus = "good" | "ok" | "bad" | "unknown";
+
+export interface Check {
+  id: "activity" | "maintainers" | "issues" | "onboarding" | "community";
+  label: string;
+  status: CheckStatus;
+  points: number;
+  max: number;
+  detail: string;
+}
+
+export type VerdictId = "great" | "good" | "maybe" | "avoid";
+
+export interface Verdict {
+  id: VerdictId;
+  title: string;
+  summary: string;
+}
+
+export interface Assessment {
+  score: number;
+  verdict: Verdict;
+  checks: Check[];
+  /** Things a newcomer should know, independent of the score. */
+  warnings: string[];
+  activity: ActivityStats;
+  pulls: PullStats;
+  issues: IssueStats;
+}
+
+const status = (points: number, max: number): CheckStatus =>
+  points >= max * 0.7 ? "good" : points >= max * 0.35 ? "ok" : "bad";
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function ageLabel(days: number): string {
+  if (days < 1) return "today";
+  if (days < 2) return "yesterday";
+  if (days < 60) return `${Math.round(days)} days ago`;
+  if (days < 730) return `${Math.round(days / 30)} months ago`;
+  return `${Math.round(days / 365)} years ago`;
+}
+
+export const VERDICTS: Record<VerdictId, Omit<Verdict, "id">> = {
+  great: { title: "Great first project", summary: "Active, welcoming and has work set aside for newcomers. Go for it." },
+  good: { title: "Good fit", summary: "A solid place to contribute. Read the guidelines and pick an issue." },
+  maybe: { title: "Possible, with patience", summary: "You can contribute, but expect slower reviews or less guidance." },
+  avoid: { title: "Not ideal for beginners", summary: "Inactive, closed to changes or missing the basics. Look for an alternative." },
+};
+
+export function verdictFor(score: number): VerdictId {
+  return score >= 75 ? "great" : score >= 55 ? "good" : score >= 35 ? "maybe" : "avoid";
+}
+
+export function assessRepo(data: RepoInsights, now = Date.now()): Assessment {
+  const { repo, community, contributors } = data;
+  const activity = activityStats(data, now);
+  const pulls = pullStats(data.closedPulls);
+  const issues = issueStats(data.openIssues, now);
+  const checks: Check[] = [];
+
+  // 1. Activity (25)
+  {
+    const d = activity.daysSinceLastCommit;
+    const pts = d === null ? 0 : d <= 7 ? 25 : d <= 30 ? 20 : d <= 90 ? 12 : d <= 180 ? 5 : 0;
+    const commits = `${activity.commits90dCapped ? "100+" : activity.commits90d} commits in 90 days`;
+    checks.push({
+      id: "activity",
+      label: "Actively maintained",
+      status: d === null ? "unknown" : status(pts, 25),
+      points: pts,
+      max: 25,
+      detail: d === null ? "No commit history available." : `Last commit ${ageLabel(d)} · ${commits}.`,
+    });
+  }
+
+  // 2. Maintainer responsiveness (20)
+  {
+    let pts = 0;
+    const parts: string[] = [];
+    if (pulls.sample > 0) {
+      const r = pulls.mergeRate ?? 0;
+      pts += r >= 0.6 ? 10 : r >= 0.35 ? 6 : r > 0 ? 3 : 0;
+      parts.push(`${Math.round(r * 100)}% of recent PRs merged`);
+      const m = pulls.medianMergeDays;
+      if (m !== null) {
+        pts += m <= 3 ? 6 : m <= 14 ? 4 : m <= 45 ? 2 : 0;
+        parts.push(`median ${m < 1 ? "under a day" : `${Math.round(m)} day${Math.round(m) === 1 ? "" : "s"}`} to merge`);
+      }
+      pts += pulls.outsideMerged >= 3 ? 4 : pulls.outsideMerged >= 1 ? 2 : 0;
+      parts.push(`${plural(pulls.outsideMerged, "merge")} from outside contributors`);
+    }
+    checks.push({
+      id: "maintainers",
+      label: "Maintainers review & merge",
+      status: pulls.sample === 0 ? (data.closedPulls === null ? "unknown" : "bad") : status(pts, 20),
+      points: pts,
+      max: 20,
+      detail: pulls.sample === 0 ? "No recently closed pull requests to judge from." : `${parts.join(" · ")}.`,
+    });
+  }
+
+  // 3. Beginner issues (20)
+  {
+    const n = issues.beginnerOpen.length;
+    const pts = n >= 5 ? 20 : n >= 3 ? 15 : n >= 1 ? 9 : issues.helpWanted > 0 ? 4 : 0;
+    checks.push({
+      id: "issues",
+      label: "Issues for newcomers",
+      status: data.openIssues === null ? "unknown" : status(pts, 20),
+      points: pts,
+      max: 20,
+      detail: !repo.has_issues
+        ? "Issues are turned off for this repository."
+        : n > 0
+          ? `${plural(n, "unclaimed beginner issue")}${issues.beginner.length > n ? ` (${issues.beginner.length - n} already assigned)` : ""}${issues.helpWanted ? ` · ${issues.helpWanted} help wanted` : ""}.`
+          : issues.helpWanted > 0
+            ? `No beginner-labelled issues, but ${issues.helpWanted} marked help wanted.`
+            : "No issues labelled for beginners right now.",
+    });
+  }
+
+  // 4. Onboarding docs (20)
+  {
+    const has = {
+      readme: community?.readme ?? true,
+      contributing: !!community?.contributing,
+      coc: !!community?.code_of_conduct,
+      license: !!(community?.license || repo.license),
+      issueTemplate: !!community?.issue_template,
+      prTemplate: !!community?.pull_request_template,
+    };
+    const pts =
+      (has.readme ? 4 : 0) +
+      (has.contributing ? 6 : 0) +
+      (has.coc ? 3 : 0) +
+      (has.license ? 4 : 0) +
+      (has.issueTemplate ? 2 : 0) +
+      (has.prTemplate ? 1 : 0);
+    const missing = [
+      !has.contributing && "contributing guide",
+      !has.license && "licence",
+      !has.coc && "code of conduct",
+      !has.readme && "README",
+    ].filter(Boolean);
+    checks.push({
+      id: "onboarding",
+      label: "Contributor docs",
+      status: community === null && !repo.license ? "unknown" : status(pts, 20),
+      points: pts,
+      max: 20,
+      detail: missing.length === 0 ? "README, contributing guide, licence and code of conduct are all there." : `Missing: ${missing.join(", ")}.`,
+    });
+  }
+
+  // 5. Community (15)
+  {
+    const people = (contributors ?? []).filter((c) => !c.bot).length;
+    const a = activity.activeAuthors90d;
+    const pts = (a >= 10 ? 8 : a >= 4 ? 6 : a >= 2 ? 3 : a === 1 ? 1 : 0) + (people >= 50 ? 7 : people >= 15 ? 5 : people >= 5 ? 3 : people >= 2 ? 1 : 0);
+    checks.push({
+      id: "community",
+      label: "Healthy community",
+      status: contributors === null && data.commits === null ? "unknown" : status(pts, 15),
+      points: pts,
+      max: 15,
+      detail: `${people >= 100 ? "100+" : people} contributor${people === 1 ? "" : "s"} · ${plural(a, "active author")} in the last 90 days.`,
+    });
+  }
+
+  let score = checks.reduce((sum, c) => sum + c.points, 0);
+  const warnings: string[] = [];
+
+  if (repo.archived) {
+    score = Math.min(score, 10);
+    warnings.push("This repository is archived (read-only), so it can't accept contributions.");
+  }
+  if (repo.disabled) {
+    score = 0;
+    warnings.push("This repository is disabled.");
+  }
+  if (repo.fork && repo.parent_full_name) {
+    warnings.push(`This is a fork. Contributions usually go to the original project, ${repo.parent_full_name}.`);
+  }
+  if (!repo.license && !community?.license) {
+    warnings.push("No licence, so you don't have explicit permission to reuse the code. Contributing is still possible, but ask first.");
+  }
+  if (repo.stargazers_count >= 30_000) {
+    warnings.push("Very popular project: beginner issues get claimed quickly. Comment on an issue and wait to be assigned before starting.");
+  }
+  if (repo.size > 500 * 1024) {
+    warnings.push("Large codebase. Expect a longer setup and spend time reading before changing things.");
+  }
+  if (issues.unansweredRate !== null && issues.unansweredRate >= 0.5) {
+    warnings.push(`${Math.round(issues.unansweredRate * 100)}% of open issues older than two weeks have no reply.`);
+  }
+
+  const id = repo.archived || repo.disabled ? "avoid" : verdictFor(score);
+  return { score, verdict: { id, ...VERDICTS[id] }, checks, warnings, activity, pulls, issues };
+}
+
+/* ----------------------------------------------------------------------------
+ * Languages
+ * ------------------------------------------------------------------------- */
+
+export function languageShares(languages: Record<string, number>, top = 6): { name: string; percent: number }[] {
+  const total = Object.values(languages).reduce((a, b) => a + b, 0);
+  if (!total) return [];
+  const sorted = Object.entries(languages)
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, bytes]) => ({ name, percent: (bytes / total) * 100 }));
+  if (sorted.length <= top) return sorted;
+  const rest = sorted.slice(top - 1).reduce((a, l) => a + l.percent, 0);
+  return [...sorted.slice(0, top - 1), { name: "Other", percent: rest }];
+}
+
+/* ----------------------------------------------------------------------------
+ * Discovery
+ * ------------------------------------------------------------------------- */
+
+export type DiscoverSignal = "good-first-issues" | "help-wanted-issues";
+export type DiscoverSort = "stars" | "updated" | "help-wanted-issues";
+
+export interface DiscoverFilters {
+  language: string;
+  topic: string;
+  /** Star range in GitHub search syntax, e.g. "100..5000" or ">=10000". */
+  stars: string;
+  signal: DiscoverSignal;
+  /** Only repos pushed to within this many days. */
+  activeWithinDays: number;
+  sort: DiscoverSort;
+}
+
+export const DEFAULT_DISCOVER: DiscoverFilters = {
+  language: "",
+  topic: "",
+  stars: "100..5000",
+  signal: "good-first-issues",
+  activeWithinDays: 30,
+  sort: "stars",
+};
+
+const quote = (v: string) => (/\s/.test(v) ? `"${v.replace(/"/g, "")}"` : v);
+
+/** Builds a GitHub search query that only returns active repos with newcomer issues. */
+export function buildDiscoverQuery(f: DiscoverFilters, now = Date.now()): string {
+  const since = new Date(now - f.activeWithinDays * DAY).toISOString().slice(0, 10);
+  const parts = [
+    `${f.signal}:>=3`,
+    `stars:${/^(?:\d+\.\.\d+|>=\d+)$/.test(f.stars) ? f.stars : ">=10"}`,
+    `pushed:>=${since}`,
+    "archived:false",
+    "is:public",
+  ];
+  if (f.language.trim()) parts.push(`language:${quote(f.language.trim())}`);
+  const topic = f.topic.trim().toLowerCase().replace(/\s+/g, "-");
+  if (topic) parts.push(`topic:${topic}`);
+  return parts.join(" ");
+}
+
+/** Mid-sized projects are usually the sweet spot: maintained, but not so busy that issues vanish in minutes. */
+export const STAR_RANGES = [
+  { value: "10..500", label: "10–500 ★" },
+  { value: "100..5000", label: "100–5k ★" },
+  { value: "5000..50000", label: "5k–50k ★" },
+  { value: ">=50000", label: "50k+ ★" },
+  { value: ">=10", label: "Any size" },
+];
+
+export const DISCOVER_PRESETS: { label: string; filters: Partial<DiscoverFilters> }[] = [
+  { label: "JavaScript / TypeScript", filters: { language: "TypeScript" } },
+  { label: "Python", filters: { language: "Python" } },
+  { label: "Go", filters: { language: "Go" } },
+  { label: "Rust", filters: { language: "Rust" } },
+  { label: "Java", filters: { language: "Java" } },
+  { label: "Docs & websites", filters: { language: "", topic: "documentation" } },
+  { label: "Machine learning", filters: { language: "Python", topic: "machine-learning" } },
+  { label: "Hacktoberfest", filters: { language: "", topic: "hacktoberfest" } },
+];
+
+export const DISCOVER_LANGUAGES = [
+  "JavaScript",
+  "TypeScript",
+  "Python",
+  "Go",
+  "Rust",
+  "Java",
+  "Kotlin",
+  "C#",
+  "C++",
+  "C",
+  "PHP",
+  "Ruby",
+  "Swift",
+  "Dart",
+  "HTML",
+  "CSS",
+  "Shell",
+];

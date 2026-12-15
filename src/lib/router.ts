@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
-import { normalizeUsername } from "./github";
+import { normalizeUsername, parseRepoRef } from "./github";
 
 export type Route =
   | { name: "home" }
   | { name: "analyze"; username: string | null }
   | { name: "compare"; first: string | null; second: string | null }
+  | { name: "repo"; owner: string | null; repo: string | null }
   | { name: "not_found" };
 
 /** Parses a pathname (plus legacy query params) into a route. */
@@ -25,6 +26,10 @@ export function parseRoute(pathname: string, search = ""): Route {
   if (rest.length > 0) return { name: "not_found" };
   if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
   if (head === "compare") return { name: "compare", first: normalizeUsername(a), second: normalizeUsername(b) };
+  if (head === "repo") {
+    const ref = a && b ? parseRepoRef(`${a}/${b}`) : null;
+    return { name: "repo", owner: ref?.owner ?? null, repo: ref?.repo ?? null };
+  }
   return { name: "not_found" };
 }
 
@@ -39,11 +44,15 @@ export function buildPath(route: Route): string {
       return route.first && route.second
         ? `/compare/${encodeURIComponent(route.first)}/${encodeURIComponent(route.second)}`
         : "/compare";
+    case "repo":
+      return route.owner && route.repo
+        ? `/repo/${encodeURIComponent(route.owner)}/${encodeURIComponent(route.repo)}`
+        : "/repo";
   }
 }
 
 /* ----------------------------------------------------------------------------
- * Tiny History-API router (no dependency needed for three routes).
+ * Tiny History-API router (no dependency needed for a handful of routes).
  * ------------------------------------------------------------------------- */
 
 const listeners = new Set<() => void>();

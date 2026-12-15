@@ -14,6 +14,8 @@ const FEATURES = [
   { icon: "📈", title: "Activity timeline", text: "Projects created per year, recent pushes and how active the account is right now." },
   { icon: "🩺", title: "Repository health", text: "How many repos are original, documented, licensed and deployed." },
   { icon: "⚖️", title: "Head-to-head compare", text: "Two developers across ten metrics, with a clear winner per metric." },
+  { icon: "🧭", title: "Repo Buddy", text: "Analytics for any repository and a clear verdict on whether a beginner should contribute." },
+  { icon: "🔭", title: "Find projects to join", text: "Search active repos with good first issues by language, topic and size." },
   { icon: "📄", title: "PDF & share links", text: "Export a polished A4 report or copy a link that opens the same view." },
 ];
 
@@ -105,6 +107,29 @@ export default function Home() {
           <span className="mode-card__body">
             <strong>Profile Comparison</strong>
             <span>Two developers, ten metrics, one scoreboard.</span>
+          </span>
+          <span className="mode-card__arrow" aria-hidden>
+            →
+          </span>
+        </motion.button>
+        <motion.button
+          type="button"
+          className="mode-card mode-card--purple"
+          onClick={() => navigate({ name: "repo", owner: null, repo: null })}
+          variants={fade}
+          initial="hidden"
+          animate="visible"
+          custom={6}
+        >
+          <span className="mode-card__icon" aria-hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="m15.5 8.5-2 5-5 2 2-5z" />
+            </svg>
+          </span>
+          <span className="mode-card__body">
+            <strong>Repo Buddy</strong>
+            <span>Is a repo good for your first contribution? Find projects to join.</span>
           </span>
           <span className="mode-card__arrow" aria-hidden>
             →

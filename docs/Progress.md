@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-15 — Repo Buddy (PR 7)
+- New section at `/repo` and `/repo/:owner/:name` (T-012): repository analytics (stars, contributors, commit activity, PR merge stats, languages, top contributors, releases).
+- Beginner-friendliness score out of 100 with five explained checks, a verdict, warnings and step-by-step "your first contribution" guide; beginner issues are found through the repo's own labels.
+- Discovery: search active repos with good-first / help-wanted issues by language, topic, size and recency, with quick-pick presets.
+- Linked from the home page, header nav and every original repo in the profile analyzer's list. Decision D-009.
+- Tests: 96 passing (22 new for `repoBuddy.ts`, repo URL parsing and routes).
+
 ## 2026-12-15 — README & docs refresh (PR 6)
 - Rewrote the root README: current features, stack table, architecture diagram, scripts, docs links (T-011).
 - New dark-theme screenshots, including the comparison insights view.
