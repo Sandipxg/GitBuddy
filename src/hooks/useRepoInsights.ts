@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchRepoInsights, searchIssues, searchRepositories } from "../lib/github";
 import type { DiscoverSort } from "../lib/repoBuddy";
+import { issueSortParams, type IssueSort } from "../lib/issueFilters";
 import { useRateLimit, useSettings } from "../stores/settings";
 
 /** Loads a repository and the activity data Repo Buddy needs (cached like profiles). */
@@ -26,11 +27,12 @@ export function useRepoSearch(query: string | null, sort: DiscoverSort) {
 }
 
 /** Open-issue search (programs & organizations). `query` null disables the request. */
-export function useIssueSearch(query: string | null) {
+export function useIssueSearch(query: string | null, sort: IssueSort = "created") {
   const token = useSettings((s) => s.token);
   return useQuery({
-    queryKey: ["issues", query, token ? "auth" : "anon"],
-    queryFn: ({ signal }) => searchIssues(query!, { signal, token }),
+    queryKey: ["issues", query, sort, token ? "auth" : "anon"],
+    queryFn: ({ signal }) => searchIssues(query!, { signal, token }, issueSortParams(sort)),
     enabled: !!query,
+    placeholderData: keepPreviousData,
   });
 }

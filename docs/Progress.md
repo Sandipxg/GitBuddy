@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-15 — Issue filters (PR 9)
+- Program and organization pages can filter open issues by difficulty (easy / medium / hard label families), opened within, comment count and "no linked PR yet", sorted newest, recently updated or fewest comments (T-014).
+- Presets: "Fresh, unclaimed & easy", "Nobody has replied", "Ready for more". Every filter is a GitHub search qualifier, so counts stay accurate and "All on GitHub" opens the same search.
+- Issues show a difficulty chip, a "New" flag (≤ 7 days) and "No replies yet".
+
 ## 2026-12-15 — Programs & organizations (PR 8)
 - New `/programs` section (T-013): GSoC, GSSoC, CNCF, Hacktoberfest, Apache, Mozilla, Python and first-timers. Each shows open unassigned beginner issues and active projects, plus official links and caveats.
 - Any GitHub organization at `/programs/org/:login`. CNCF projects and past GSoC orgs appear as chips that open their organization view.

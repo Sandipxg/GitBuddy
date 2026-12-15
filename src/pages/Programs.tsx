@@ -13,7 +13,17 @@ import {
   PROGRAMS,
   type Program,
 } from "../lib/programs";
-import { BEGINNER_LABEL_RE } from "../lib/repoBuddy";
+import {
+  DEFAULT_ISSUE_FILTERS,
+  difficultyOf,
+  issueFilterQualifiers,
+  issueSortParams,
+  ISSUE_PRESETS,
+  sameFilters,
+  type Difficulty,
+  type IssueFilters,
+  type IssueSort,
+} from "../lib/issueFilters";
 import { navigate } from "../lib/router";
 import { formatNumber, formatRelative } from "../lib/format";
 
@@ -52,23 +62,126 @@ function OrgForm({ initial }: { initial: string }) {
   );
 }
 
-function IssueList({ query, searchUrl }: { query: string; searchUrl: string }) {
-  const { data, error, isPending, refetch } = useIssueSearch(query);
+const AGE_OPTIONS = [
+  { days: 0, label: "Any time" },
+  { days: 7, label: "Last 7 days" },
+  { days: 30, label: "Last 30 days" },
+  { days: 90, label: "Last 3 months" },
+  { days: 365, label: "Last year" },
+];
+const COMMENT_OPTIONS = [
+  { max: -1, label: "Any" },
+  { max: 0, label: "No comments" },
+  { max: 2, label: "≤ 2 comments" },
+  { max: 5, label: "≤ 5 comments" },
+];
+const DIFFICULTY_TEXT = { easy: "Easy", medium: "Medium", hard: "Hard" } as const;
+const DAY_MS = 86_400_000;
+
+function IssueFilterBar({ filters, onChange }: { filters: IssueFilters; onChange: (f: IssueFilters) => void }) {
+  const set = <K extends keyof IssueFilters>(key: K, value: IssueFilters[K]) => onChange({ ...filters, [key]: value });
+  return (
+    <div className="issue-filters">
+      <div className="repo-presets" role="group" aria-label="Issue presets">
+        {ISSUE_PRESETS.map((p) => {
+          const active = sameFilters(filters, p.filters);
+          return (
+            <button
+              key={p.id}
+              type="button"
+              className={`chip${active ? " chip--active" : ""}`}
+              aria-pressed={active}
+              title={p.hint}
+              onClick={() => onChange(active ? DEFAULT_ISSUE_FILTERS : p.filters)}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+        {!sameFilters(filters, DEFAULT_ISSUE_FILTERS) && (
+          <button type="button" className="chip issue-filters__reset" onClick={() => onChange(DEFAULT_ISSUE_FILTERS)}>
+            Reset
+          </button>
+        )}
+      </div>
+      <div className="issue-filters__row">
+        <label>
+          <span>Difficulty</span>
+          <select value={filters.difficulty} onChange={(e) => set("difficulty", e.target.value as Difficulty)}>
+            <option value="any">Any</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+        <label>
+          <span>Opened</span>
+          <select value={filters.maxAgeDays} onChange={(e) => set("maxAgeDays", Number(e.target.value))}>
+            {AGE_OPTIONS.map((o) => (
+              <option key={o.days} value={o.days}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>Comments</span>
+          <select value={filters.maxComments} onChange={(e) => set("maxComments", Number(e.target.value))}>
+            {COMMENT_OPTIONS.map((o) => (
+              <option key={o.max} value={o.max}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>Sort</span>
+          <select value={filters.sort} onChange={(e) => set("sort", e.target.value as IssueSort)}>
+            <option value="created">Newest</option>
+            <option value="updated">Recently updated</option>
+            <option value="comments">Fewest comments</option>
+          </select>
+        </label>
+        <label className="issue-filters__toggle">
+          <input type="checkbox" checked={filters.noLinkedPr} onChange={(e) => set("noLinkedPr", e.target.checked)} />
+          No linked PR yet
+        </label>
+      </div>
+    </div>
+  );
+}
+
+function IssueList({ scopeQuery }: { scopeQuery: string }) {
+  const [filters, setFilters] = useState<IssueFilters>(DEFAULT_ISSUE_FILTERS);
+  // The "opened within" filter depends on today's date: build the query once per filter change.
+  const query = useMemo(() => [scopeQuery, issueFilterQualifiers(filters)].filter(Boolean).join(" "), [scopeQuery, filters]);
+  const { data, error, isPending, isFetching, refetch } = useIssueSearch(query, filters.sort);
   const [showAll, setShowAll] = useState(false);
+  const { sort, order } = issueSortParams(filters.sort);
+  const searchUrl = `https://github.com/search?type=issues&s=${sort}&o=${order}&q=${encodeURIComponent(query)}`;
+  const [now] = useState(() => Date.now());
 
   return (
     <section className="card-vignette repo-panel program-issues" aria-labelledby="program-issues-title">
       <div className="repo-panel__head">
         <div>
           <h3 id="program-issues-title">Open beginner issues</h3>
-          <p className="repo-panel__sub">
-            Unassigned and newest first{data ? ` · ${formatNumber(data.total)} found` : ""}.
+          <p className="repo-panel__sub" aria-live="polite">
+            Unassigned issues{data ? ` · ${formatNumber(data.total)} match` : ""}
+            {isFetching && !isPending ? " · updating…" : ""}
           </p>
         </div>
         <a className="pdf-export-btn" href={searchUrl} target="_blank" rel="noreferrer">
           All on GitHub ↗
         </a>
       </div>
+      <IssueFilterBar
+        filters={filters}
+        onChange={(f) => {
+          setFilters(f);
+          setShowAll(false);
+        }}
+      />
       {error ? (
         <ErrorState error={error} subject="repository" onRetry={() => refetch()} />
       ) : isPending ? (
@@ -78,12 +191,14 @@ function IssueList({ query, searchUrl }: { query: string; searchUrl: string }) {
           ))}
         </div>
       ) : data.items.length === 0 ? (
-        <p className="empty-panel-message">No open, unassigned issues right now. Check the projects below instead.</p>
+        <p className="empty-panel-message">No issues match these filters. Try a wider age range or any difficulty.</p>
       ) : (
         <>
-          <ul className="repo-issues">
+          <ul className={`repo-issues${isFetching ? " is-stale" : ""}`}>
             {(showAll ? data.items : data.items.slice(0, ISSUES_SHOWN)).map((i) => {
               const [owner, repo] = i.repo.split("/");
+              const level = difficultyOf(i.labels);
+              const fresh = now - new Date(i.created_at).getTime() <= 7 * DAY_MS;
               return (
                 <li key={i.id}>
                   <a href={i.html_url} target="_blank" rel="noreferrer">
@@ -93,11 +208,17 @@ function IssueList({ query, searchUrl }: { query: string; searchUrl: string }) {
                     <button type="button" className="program-issue__repo" onClick={() => navigate({ name: "repo", owner, repo })} title="Check this repo with Repo Buddy">
                       {i.repo} #{i.number}
                     </button>
-                    {i.labels.slice(0, 3).map((l) => (
-                      <span key={l} className={`repo-label${BEGINNER_LABEL_RE.test(l) ? " repo-label--beginner" : ""}`}>
-                        {l}
-                      </span>
-                    ))}
+                    {level && <span className={`issue-level issue-level--${level}`}>{DIFFICULTY_TEXT[level]}</span>}
+                    {fresh && <span className="issue-flag issue-flag--fresh">New</span>}
+                    {i.comments === 0 && <span className="issue-flag">No replies yet</span>}
+                    {i.labels
+                      .filter((l) => difficultyOf([l]) === null)
+                      .slice(0, 2)
+                      .map((l) => (
+                        <span key={l} className="repo-label">
+                          {l}
+                        </span>
+                      ))}
                     <span>opened {formatRelative(i.created_at)}</span>
                     <span>💬 {i.comments}</span>
                   </div>
@@ -149,7 +270,6 @@ function ProgramDetail({ program, org }: { program?: Program; org?: string }) {
   // Freeze the date-dependent query per view so the cache key is stable across renders.
   const repoQuery = useMemo(() => programRepoQuery(scope.repoScope), [scope.repoScope]);
   const issueQuery = programIssueQuery(scope.issueScope);
-  const searchUrl = `https://github.com/search?type=issues&s=created&o=desc&q=${encodeURIComponent(issueQuery)}`;
 
   return (
     <div className="program-detail" style={program ? ({ "--program": program.color } as CSSProperties) : undefined}>
@@ -207,7 +327,7 @@ function ProgramDetail({ program, org }: { program?: Program; org?: string }) {
         </div>
       )}
 
-      <IssueList query={issueQuery} searchUrl={searchUrl} />
+      <IssueList scopeQuery={issueQuery} />
       <ProjectList query={repoQuery} />
     </div>
   );

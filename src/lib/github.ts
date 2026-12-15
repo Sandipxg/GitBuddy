@@ -511,8 +511,12 @@ interface RawSearchIssue {
 }
 
 /** Issue search (used by Programs & organizations). Shares the search API's small limit. */
-export async function searchIssues(query: string, opts?: RequestOptions): Promise<DiscoverIssueResult> {
-  const params = new URLSearchParams({ q: query, sort: "created", order: "desc", per_page: "30" });
+export async function searchIssues(
+  query: string,
+  opts?: RequestOptions,
+  { sort = "created", order = "desc" }: { sort?: "created" | "updated" | "comments"; order?: "asc" | "desc" } = {},
+): Promise<DiscoverIssueResult> {
+  const params = new URLSearchParams({ q: query, sort, order, per_page: "30" });
   const body = await request<{ total_count: number; items: RawSearchIssue[] }>(`/search/issues?${params}`, opts);
   return {
     total: body.total_count,

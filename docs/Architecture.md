@@ -47,6 +47,7 @@ src/
     insights.ts      #   achievements, language overlap, radar axes
     repoBuddy.ts     #   repo activity / PR / issue stats, beginner score, discovery query
     programs.ts      #   GSoC, GSSoC, CNCF… as GitHub search scopes; programsForRepo()
+    issueFilters.ts  #   difficulty / age / comments / linked-PR filters → search qualifiers
     router.ts        #   parse/build routes, navigate(), useRoute()
     format.ts        #   number/date/size formatting
     queryClient.ts   #   TanStack Query config + persister
@@ -114,7 +115,7 @@ GSoC, GSSoC, CNCF and the others have no browser-friendly API, so each program i
 | First-timers | `topic:first-timers-only` | `label:"first-timers-only",…` |
 | Any organization (`/programs/org/:login`) | `org:<login>` | beginner labels in that org |
 
-Issue queries add `is:open no:assignee archived:false`, newest first; repo queries require a push in the last 180 days, sorted by stars. A program view costs two searches. GitHub's secondary (burst) limit is reported as `rate_limited` with a "wait a minute" message. Repo reports show "Part of" badges from `programsForRepo()` (topics or owner org).
+Issue queries add `is:open no:assignee archived:false`, newest first. Filters (`lib/issueFilters.ts`) append qualifiers server-side: difficulty labels (`label:` OR lists), `created:>=`, `comments:0` / `comments:<=n`, `-linked:pr`, and sort by created / updated / fewest comments; repo queries require a push in the last 180 days, sorted by stars. A program view costs two searches. GitHub's secondary (burst) limit is reported as `rate_limited` with a "wait a minute" message. Repo reports show "Part of" badges from `programsForRepo()` (topics or owner org).
 
 ### Routing
 `useRoute()` subscribes to `popstate` via `useSyncExternalStore`. `navigate()` pushes a new history entry. Hosting needs an SPA fallback: `public/_redirects` (Netlify) and `vercel.json` (Vercel). Legacy `/?user=x` and `/?compare=a,b` links are understood too.

@@ -952,3 +952,98 @@ a.badge:hover {
     padding: 1.2rem;
   }
 }
+
+/* ------------------------------------------------------------ issue filters */
+.issue-filters {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.9rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.chip--active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.issue-filters__reset {
+  color: var(--text-muted);
+}
+.issue-filters__row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 0.6rem;
+  align-items: end;
+}
+.issue-filters__row label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.issue-filters__row label > span {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.issue-filters__row select {
+  width: 100%;
+  min-height: 34px;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+.issue-filters__row select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+label.issue-filters__toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 34px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.repo-issues.is-stale {
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+.issue-level {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-weight: 700;
+  --lvl: var(--green);
+  color: var(--lvl);
+  background: color-mix(in srgb, var(--lvl) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lvl) 40%, transparent);
+}
+.issue-level--medium {
+  --lvl: var(--amber);
+}
+.issue-level--hard {
+  --lvl: var(--red);
+}
+.issue-flag {
+  font-weight: 700;
+  color: var(--purple);
+}
+.issue-flag--fresh {
+  color: var(--blue);
+}
+@media (max-width: 760px) {
+  .issue-filters__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  label.issue-filters__toggle {
+    grid-column: 1 / -1;
+  }
+}

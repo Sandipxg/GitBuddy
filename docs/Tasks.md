@@ -7,7 +7,6 @@ _Last updated: 2026-12-15_
 ## 🔜 Up next
 
 ## 🧊 Backlog
-- [ ] Issue difficulty / freshness filters on program pages (label level, comment count, age)
 - [ ] "My contributions" tracker: a user's merged PRs to other people's repos
 - [ ] Watchlist: save repos and get a summary of new beginner issues since last visit
 - [ ] Repo Buddy compare: two repos side by side
@@ -17,6 +16,7 @@ _Last updated: 2026-12-15_
 - [ ] Playwright smoke tests
 
 ## ✅ Done (recent)
+- [x] T-014 Issue filters on program pages: difficulty, age, comments, linked PR, presets (2026-12-15)
 - [x] T-013 Programs & organizations: GSoC, GSSoC, CNCF, Hacktoberfest, Apache, Mozilla, Python, first-timers, any org (2026-12-15)
 - [x] T-012 Repo Buddy: repo analytics, beginner verdict, next steps, project discovery (2026-12-15)
 - [x] T-011 README refresh with new screenshots (2026-12-15)

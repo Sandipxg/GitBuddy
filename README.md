@@ -85,6 +85,9 @@ Analyse any public GitHub profile, put two developers side by side, or ask **Rep
 
 **Programs & organizations** (`/programs`)
 - **Programs:** GSoC, GSSoC, CNCF, Hacktoberfest, Apache, Mozilla, Python and first-timers-only. Each shows open unassigned beginner issues and active projects, with links to the official site.
+- **Issue filters:**
+  - Difficulty (easy / medium / hard), age, comment count and "no linked PR yet".
+  - One-click presets such as "Fresh, unclaimed & easy".
 - **Any GitHub organization:** `/programs/org/kubernetes` lists that org's beginner issues and projects.
 - **"Part of" badges:** repo reports show which programs a repo belongs to (e.g. CNCF, GSSoC).
 
