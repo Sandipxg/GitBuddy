@@ -9,6 +9,7 @@ export type Route =
   | { name: "programs"; id: string | null; org: string | null }
   /** Repos as "owner/name". */
   | { name: "repoCompare"; first: string | null; second: string | null }
+  | { name: "contributions"; username: string | null }
   | { name: "not_found" };
 
 /** Parses a pathname (plus legacy query params) into a route. */
@@ -39,6 +40,7 @@ export function parseRoute(pathname: string, search = ""): Route {
   }
   if (rest.length > 0) return { name: "not_found" };
   if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
+  if (head === "contributions" && !b) return { name: "contributions", username: normalizeUsername(a) };
   if (head === "compare") return { name: "compare", first: normalizeUsername(a), second: normalizeUsername(b) };
   if (head === "programs") {
     if (a === "org") return b ? { name: "programs", id: null, org: normalizeUsername(b) } : { name: "not_found" };
@@ -69,6 +71,8 @@ export function buildPath(route: Route): string {
       // A lone second repo can't be expressed in the path, so it is dropped.
       return route.first ? `/repo-compare/${parts.join("/")}` : "/repo-compare";
     }
+    case "contributions":
+      return route.username ? `/contributions/${encodeURIComponent(route.username)}` : "/contributions";
     case "programs":
       if (route.org) return `/programs/org/${encodeURIComponent(route.org)}`;
       return route.id ? `/programs/${encodeURIComponent(route.id)}` : "/programs";

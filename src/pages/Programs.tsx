@@ -349,6 +349,13 @@ export default function Programs({ id, org }: { id: string | null; org: string |
           one a click away from its Repo Buddy report.
         </p>
         <OrgForm key={org ?? ""} initial={org ?? ""} />
+        {!program && !org && (
+          <div className="hero-pdf-row">
+            <button type="button" className="chip chip--accent" onClick={() => navigate({ name: "contributions", username: null })}>
+              🏅 Track your merged PRs and program credits →
+            </button>
+          </div>
+        )}
       </section>
 
       <section className="content">

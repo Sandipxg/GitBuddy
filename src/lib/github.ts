@@ -1,5 +1,8 @@
 import type {
   DiscoverRepo,
+  ContributionPR,
+  ContributionRepoMeta,
+  ContributionsData,
   DiscoverIssue,
   DiscoverIssueResult,
   DiscoverResult,
@@ -531,6 +534,90 @@ export async function searchIssues(
       created_at: i.created_at,
     })),
   };
+}
+
+interface RawSearchPR extends RawSearchIssue {
+  pull_request?: { merged_at?: string | null };
+  author_association?: string;
+}
+interface RawMetaRepo {
+  full_name: string;
+  html_url: string;
+  description: string | null;
+  owner: { avatar_url: string };
+  language: string | null;
+  topics?: string[];
+  stargazers_count: number;
+}
+
+/** How many of the most-contributed repos get metadata (one search, `repo:` qualifiers OR together). */
+export const CONTRIBUTION_META_REPOS = 20;
+
+/**
+ * Merged pull requests a user opened on repositories they don't own, plus
+ * metadata (stars, language, topics) for the repos they contributed to most.
+ * Uses three search requests.
+ */
+export async function fetchContributions(username: string, opts?: RequestOptions): Promise<ContributionsData> {
+  const login = normalizeUsername(username);
+  if (!login) throw new GitHubApiError("invalid", `"${username}" isn't a valid GitHub username.`);
+  const scope = `is:pr author:${login} -user:${login}`;
+  const search = <T>(q: string, extra: Record<string, string> = {}) =>
+    request<{ total_count: number; items: T[] }>(`/search/issues?${new URLSearchParams({ q, ...extra })}`, opts);
+
+  let merged: { total_count: number; items: RawSearchPR[] };
+  let open: { total_count: number };
+  try {
+    [merged, open] = await Promise.all([
+      search<RawSearchPR>(`${scope} is:merged`, { sort: "created", order: "desc", per_page: "100" }),
+      search<RawSearchPR>(`${scope} is:open`, { per_page: "1" }),
+    ]);
+  } catch (err) {
+    // The search API answers 422 for users that don't exist.
+    if (err instanceof GitHubApiError && err.status === 422) {
+      throw new GitHubApiError("not_found", "That GitHub user doesn't exist.", 422, err.rateLimit);
+    }
+    throw err;
+  }
+
+  const prs = merged.items.map<ContributionPR>((i) => ({
+    id: i.id,
+    number: i.number,
+    title: i.title,
+    html_url: i.html_url,
+    repo: i.repository_url.split("/").slice(-2).join("/"),
+    labels: i.labels.map((l) => (typeof l === "string" ? l : (l.name ?? ""))).filter(Boolean),
+    created_at: i.created_at,
+    merged_at: i.pull_request?.merged_at ?? i.created_at,
+    association: i.author_association ?? "NONE",
+  }));
+
+  const counts = new Map<string, number>();
+  for (const p of prs) counts.set(p.repo, (counts.get(p.repo) ?? 0) + 1);
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, CONTRIBUTION_META_REPOS).map(([r]) => r);
+
+  const repos: Record<string, ContributionRepoMeta> = {};
+  if (top.length > 0) {
+    const meta = await optional(
+      request<{ items: RawMetaRepo[] }>(
+        `/search/repositories?${new URLSearchParams({ q: top.map((r) => `repo:${r}`).join(" "), per_page: "30" })}`,
+        opts,
+      ),
+    );
+    for (const r of meta?.items ?? []) {
+      repos[r.full_name.toLowerCase()] = {
+        full_name: r.full_name,
+        html_url: r.html_url,
+        description: r.description ?? null,
+        owner_avatar: r.owner.avatar_url,
+        language: r.language ?? null,
+        topics: r.topics ?? [],
+        stargazers_count: r.stargazers_count ?? 0,
+      };
+    }
+  }
+
+  return { login, totalMerged: merged.total_count, openCount: open.total_count, prs, repos, fetchedAt: Date.now() };
 }
 
 /** Current rate-limit status. This endpoint does not count against the limit. */

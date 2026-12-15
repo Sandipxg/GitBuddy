@@ -207,3 +207,42 @@ export interface DiscoverIssueResult {
   total: number;
   items: DiscoverIssue[];
 }
+
+/* ----------------------------------------------------------------------------
+ * Contributions (merged PRs to other people's repositories)
+ * ------------------------------------------------------------------------- */
+
+export interface ContributionPR {
+  id: number;
+  number: number;
+  title: string;
+  html_url: string;
+  /** "owner/repo" */
+  repo: string;
+  labels: string[];
+  created_at: string;
+  merged_at: string;
+  association: string;
+}
+
+export interface ContributionRepoMeta {
+  full_name: string;
+  html_url: string;
+  description: string | null;
+  owner_avatar: string;
+  language: string | null;
+  topics: string[];
+  stargazers_count: number;
+}
+
+export interface ContributionsData {
+  login: string;
+  /** Total merged PRs to repositories the user doesn't own (may exceed `prs.length`). */
+  totalMerged: number;
+  openCount: number;
+  /** Most recent merged PRs (up to 100). */
+  prs: ContributionPR[];
+  /** Metadata for the most-contributed repositories, keyed by lower-case full name. */
+  repos: Record<string, ContributionRepoMeta>;
+  fetchedAt: number;
+}

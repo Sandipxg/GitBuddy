@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-15 — My contributions (PR 11)
+- `/contributions/:user` (T-016): a user's merged pull requests to repositories they don't own (three search requests).
+- `lib/contributions.ts` credits each PR to programs: Hacktoberfest by October + label/topic, GSSoC by label (year from "gssoc24"), CNCF/Apache/Mozilla/Python by organization (D-011).
+- Page: stats, program credit cards that filter the list, merged-per-month chart, top projects with Repo Buddy links, PR list, "Copy as Markdown" for a CV.
+- Entry points: "Contributions →" on profile analyses and a chip on the Programs landing page.
+
 ## 2026-12-15 — Repo comparison (PR 10)
 - `/repo-compare/:o1/:r1/:o2/:r2` (T-015):
   - A recommendation ("X looks like the better pick") with its top three reasons.

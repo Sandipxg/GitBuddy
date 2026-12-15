@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { fetchRepoInsights, searchIssues, searchRepositories } from "../lib/github";
+import { fetchContributions, fetchRepoInsights, searchIssues, searchRepositories } from "../lib/github";
 import type { DiscoverSort } from "../lib/repoBuddy";
 import { issueSortParams, type IssueSort } from "../lib/issueFilters";
 import { useRateLimit, useSettings } from "../stores/settings";
@@ -34,5 +34,15 @@ export function useIssueSearch(query: string | null, sort: IssueSort = "created"
     queryFn: ({ signal }) => searchIssues(query!, { signal, token }, issueSortParams(sort)),
     enabled: !!query,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Merged pull requests a user made to other people's repositories. */
+export function useContributions(username: string | null) {
+  const token = useSettings((s) => s.token);
+  return useQuery({
+    queryKey: ["contributions", username?.toLowerCase(), token ? "auth" : "anon"],
+    queryFn: ({ signal }) => fetchContributions(username!, { signal, token }),
+    enabled: !!username,
   });
 }

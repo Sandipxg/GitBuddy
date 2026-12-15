@@ -19,7 +19,7 @@ A client-only single-page app. The browser talks directly to the public GitHub R
 ## System overview
 ```mermaid
 flowchart LR
-  U[Browser] --> R[router.ts<br/>/ · /analyze/:user · /compare/:a/:b · /repo/:owner/:name · /repo-compare/… · /programs/:id]
+  U[Browser] --> R[router.ts<br/>/ · /analyze/:user · /compare/:a/:b · /repo/:owner/:name · /repo-compare/… · /programs/:id · /contributions/:user]
   R --> P[Pages]
   P --> H[useGithubProfile<br/>useRepoInsights · useRepoSearch]
   H --> Q[(TanStack Query cache<br/>sessionStorage)]
@@ -36,7 +36,7 @@ flowchart LR
 src/
   App.tsx            # shell: header + route switch
   main.tsx           # providers (Query persister), theme bootstrap
-  pages/             # Home, Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, NotFound
+  pages/             # Home, Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
   components/        # UI pieces (ProfileCard, ComparisonMetrics, charts, dialogs, header…)
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
   hooks/             # useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
@@ -48,6 +48,7 @@ src/
     repoBuddy.ts     #   repo activity / PR / issue stats, beginner score, discovery query
     programs.ts      #   GSoC, GSSoC, CNCF… as GitHub search scopes; programsForRepo()
     repoCompare.ts   #   side-by-side rows, row winners, recommendation
+    contributions.ts #   program credits per PR, summary, CV Markdown
     issueFilters.ts  #   difficulty / age / comments / linked-PR filters → search qualifiers
     router.ts        #   parse/build routes, navigate(), useRoute()
     format.ts        #   number/date/size formatting
@@ -172,3 +173,6 @@ Average of four rates: original (not a fork), described, licensed, has a homepag
 ## Security notes
 - The optional GitHub token is stored in `localStorage` and sent only as an `Authorization` header to `api.github.com`. A token with no permissions is sufficient.
 - No user data leaves the browser except requests to the services above.
+
+### My contributions
+`/contributions/:user` calls `fetchContributions`: a search for `is:pr author:X -user:X is:merged` (latest 100), a count of open PRs, and one repository search with `repo:` qualifiers for metadata (stars, language, topics) of the top 20 repos. `lib/contributions.ts` credits each PR to programs ([D-011](./Decisions.md#d-011--infer-program-credits-from-labels-topics-and-organizations)) and builds the summary and Markdown export.

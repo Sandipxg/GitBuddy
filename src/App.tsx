@@ -6,6 +6,7 @@ import ComparisonView from "./pages/ComparisonView";
 import NotFound from "./pages/NotFound";
 import RepoBuddy from "./pages/RepoBuddy";
 import Programs from "./pages/Programs";
+import Contributions from "./pages/Contributions";
 import RepoCompare from "./pages/RepoCompare";
 import { useRoute } from "./lib/router";
 
@@ -32,6 +33,7 @@ export default function App() {
             {route.name === "compare" && <ComparisonView first={route.first} second={route.second} />}
             {route.name === "repo" && <RepoBuddy owner={route.owner} repo={route.repo} />}
             {route.name === "repoCompare" && <RepoCompare first={route.first} second={route.second} />}
+            {route.name === "contributions" && <Contributions username={route.username} />}
             {route.name === "programs" && <Programs id={route.id} org={route.org} />}
             {route.name === "not_found" && <NotFound />}
           </motion.div>

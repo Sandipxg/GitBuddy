@@ -1,5 +1,13 @@
 # Decisions
 
+## D-011 — Infer program credits from labels, topics and organizations
+- **Date:** 2026-12-15
+- **Status:** Accepted
+- **Context:** "Which programs does this PR count toward?" has no public API: Hacktoberfest and GSSoC keep their leaderboards on their own sites, behind logins or without CORS.
+- **Decision:** Infer credits on the client from data GitHub search already returns. Hacktoberfest: opened in October with a `hacktoberfest*` label or repo topic. GSSoC: a `gssoc*` label (year from its digits) or repo topic. CNCF, Apache, Mozilla, Python: the repository's organization (reusing `programsForRepo`).
+- **Alternatives considered:** Scraping program dashboards (no CORS, breaks often); asking users to tag PRs by hand (tedious).
+- **Consequences:** Credits are an estimate; the page says the official dashboards have the final word. Only the latest 100 merged PRs are classified (search page size).
+
 ## D-010 — Programs as GitHub search scopes
 - **Date:** 2026-12-15
 - **Status:** Accepted

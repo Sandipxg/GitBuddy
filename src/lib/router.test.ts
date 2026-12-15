@@ -17,6 +17,9 @@ describe("router", () => {
     ["/programs/gssoc", "", { name: "programs", id: "gssoc", org: null }],
     ["/programs/org/kubernetes", "", { name: "programs", id: null, org: "kubernetes" }],
     ["/programs/org/bad%20org", "", { name: "programs", id: null, org: null }],
+    ["/contributions", "", { name: "contributions", username: null }],
+    ["/contributions/octocat", "", { name: "contributions", username: "octocat" }],
+    ["/contributions/a/b", "", { name: "not_found" }],
     ["/repo-compare", "", { name: "repoCompare", first: null, second: null }],
     ["/repo-compare/a/b", "", { name: "repoCompare", first: "a/b", second: null }],
     ["/repo-compare/vercel/next.js/remix-run/remix", "", { name: "repoCompare", first: "vercel/next.js", second: "remix-run/remix" }],
@@ -38,6 +41,8 @@ describe("router", () => {
       { name: "repoCompare" as const, first: "a/b", second: "c/d" },
       { name: "repoCompare" as const, first: "a/b", second: null },
       { name: "programs" as const, id: null, org: "apache" },
+      { name: "contributions" as const, username: "octocat" },
+      { name: "contributions" as const, username: null },
     ];
     for (const r of routes) expect(parseRoute(buildPath(r))).toEqual(r);
     expect(buildPath({ name: "compare", first: "a", second: null })).toBe("/compare");

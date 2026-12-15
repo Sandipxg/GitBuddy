@@ -42,6 +42,9 @@ export default function Dashboard({ username }: { username: string | null }) {
           <div className="hero-pdf-row">
             {user && <ShareButton url={absoluteUrl({ name: "analyze", username: user.login })} title={`${user.login} on GitHub Profile Analyzer`} />}
             {data && <ExportDataButton profile={data} />}
+            <button type="button" className="pdf-export-btn" onClick={() => navigate({ name: "contributions", username })}>
+              Contributions →
+            </button>
             <ExportPdfButton
               targetRef={pdfRef}
               filename={`${safeFilenameSegment(username)}-github-profile-analysis.pdf`}
