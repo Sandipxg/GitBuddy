@@ -1,0 +1,80 @@
+import { useSyncExternalStore } from "react";
+import { normalizeUsername } from "./github";
+
+export type Route =
+  | { name: "home" }
+  | { name: "analyze"; username: string | null }
+  | { name: "compare"; first: string | null; second: string | null }
+  | { name: "not_found" };
+
+/** Parses a pathname (plus legacy query params) into a route. */
+export function parseRoute(pathname: string, search = ""): Route {
+  const parts = pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  const params = new URLSearchParams(search);
+
+  if (parts.length === 0) {
+    // Support `/?user=x` and `/?compare=a,b` style links.
+    const u = normalizeUsername(params.get("user"));
+    if (u) return { name: "analyze", username: u };
+    const c = params.get("compare")?.split(",") ?? [];
+    if (c.length === 2) return { name: "compare", first: normalizeUsername(c[0]), second: normalizeUsername(c[1]) };
+    return { name: "home" };
+  }
+
+  const [head, a, b, ...rest] = parts;
+  if (rest.length > 0) return { name: "not_found" };
+  if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
+  if (head === "compare") return { name: "compare", first: normalizeUsername(a), second: normalizeUsername(b) };
+  return { name: "not_found" };
+}
+
+export function buildPath(route: Route): string {
+  switch (route.name) {
+    case "home":
+    case "not_found":
+      return "/";
+    case "analyze":
+      return route.username ? `/analyze/${encodeURIComponent(route.username)}` : "/analyze";
+    case "compare":
+      return route.first && route.second
+        ? `/compare/${encodeURIComponent(route.first)}/${encodeURIComponent(route.second)}`
+        : "/compare";
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * Tiny History-API router (no dependency needed for three routes).
+ * ------------------------------------------------------------------------- */
+
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  window.addEventListener("popstate", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("popstate", listener);
+  };
+}
+
+const getLocationKey = () => window.location.pathname + window.location.search;
+
+export function navigate(to: Route | string, { replace = false } = {}) {
+  const path = typeof to === "string" ? to : buildPath(to);
+  if (path === getLocationKey()) return;
+  window.history[replace ? "replaceState" : "pushState"](null, "", path);
+  window.scrollTo({ top: 0 });
+  notify();
+}
+
+export function useRoute(): Route {
+  const key = useSyncExternalStore(subscribe, getLocationKey, () => "/");
+  const [pathname, search = ""] = key.split("?");
+  return parseRoute(pathname, search ? `?${search}` : "");
+}
+
+/** Absolute URL for a route, for share links. */
+export function absoluteUrl(route: Route): string {
+  return `${window.location.origin}${buildPath(route)}`;
+}

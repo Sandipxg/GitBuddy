@@ -2,7 +2,7 @@ import { useState, useCallback, useLayoutEffect } from "react";
 
 const STORAGE_KEY = "gpa-theme";
 
-function readTheme() {
+function readTheme(): Theme {
   if (typeof window === "undefined") return "dark";
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored === "light" || stored === "dark") return stored;
@@ -11,7 +11,9 @@ function readTheme() {
     : "light";
 }
 
-function applyTheme(theme) {
+export type Theme = "light" | "dark";
+
+function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
 }
 
@@ -22,7 +24,7 @@ export function useTheme() {
     applyTheme(theme);
   }, [theme]);
 
-  const setTheme = useCallback((next) => {
+  const setTheme = useCallback((next: Theme) => {
     if (next !== "light" && next !== "dark") return;
     localStorage.setItem(STORAGE_KEY, next);
     setThemeState(next);
@@ -31,7 +33,7 @@ export function useTheme() {
 
   const toggleTheme = useCallback(() => {
     setThemeState((t) => {
-      const next = t === "dark" ? "light" : "dark";
+      const next: Theme = t === "dark" ? "light" : "dark";
       localStorage.setItem(STORAGE_KEY, next);
       applyTheme(next);
       return next;

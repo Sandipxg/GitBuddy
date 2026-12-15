@@ -1,5 +1,14 @@
 # Progress
 
+## 2026-12-15 — Routing & app shell (PR 3)
+- URL routes `/analyze/:user` and `/compare/:a/:b` with a tiny History-API router; browser back/forward works; share button copies the link (T-005).
+- Sticky header with Analyze / Compare nav, live rate-limit pill, settings dialog (token is validated before saving, clear cache / recents) (T-006).
+- Recent profiles and comparisons (persisted, max 8) shown as chips.
+- Search accepts profile URLs / @handles, validates input, `/` focuses it; document title follows the page.
+- Every file is now TypeScript (T-010); scoped the old global `form` / `input` CSS and removed leftover Vite template CSS.
+- Found: profile card overflows on mobile (390 px) — fix planned in T-007.
+- Next: UI refresh (T-007).
+
 ## 2026-12-15 — Data layer (PR 2)
 - Added `src/lib` (typed): `analytics.ts`, `github.ts`, `compare.ts`, `format.ts`, `languageColors.ts` with unit tests (T-002).
 - GitHub client paginates repos up to 500 (was silently capped at 100 because of `per_page=200`), maps 404 / 401 / rate limit / network to typed errors, supports an optional token (T-003).

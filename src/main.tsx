@@ -5,7 +5,8 @@ import { queryClient, queryPersister, CACHE_MAX_AGE } from "./lib/queryClient";
 import "./index.css";
 import "./App.css";
 import "./styles/components.css";
-import App from "./App.jsx";
+import "./styles/shell.css";
+import App from "./App";
 
 {
   const key = "gpa-theme";

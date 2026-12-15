@@ -1,102 +1,118 @@
-# 🏗️ Architecture Guide
+# Architecture
 
-This document outlines the codebase architecture, state management, custom hook integration, and technical mechanics of the **GitHub Profile Analyzer & Comparer**.
+A client-only single-page app. The browser talks directly to the public GitHub REST API; there is no backend.
 
----
+## Stack
+| Layer | Tool | Why |
+|---|---|---|
+| UI | React 19 + Vite (rolldown-vite) | SPA, no SEO needs beyond the landing page |
+| Language | TypeScript (`strict`) | [D-001](./Decisions.md#d-001--adopt-typescript-incrementally) |
+| Server data | TanStack Query (+ sessionStorage persister) | [D-004](./Decisions.md#d-004--tanstack-query-for-server-data-zustand-for-client-state) |
+| Client state | Zustand (persisted to localStorage) | [D-004](./Decisions.md#d-004--tanstack-query-for-server-data-zustand-for-client-state) |
+| Routing | ~60-line History-API router (`src/lib/router.ts`) | [D-007](./Decisions.md#d-007--tiny-in-house-router) |
+| Charts | Recharts | |
+| Animation | Framer Motion | |
+| PDF | html2canvas / html-to-image → jsPDF (lazy-loaded) | |
+| Tests | Vitest + Testing Library | [D-003](./Decisions.md#d-003--vitest--testing-library-github-actions-ci) |
+| CI | GitHub Actions | |
 
-## 1. High-Level Flow
-
-The application is structured as a **stateless, client-only Single Page Application (SPA)** that interacts directly with the public GitHub REST API. 
-
+## System overview
 ```mermaid
-graph TD
-    A[App.jsx - State Router] --> B[Home.jsx]
-    A --> C[Dashboard.jsx]
-    A --> D[ComparisonView.jsx]
-    
-    C --> E[ProfileCard.jsx]
-    E --> F[useGithubProfile hook]
-    E --> G[ScoreBadge.jsx]
-    E --> H[LanguageChart.jsx]
-    E --> I[TimelineChart.jsx]
-    E --> J[RepoAuditPanel.jsx]
-    E --> K[RepoList.jsx]
-    
-    D --> L[ComparisonSearch.jsx]
-    D --> M[Comparison.jsx]
-    M --> N[ComparisonMetrics.jsx]
-    
-    E -.-> O[ExportPdfButton.jsx]
-    N -.-> O
-    O --> P[exportPdf.js]
-    P --> Q[html2canvas / html-to-image]
-    P --> R[jsPDF Multi-Page Renderer]
+flowchart LR
+  U[Browser] --> R[router.ts<br/>/ · /analyze/:user · /compare/:a/:b]
+  R --> P[Pages]
+  P --> H[useGithubProfile]
+  H --> Q[(TanStack Query cache<br/>sessionStorage)]
+  Q --> C[lib/github.ts]
+  C --> GH[(api.github.com)]
+  P --> A[lib/analytics.ts<br/>lib/compare.ts]
+  P --> S[(Zustand<br/>settings · recents · rate limit)]
+  S -. token .-> C
+  C -. rate-limit headers .-> S
 ```
 
----
+## Folder structure
+```
+src/
+  App.tsx            # shell: header + route switch
+  main.tsx           # providers (Query persister), theme bootstrap
+  pages/             # Home, Dashboard (analyze), ComparisonView, NotFound
+  components/        # UI pieces (ProfileCard, ComparisonMetrics, charts, dialogs, header…)
+  hooks/             # useGithubProfile, useTheme, useDocumentTitle, useExportableAvatarSrc
+  lib/               # framework-free, unit-tested logic
+    github.ts        #   API client, pagination, typed errors, username parsing
+    analytics.ts     #   totals, score, tiers, persona, languages, timeline, audit
+    compare.ts       #   comparison metrics + winners
+    router.ts        #   parse/build routes, navigate(), useRoute()
+    format.ts        #   number/date/size formatting
+    queryClient.ts   #   TanStack Query config + persister
+    types.ts         #   GitHub API types (trimmed)
+  stores/            # Zustand: settings (token), rate limit, recents
+  utils/exportPdf.ts # DOM → canvas → multi-page A4 PDF
+  styles/            # CSS (tokens + components)
+  test/              # Vitest setup and fixtures
+```
 
-## 2. Core Architectural Layers
+## Key flows
 
-### A. Routing & State Management (`App.jsx`)
-Because the app is designed to be lightweight, it avoids heavy client-side router packages (like `react-router-dom`). Instead, it uses a **state-based router**:
-* `mode`: Controls which view is active (`home`, `analyzer`, or `comparison`).
-* `comparisonUsernames`: Passes target usernames to the comparison page.
-* Navigations are animated using `framer-motion`'s `<AnimatePresence>` for seamless page transitions.
-
-### B. Data Fetching & State Hooks (`src/hooks/`)
-Data orchestration and utility behaviors are abstracted into custom hooks:
-1. **`useGithubProfile(username)`**:
-   * Fetches profile data from `https://api.github.com/users/{username}`.
-   * Fetches up to 200 public repositories using the `repos` sub-endpoint.
-   * Handles request loading and error boundaries (e.g. "User not found").
-2. **`useExportableAvatarSrc(avatarUrl)`**:
-   * *Critical for PDF generation.* In HTML5 Canvas rendering, drawing cross-origin images (like GitHub avatars hosted on `githubusercontent.com`) taints the canvas, preventing PDF export.
-   * This hook fetches the avatar image via an Ajax request with `mode: 'cors'`, converts it into a local Base64 data URL, and passes it to the UI, enabling taint-free exporting.
-3. **`useTheme()`**:
-   * Syncs theme state (`light` or `dark`) with local storage and system media queries.
-
-### C. PDF Generation Pipeline (`src/utils/exportPdf.js`)
-The PDF export feature renders high-resolution reports directly from the DOM using a custom rendering pipeline:
-
+### Loading a profile
 ```mermaid
 sequenceDiagram
-    participant User
-    participant Button as ExportPdfButton.jsx
-    participant DOM as document.body
-    participant Canvas as html2canvas
-    participant PDF as jsPDF
-    
-    User->>Button: Click Export PDF
-    Button->>DOM: Add class .pdf-capture-active
-    Note over DOM: CSS reflows layout to standard 1200px width
-    Button->>Canvas: Capture target DOM element
-    Canvas->>Button: Return canvas image data
-    Button->>PDF: Generate A4 pages and split canvas
-    Button->>DOM: Remove class .pdf-capture-active
-    PDF->>User: Download PDF document
+  participant Page
+  participant Query as TanStack Query
+  participant Client as lib/github.ts
+  participant GH as api.github.com
+  Page->>Query: useGithubProfile("octocat")
+  alt cached (≤10 min fresh, ≤1 h persisted)
+    Query-->>Page: data
+  else
+    Query->>Client: fetchProfile()
+    Client->>GH: GET /users/octocat
+    Client->>GH: GET /users/octocat/repos?page=1..n (parallel, ≤5 pages)
+    GH-->>Client: JSON + x-ratelimit-* headers
+    Client-->>Query: slimmed { user, repos, reposTruncated }
+    Query-->>Page: data
+  end
+  Page->>Page: analytics.ts derives score, tier, persona, audit…
 ```
 
-* **Layout Reflow**: When the user clicks export, the application injects a `.pdf-capture-active` class. This temporarily locks elements into print-friendly dimensions (e.g., forcing a 1200px column layout, wrapping charts, and hiding UI toggles like the Star button).
-* **Multi-Page Splitting**: The canvas is split mathematically into sections matching A4 dimensions (`210mm x 297mm`) and pushed sequentially onto the PDF pages to avoid cutting text or charts in half.
+Errors are `GitHubApiError` with a `kind` (`not_found`, `rate_limited`, `unauthorized`, `network`, `invalid`, `unknown`). `not_found`, `rate_limited`, `unauthorized` and `invalid` are never retried; `ErrorState` renders a specific message (with reset time for rate limits).
 
----
+### Routing
+`useRoute()` subscribes to `popstate` via `useSyncExternalStore`. `navigate()` pushes a new history entry. Hosting needs an SPA fallback: `public/_redirects` (Netlify) and `vercel.json` (Vercel). Legacy `/?user=x` and `/?compare=a,b` links are understood too.
 
-## 3. Custom Algorithms
+### PDF export
+`ExportPdfButton` captures the `.pdf-capture-root` element. A `.pdf-capture-active` class forces a 1200 px print layout; html2canvas (fallback: html-to-image) renders it; jsPDF slices the canvas into A4 pages with a header band and page numbers. Avatars are converted to data URLs first (`useExportableAvatarSrc`) so the canvas isn't tainted.
 
-### A. Developer Score Formula
-The application calculates a developer score that rewards community size, repo activity, and project reception:
+## Custom algorithms
 
-$$\text{Developer Score} = (\text{Total Stars} \times 2) + \text{Total Forks} + \text{Followers} + (\text{Active Original Repos} \times 3)$$
+### Developer score
+```
+score = stars × 2 + forks + followers + original (non-fork) repos × 3
+```
+Implemented once in `scoreBreakdown()` and used by both analyzer and comparison ([D-006](./Decisions.md#d-006--one-developer-score-everywhere)).
 
-* **Score Tiers**:
-  * **`> 500`**: Expert (Green Badge)
-  * **`> 200`**: Advanced (Blue Badge)
-  * **`<= 200`**: Beginner (Gray Badge)
+| Tier | Score above |
+|---|---|
+| OSS Legend | 1000 |
+| Elite Developer | 500 |
+| Rising Star | 200 |
+| Active Contributor | 50 |
+| GitHub Enthusiast | — |
 
-### B. Developer Persona Classifier
-Determines developer specialties based on primary programming language distributions in public repositories:
-* **Frontend Architect**: Dominant language is `JavaScript`, `TypeScript`, `HTML`, or `CSS`.
-* **Systems Architect**: Dominant language is `Go`, `Rust`, `C++`, `C`, or `Java`.
-* **Data Scientist / AI Dev**: Dominant language is `Python`, `R`, `Julia`, or `Jupyter Notebook`.
-* **Backend Specialist**: Dominant language is `PHP` or `Ruby`.
-* **DevOps Engineer**: Dominant language is `Shell` or `PowerShell`.
+### Persona
+From the most common primary language across repos: Frontend Architect (JS/TS/HTML/CSS/Vue/Svelte), Systems Architect (Go/Rust/C/C++/Java/C#/Zig), Data Scientist / AI Dev (Python/R/Julia/Jupyter), Backend Specialist (PHP/Ruby/Elixir/Scala), Mobile Developer (Swift/Kotlin/Dart/Obj-C), DevOps Engineer (Shell/PowerShell/Dockerfile/HCL/Nix), otherwise "`<Language>` Developer".
+
+### Repository health
+Average of four rates: original (not a fork), described, licensed, has a homepage.
+
+## External services
+| Service | Purpose | Config |
+|---|---|---|
+| api.github.com | All profile data | optional user token (Settings, localStorage) |
+| ghchart.rshah.org | Contribution calendar image | none |
+| Google Fonts | Inter | none |
+
+## Security notes
+- The optional GitHub token is stored in `localStorage` and sent only as an `Authorization` header to `api.github.com`. A token with no permissions is sufficient.
+- No user data leaves the browser except requests to the services above.

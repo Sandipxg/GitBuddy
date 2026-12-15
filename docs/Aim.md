@@ -17,10 +17,10 @@ Type a username and, within seconds, get a shareable, exportable analysis of tha
 - [x] Two-profile comparison
 - [x] PDF export with preview / print
 - [x] Light / dark theme
-- [ ] Shareable URLs for analyses and comparisons
-- [ ] Optional GitHub token for higher rate limits
+- [x] Shareable URLs for analyses and comparisons
+- [x] Optional GitHub token for higher rate limits
 - [x] Caching + rate-limit aware error handling
-- [ ] Recent searches
+- [x] Recent searches
 
 ### Out of scope (for now)
 - Backend / user accounts — not needed; everything runs client-side.

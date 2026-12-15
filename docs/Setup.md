@@ -11,7 +11,7 @@ npm run dev
 Open http://localhost:5173.
 
 ## Environment variables
-None. The app talks to the public GitHub API from the browser.
+None. The app talks to the public GitHub API from the browser. Users can optionally paste a GitHub token in **Settings** (stored in their own browser) to raise the rate limit from 60 to 5,000 requests/hour.
 
 ## Scripts
 | Command | What it does |
@@ -29,4 +29,5 @@ None. The app talks to the public GitHub API from the browser.
 `.github/workflows/ci.yml` runs lint → typecheck → test → build on every pull request and on pushes to `main`.
 
 ## Deploy
-Static site: build with `npm run build` and publish `dist/` (currently Netlify).
+Static site: build with `npm run build` and publish `dist/`.
+Routes like `/analyze/octocat` need an SPA fallback to `index.html`; it's already configured for Netlify (`public/_redirects`) and Vercel (`vercel.json`).

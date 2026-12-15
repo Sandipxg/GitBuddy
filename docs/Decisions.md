@@ -1,5 +1,13 @@
 # Decisions
 
+## D-007 — Tiny in-house router
+- **Date:** 2026-12-15
+- **Status:** Accepted
+- **Context:** Navigation was a `mode` state variable, so nothing was linkable and the browser back button left the app.
+- **Decision:** A ~60-line router (`src/lib/router.ts`) on the History API with `useSyncExternalStore`. Three routes don't justify React Router / TanStack Router.
+- **Alternatives considered:** React Router (≈15 kB, more API than needed); hash routing (uglier share links).
+- **Consequences:** Hosts need an SPA fallback (`public/_redirects`, `vercel.json`). If routes grow (nested layouts, loaders), switch to TanStack Router.
+
 ## D-006 — One developer score everywhere
 - **Date:** 2026-12-15
 - **Status:** Accepted

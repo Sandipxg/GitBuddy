@@ -1,4 +1,4 @@
-export function PdfGlyph({ className }) {
+export function PdfGlyph({ className }: { className?: string }) {
   return (
     <svg
       className={className}
@@ -20,7 +20,7 @@ export function PdfGlyph({ className }) {
   );
 }
 
-export function PreviewGlyph({ className }) {
+export function PreviewGlyph({ className }: { className?: string }) {
   return (
     <svg
       className={className}

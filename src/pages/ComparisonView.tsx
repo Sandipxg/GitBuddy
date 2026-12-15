@@ -1,0 +1,68 @@
+import { useEffect, useRef, useState } from "react";
+import ComparisonSearch from "../components/ComparisonSearch";
+import ComparisonMetrics from "../components/ComparisonMetrics";
+import ExportPdfButton from "../components/ExportPdfButton";
+import ShareButton from "../components/ShareButton";
+import { RecentComparisons } from "../components/RecentSearches";
+import { useGithubProfile } from "../hooks/useGithubProfile";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { absoluteUrl, navigate } from "../lib/router";
+import { useRecents } from "../stores/recents";
+import { safeFilenameSegment } from "../utils/exportPdf";
+
+export default function ComparisonView({ first, second }: { first: string | null; second: string | null }) {
+  const pdfRef = useRef<HTMLDivElement>(null);
+  const [exportReady, setExportReady] = useState(false);
+  const addComparison = useRecents((s) => s.addComparison);
+  const a = useGithubProfile(first);
+  const b = useGithubProfile(second);
+  const both = !!first && !!second;
+
+  useDocumentTitle(both ? `${first} vs ${second}` : "Compare");
+
+  const loginA = a.data?.user.login;
+  const loginB = b.data?.user.login;
+  useEffect(() => {
+    if (loginA && loginB) addComparison(loginA, loginB);
+  }, [loginA, loginB, addComparison]);
+
+  return (
+    <div className="dashboard comparison-view">
+      <section className="hero">
+        <h1>Compare GitHub Profiles</h1>
+        <p>Put two developers side by side across ten metrics, scored the same way.</p>
+
+        <ComparisonSearch
+          key={`${first ?? ""}|${second ?? ""}`}
+          initialFirst={first ?? ""}
+          initialSecond={second ?? ""}
+          onSearch={(u) => navigate({ name: "compare", first: u.first, second: u.second })}
+        />
+        {!both && <RecentComparisons />}
+
+        {both && (
+          <div className="hero-pdf-row hero-pdf-row--wide">
+            <ShareButton url={absoluteUrl({ name: "compare", first, second })} title={`${first} vs ${second}`} />
+            <ExportPdfButton
+              targetRef={pdfRef}
+              filename={`github-comparison-${safeFilenameSegment(first)}-vs-${safeFilenameSegment(second)}.pdf`}
+              subtitle={`Comparison · ${first} vs ${second}`}
+              variant="comparison"
+              disabled={!exportReady}
+            />
+          </div>
+        )}
+      </section>
+
+      {both && (
+        <section className="content">
+          <div ref={pdfRef} className="pdf-capture-root pdf-capture-root--comparison">
+            <div className="comparison-container">
+              <ComparisonMetrics usernames={{ first, second }} onExportReady={setExportReady} />
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

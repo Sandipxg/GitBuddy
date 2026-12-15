@@ -1,4 +1,4 @@
-export default function ContributionGraph({ username }) {
+export default function ContributionGraph({ username }: { username: string }) {
   if (!username) return null;
 
   return (

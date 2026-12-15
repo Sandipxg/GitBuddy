@@ -1,7 +1,7 @@
 /**
  * Sanitize a string for use as a filename segment.
  */
-export function safeFilenameSegment(name) {
+export function safeFilenameSegment(name: string | null | undefined): string {
   if (!name || typeof name !== "string") return "export";
   const s = name.replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "");
   return s.slice(0, 80) || "export";
@@ -14,12 +14,12 @@ const IMAGE_PLACEHOLDER =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 /** Wait until all <img> descendants have finished loading (avatars, etc.). */
-function waitForImages(container) {
+function waitForImages(container: HTMLElement) {
   const imgs = container.querySelectorAll("img");
   return Promise.all(
     Array.from(imgs).map(
       (img) =>
-        new Promise((resolve) => {
+        new Promise<void>((resolve) => {
           if (img.complete && img.naturalWidth > 0) {
             resolve();
             return;
@@ -32,7 +32,7 @@ function waitForImages(container) {
   );
 }
 
-function assertCanvasExportable(canvas) {
+function assertCanvasExportable(canvas: HTMLCanvasElement) {
   if (!canvas || canvas.width < 2 || canvas.height < 2) {
     throw new Error("Capture produced an empty image");
   }
@@ -48,7 +48,9 @@ function assertCanvasExportable(canvas) {
 /**
  * html2canvas clone: strip blur, reset motion/CSS transforms on HTML only (not SVG/Recharts).
  */
-function applyHtml2CanvasCloneFixes(clonedDoc, clonedEl, variant) {
+export type CaptureVariant = "default" | "comparison";
+
+function applyHtml2CanvasCloneFixes(clonedDoc: Document, clonedEl: HTMLElement, variant: CaptureVariant) {
   clonedEl.style.overflow = "visible";
 
   clonedDoc.querySelectorAll("*").forEach((node) => {
@@ -69,15 +71,15 @@ function applyHtml2CanvasCloneFixes(clonedDoc, clonedEl, variant) {
     svg.style.overflow = "visible";
   });
 
-  clonedDoc.querySelectorAll(".metric-card").forEach((n) => {
+  clonedDoc.querySelectorAll<HTMLElement>(".metric-card").forEach((n) => {
     n.style.overflow = "visible";
   });
 
   if (variant === "comparison") {
-    clonedDoc.querySelectorAll(".comparison-grid").forEach((grid) => {
+    clonedDoc.querySelectorAll<HTMLElement>(".comparison-grid").forEach((grid) => {
       grid.style.overflow = "visible";
     });
-    clonedDoc.querySelectorAll(".comparison-item").forEach((item) => {
+    clonedDoc.querySelectorAll<HTMLElement>(".comparison-item").forEach((item) => {
       item.style.marginLeft = "0";
       item.style.marginRight = "0";
       item.style.filter = "none";
@@ -87,10 +89,10 @@ function applyHtml2CanvasCloneFixes(clonedDoc, clonedEl, variant) {
 
 /** html2canvas options; `foreignObjectRendering` helps Recharts/SVG render correctly */
 function buildHtml2CanvasOptions(
-  backgroundColor,
-  pixelRatio,
-  variant,
-  extra = {}
+  backgroundColor: string,
+  pixelRatio: number,
+  variant: CaptureVariant,
+  extra: { foreignObjectRendering?: boolean } = {}
 ) {
   const { foreignObjectRendering = true } = extra;
   return {
@@ -103,7 +105,7 @@ function buildHtml2CanvasOptions(
     width: 1200,
     windowWidth: 1200,
     foreignObjectRendering,
-    onclone(clonedDoc, clonedEl) {
+    onclone(clonedDoc: Document, clonedEl: HTMLElement) {
       applyHtml2CanvasCloneFixes(clonedDoc, clonedEl, variant);
     },
   };
@@ -114,7 +116,14 @@ function buildHtml2CanvasOptions(
  * Primary: html2canvas + foreignObject (reliable for Recharts/SVG + real pixels).
  * Fallback: raster path, then html-to-image without forced width/height (avoids empty foreignObject).
  */
-export async function captureElementToCanvas(element, options = {}) {
+export interface CaptureOptions {
+  variant?: CaptureVariant;
+}
+
+export async function captureElementToCanvas(
+  element: HTMLElement | null,
+  options: CaptureOptions = {}
+): Promise<HTMLCanvasElement> {
   if (!element) {
     throw new Error("Nothing to capture");
   }
@@ -149,7 +158,7 @@ export async function captureElementToCanvas(element, options = {}) {
     element.scrollTop = 0;
 
     // Small delay for layout recalculation
-    await new Promise((r) => requestAnimationFrame(() => r()));
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
     await waitForImages(element);
     await new Promise((r) => setTimeout(r, 150));
 
@@ -212,10 +221,10 @@ export async function captureElementToCanvas(element, options = {}) {
         cacheBust: true,
         skipFonts: true,
         imagePlaceholder: IMAGE_PLACEHOLDER,
-        fetchRequestInit: { mode: "cors", credentials: "omit" },
+        fetchRequestInit: { mode: "cors" as const, credentials: "omit" as const },
       };
 
-      let canvas = await toCanvas(element, opts);
+      const canvas = await toCanvas(element, opts);
       assertCanvasExportable(canvas);
       return canvas;
     } catch (e) {
@@ -240,7 +249,7 @@ export async function captureElementToCanvas(element, options = {}) {
         cacheBust: true,
         skipFonts: true,
         imagePlaceholder: IMAGE_PLACEHOLDER,
-        fetchRequestInit: { mode: "cors", credentials: "omit" },
+        fetchRequestInit: { mode: "cors" as const, credentials: "omit" as const },
       });
       assertCanvasExportable(lastCanvas);
       return lastCanvas;
@@ -262,7 +271,7 @@ export async function captureElementToCanvas(element, options = {}) {
 /**
  * Shrink very large canvases so jsPDF addImage stays reliable.
  */
-function clampCanvasForPdf(canvas) {
+function clampCanvasForPdf(canvas: HTMLCanvasElement): HTMLCanvasElement {
   const w = canvas.width;
   const h = canvas.height;
   const maxW = PDF_MAX_CANVAS_EDGE;
@@ -285,7 +294,15 @@ function clampCanvasForPdf(canvas) {
 /**
  * Builds a styled multi-page PDF from a canvas.
  */
-export async function saveCanvasAsPolishedPdf(canvas, filename, options = {}) {
+export interface PdfOptions {
+  subtitle?: string;
+}
+
+export async function saveCanvasAsPolishedPdf(
+  canvas: HTMLCanvasElement,
+  filename: string,
+  options: PdfOptions = {}
+): Promise<void> {
   const { subtitle = "" } = options;
 
   const jspdfModule = await import("jspdf");
@@ -415,7 +432,7 @@ export async function saveCanvasAsPolishedPdf(canvas, filename, options = {}) {
     heightLeft -= innerH;
   }
 
-  const totalPages = pdf.internal.getNumberOfPages();
+  const totalPages = pdf.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     pdf.setPage(i);
     pdf.setFontSize(7);
@@ -432,10 +449,10 @@ export async function saveCanvasAsPolishedPdf(canvas, filename, options = {}) {
  * One-shot export (no preview).
  */
 export async function exportElementToPdf(
-  element,
+  element: HTMLElement,
   filename = "export.pdf",
-  options = {}
-) {
+  options: CaptureOptions & PdfOptions = {}
+): Promise<void> {
   const canvas = await captureElementToCanvas(element, options);
   await saveCanvasAsPolishedPdf(canvas, filename, options);
 }

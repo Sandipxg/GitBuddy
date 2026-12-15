@@ -1,7 +1,10 @@
 import { motion } from "framer-motion";
+import { navigate } from "../lib/router";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import "../styles/Home.css";
 
-export default function Home({ onSelectMode }) {
+export default function Home() {
+  useDocumentTitle(null);
   const containerVariants = {
     hidden: { opacity: 0, y: 20 },
     visible: {
@@ -58,7 +61,7 @@ export default function Home({ onSelectMode }) {
         {/* ANALYZER CARD */}
         <motion.button
           className="mode-card analyzer"
-          onClick={() => onSelectMode("analyzer")}
+          onClick={() => navigate({ name: "analyze", username: null })}
           whileHover={{ scale: 1.05, y: -10 }}
           whileTap={{ scale: 0.95 }}
           variants={itemVariants}
@@ -88,7 +91,7 @@ export default function Home({ onSelectMode }) {
         {/* COMPARISON CARD */}
         <motion.button
           className="mode-card comparison"
-          onClick={() => onSelectMode("comparison")}
+          onClick={() => navigate({ name: "compare", first: null, second: null })}
           whileHover={{ scale: 1.05, y: -10 }}
           whileTap={{ scale: 0.95 }}
           variants={itemVariants}

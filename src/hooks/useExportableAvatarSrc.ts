@@ -7,7 +7,7 @@ import { useState, useEffect } from "react";
  *
  * `exportReady` is false until we have a data URL or give up on fetch (HTTPS fallback).
  */
-export function useExportableAvatarSrc(avatarUrl) {
+export function useExportableAvatarSrc(avatarUrl: string) {
   const [src, setSrc] = useState(avatarUrl || "");
   const [exportReady, setExportReady] = useState(() => !avatarUrl);
 

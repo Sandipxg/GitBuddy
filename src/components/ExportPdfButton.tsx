@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, type RefObject } from "react";
 import {
   captureElementToCanvas,
   saveCanvasAsPolishedPdf,
@@ -13,17 +13,21 @@ export default function ExportPdfButton({
   disabled = false,
   subtitle = "",
   variant = "default",
+}: {
+  targetRef: RefObject<HTMLElement | null>;
+  filename: string;
+  disabled?: boolean;
+  subtitle?: string;
+  variant?: "default" | "comparison";
 }) {
   const [previewCapturing, setPreviewCapturing] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState("");
-  const canvasRef = useRef(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const captureOpts = {
-    variant: variant === "comparison" ? "comparison" : "default",
-  };
+  const captureOpts = { variant };
 
   const anyBusy = previewCapturing || pdfBusy || saving;
 

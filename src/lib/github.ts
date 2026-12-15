@@ -200,6 +200,16 @@ export async function fetchProfile(username: string, opts?: RequestOptions): Pro
   return { user, repos, reposTruncated: truncated };
 }
 
+/** Current rate-limit status. This endpoint does not count against the limit. */
+export async function fetchRateLimit(opts?: RequestOptions): Promise<RateLimitInfo> {
+  const body = await request<{ resources: { core: { limit: number; remaining: number; reset: number } } }>(
+    "/rate_limit",
+    opts,
+  );
+  const core = body.resources.core;
+  return { limit: core.limit, remaining: core.remaining, resetAt: core.reset * 1000 };
+}
+
 /** Human-friendly message for any error thrown while loading a profile. */
 export function describeError(err: unknown): string {
   if (err instanceof GitHubApiError) {

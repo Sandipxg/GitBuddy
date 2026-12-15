@@ -10,10 +10,19 @@ export default function PdfPreviewModal({
   onDownload,
   onPrint,
   filename,
+}: {
+  open: boolean;
+  previewUrl: string;
+  busy: boolean;
+  disabledActions: boolean;
+  onClose: () => void;
+  onDownload: () => void;
+  onPrint: () => void;
+  filename?: string;
 }) {
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
