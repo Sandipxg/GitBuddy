@@ -58,7 +58,7 @@ export default function AppHeader({ route }: { route: Route }) {
           <NavLink to={{ name: "compare", first: null, second: null }} active={route.name === "compare"}>
             Compare
           </NavLink>
-          <NavLink to={{ name: "repo", owner: null, repo: null }} active={route.name === "repo"}>
+          <NavLink to={{ name: "repo", owner: null, repo: null }} active={route.name === "repo" || route.name === "repoCompare"}>
             Repo Buddy
           </NavLink>
           <NavLink to={{ name: "programs", id: null, org: null }} active={route.name === "programs"}>

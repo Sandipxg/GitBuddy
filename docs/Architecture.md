@@ -19,7 +19,7 @@ A client-only single-page app. The browser talks directly to the public GitHub R
 ## System overview
 ```mermaid
 flowchart LR
-  U[Browser] --> R[router.ts<br/>/ · /analyze/:user · /compare/:a/:b · /repo/:owner/:name · /programs/:id]
+  U[Browser] --> R[router.ts<br/>/ · /analyze/:user · /compare/:a/:b · /repo/:owner/:name · /repo-compare/… · /programs/:id]
   R --> P[Pages]
   P --> H[useGithubProfile<br/>useRepoInsights · useRepoSearch]
   H --> Q[(TanStack Query cache<br/>sessionStorage)]
@@ -36,7 +36,7 @@ flowchart LR
 src/
   App.tsx            # shell: header + route switch
   main.tsx           # providers (Query persister), theme bootstrap
-  pages/             # Home, Dashboard (analyze), ComparisonView, RepoBuddy, Programs, NotFound
+  pages/             # Home, Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, NotFound
   components/        # UI pieces (ProfileCard, ComparisonMetrics, charts, dialogs, header…)
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
   hooks/             # useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
@@ -47,6 +47,7 @@ src/
     insights.ts      #   achievements, language overlap, radar axes
     repoBuddy.ts     #   repo activity / PR / issue stats, beginner score, discovery query
     programs.ts      #   GSoC, GSSoC, CNCF… as GitHub search scopes; programsForRepo()
+    repoCompare.ts   #   side-by-side rows, row winners, recommendation
     issueFilters.ts  #   difficulty / age / comments / linked-PR filters → search qualifiers
     router.ts        #   parse/build routes, navigate(), useRoute()
     format.ts        #   number/date/size formatting
@@ -101,6 +102,9 @@ sequenceDiagram
   Page->>Page: repoBuddy.assessRepo() → score, verdict, checks, warnings
 ```
 About 9–12 core requests per repository. Discovery uses `GET /search/repositories` with `good-first-issues:>=3` / `help-wanted-issues:>=3`, a star range and a `pushed:>=` window. Search has its own limit (10/min anonymous) and does not update the header's rate-limit pill.
+
+### Repo comparison
+`/repo-compare/:o1/:r1/:o2/:r2` loads both repos through `useRepoInsights` (each cached on its own, so a later single report is free), runs `assessRepo` on each, and `lib/repoCompare.ts` builds aligned rows. Each row says whether higher or lower is better; stars and size are context only. The recommendation goes to the higher beginner score when the gap is ≥ 5 points, otherwise to the side ahead on more rows, then to the one with more unclaimed beginner issues.
 
 ### Programs & organizations
 GSoC, GSSoC, CNCF and the others have no browser-friendly API, so each program in `lib/programs.ts` is a pair of GitHub search scopes ([D-010](./Decisions.md#d-010--programs-as-github-search-scopes)):

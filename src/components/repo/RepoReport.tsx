@@ -15,7 +15,7 @@ import type { RepoInsights } from "../../lib/types";
 
 const STATUS_ICON: Record<Check["status"], string> = { good: "✓", ok: "~", bad: "✕", unknown: "?" };
 
-function ScoreRing({ score, verdict }: { score: number; verdict: string }) {
+export function ScoreRing({ score, verdict }: { score: number; verdict: string }) {
   const r = 52;
   const c = 2 * Math.PI * r;
   return (

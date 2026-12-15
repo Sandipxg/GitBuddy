@@ -1,5 +1,15 @@
 # Progress
 
+## 2026-12-15 — Repo comparison (PR 10)
+- `/repo-compare/:o1/:r1/:o2/:r2` (T-015):
+  - A recommendation ("X looks like the better pick") with its top three reasons.
+  - Both verdicts side by side.
+  - The five beginner checks aligned, with winners marked.
+  - Twelve metrics, each labelled higher/lower is better.
+  - Both repos' warnings.
+- Entry points: "Compare with another repo" on every report, and a "Compare two repos" chip on the Repo Buddy landing page.
+- `ComparisonSearch` is now generic (parser, labels, messages), shared by profile and repo comparison.
+
 ## 2026-12-15 — Issue filters (PR 9)
 - Program and organization pages can filter open issues by difficulty (easy / medium / hard label families), opened within, comment count and "no linked PR yet", sorted newest, recently updated or fewest comments (T-014).
 - Presets: "Fresh, unclaimed & easy", "Nobody has replied", "Ready for more". Every filter is a GitHub search qualifier, so counts stay accurate and "All on GitHub" opens the same search.

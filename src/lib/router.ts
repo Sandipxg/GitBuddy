@@ -7,6 +7,8 @@ export type Route =
   | { name: "compare"; first: string | null; second: string | null }
   | { name: "repo"; owner: string | null; repo: string | null }
   | { name: "programs"; id: string | null; org: string | null }
+  /** Repos as "owner/name". */
+  | { name: "repoCompare"; first: string | null; second: string | null }
   | { name: "not_found" };
 
 /** Parses a pathname (plus legacy query params) into a route. */
@@ -24,6 +26,17 @@ export function parseRoute(pathname: string, search = ""): Route {
   }
 
   const [head, a, b, ...rest] = parts;
+  if (head === "repo-compare") {
+    if (parts.length > 5) return { name: "not_found" };
+    const ref = (o?: string, r?: string) => (o && r ? parseRepoRef(`${o}/${r}`) : null);
+    const one = ref(a, b);
+    const two = ref(rest[0], rest[1]);
+    return {
+      name: "repoCompare",
+      first: one ? `${one.owner}/${one.repo}` : null,
+      second: two ? `${two.owner}/${two.repo}` : null,
+    };
+  }
   if (rest.length > 0) return { name: "not_found" };
   if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
   if (head === "compare") return { name: "compare", first: normalizeUsername(a), second: normalizeUsername(b) };
@@ -50,6 +63,12 @@ export function buildPath(route: Route): string {
       return route.first && route.second
         ? `/compare/${encodeURIComponent(route.first)}/${encodeURIComponent(route.second)}`
         : "/compare";
+    case "repoCompare": {
+      const seg = (full: string | null) => (full ? full.split("/").map(encodeURIComponent).join("/") : null);
+      const parts = [seg(route.first), seg(route.second)].filter(Boolean);
+      // A lone second repo can't be expressed in the path, so it is dropped.
+      return route.first ? `/repo-compare/${parts.join("/")}` : "/repo-compare";
+    }
     case "programs":
       if (route.org) return `/programs/org/${encodeURIComponent(route.org)}`;
       return route.id ? `/programs/${encodeURIComponent(route.id)}` : "/programs";

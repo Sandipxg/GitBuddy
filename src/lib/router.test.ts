@@ -17,6 +17,10 @@ describe("router", () => {
     ["/programs/gssoc", "", { name: "programs", id: "gssoc", org: null }],
     ["/programs/org/kubernetes", "", { name: "programs", id: null, org: "kubernetes" }],
     ["/programs/org/bad%20org", "", { name: "programs", id: null, org: null }],
+    ["/repo-compare", "", { name: "repoCompare", first: null, second: null }],
+    ["/repo-compare/a/b", "", { name: "repoCompare", first: "a/b", second: null }],
+    ["/repo-compare/vercel/next.js/remix-run/remix", "", { name: "repoCompare", first: "vercel/next.js", second: "remix-run/remix" }],
+    ["/repo-compare/a/b/c/d/e", "", { name: "not_found" }],
     ["/nope", "", { name: "not_found" }],
     ["/analyze/a/b", "", { name: "not_found" }],
   ])("parses %s%s", (path, search, expected) => {
@@ -31,6 +35,8 @@ describe("router", () => {
       { name: "repo" as const, owner: "facebook", repo: "react" },
       { name: "repo" as const, owner: null, repo: null },
       { name: "programs" as const, id: "cncf", org: null },
+      { name: "repoCompare" as const, first: "a/b", second: "c/d" },
+      { name: "repoCompare" as const, first: "a/b", second: null },
       { name: "programs" as const, id: null, org: "apache" },
     ];
     for (const r of routes) expect(parseRoute(buildPath(r))).toEqual(r);

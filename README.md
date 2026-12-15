@@ -81,6 +81,7 @@ Analyse any public GitHub profile, put two developers side by side, or ask **Rep
 - **Beginner issues.** Open issues under the project's own beginner labels, unassigned first.
 - **Your first contribution.** Step-by-step guide with links to the contributing guide, the issues and the fork page.
 - **Discover projects** (`/repo`). Active repositories with good-first or help-wanted issues, filtered by language, topic, size and recency.
+- **Compare two repos** (`/repo-compare/…`): a recommendation with reasons, both verdicts, the beginner checks and twelve metrics side by side.
 - **Links from profiles.** Every original repo in the profile analyzer has a "Repo Buddy →" link.
 
 **Programs & organizations** (`/programs`)

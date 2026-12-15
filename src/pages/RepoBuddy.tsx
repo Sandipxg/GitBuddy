@@ -57,6 +57,9 @@ export default function RepoBuddy({ owner, repo }: { owner: string | null; repo:
         {fullName && (
           <div className="hero-pdf-row">
             <ShareButton url={absoluteUrl({ name: "repo", owner, repo })} title={`${fullName} on Repo Buddy`} />
+            <button type="button" className="pdf-export-btn" onClick={() => navigate({ name: "repoCompare", first: fullName, second: null })}>
+              Compare with another repo
+            </button>
             <button type="button" className="pdf-export-btn" onClick={() => navigate({ name: "repo", owner: null, repo: null })}>
               Find other projects
             </button>
@@ -96,6 +99,9 @@ export default function RepoBuddy({ owner, repo }: { owner: string | null; repo:
               ))}
               <button type="button" className="chip chip--accent" onClick={() => navigate({ name: "programs", id: null, org: null })}>
                 Any organization →
+              </button>
+              <button type="button" className="chip chip--accent" onClick={() => navigate({ name: "repoCompare", first: null, second: null })}>
+                ⚖ Compare two repos →
               </button>
             </div>
           </div>
