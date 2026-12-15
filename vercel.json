@@ -1,3 +1,6 @@
 {
-  "rewrites": [{ "source": "/((?!assets/|screenshots/).*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/api/auth/:path*", "destination": "/api/auth?__path=:path*" },
+    { "source": "/((?!assets/|screenshots/|api/).*)", "destination": "/index.html" }
+  ]
 }

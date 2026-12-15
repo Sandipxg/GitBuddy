@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchProfile, normalizeUsername } from "../lib/github";
-import { useRateLimit, useSettings } from "../stores/settings";
+import { useRateLimit } from "../stores/settings";
+import { useGithubToken } from "../stores/auth";
 
 export function profileQueryKey(username: string, authed: boolean) {
   return ["profile", username.toLowerCase(), authed ? "auth" : "anon"] as const;
@@ -8,7 +9,7 @@ export function profileQueryKey(username: string, authed: boolean) {
 
 /** Loads a user plus all their public repositories (cached, deduplicated). */
 export function useGithubProfile(username: string | null | undefined) {
-  const token = useSettings((s) => s.token);
+  const token = useGithubToken();
   const setRateLimit = useRateLimit((s) => s.setRateLimit);
   const login = normalizeUsername(username) ?? username?.trim() ?? "";
 

@@ -3,9 +3,9 @@
 _Last updated: 2026-12-15_
 
 ## 🟡 In progress
-- [ ] T-020 Compulsory sign-in with GitHub (Better Auth)
 
 ## 🔜 Up next
+- [ ] T-021 Refresh README screenshots for design v2 and the sign-in screen
 
 ## 🧊 Backlog
 - [ ] Watchlist: save repos and get a summary of new beginner issues since last visit
@@ -13,8 +13,10 @@ _Last updated: 2026-12-15_
 - [ ] Recent activity (events API) feed
 - [ ] Team dashboards (3+ profiles)
 - [ ] Playwright smoke tests
+- [ ] Remove the Netlify leftovers (`public/_redirects`, netlify canonical URLs in `index.html`)
 
 ## ✅ Done (recent)
+- [x] T-020 Compulsory sign-in with GitHub: Better Auth function, AuthGate, sign-in page, user menu, token in memory only (2026-12-15)
 - [x] T-019 Page polish on design v2: page headers, empty states, labels, Repo Buddy criteria (2026-12-15)
 - [x] T-017 Design v2: tokens, Geist, Lucide, sidebar app shell, page headers, app home at /app (2026-12-15)
 - [x] T-018 Landing page at / with product preview, features, FAQ (2026-12-15)

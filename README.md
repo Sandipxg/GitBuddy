@@ -98,7 +98,7 @@ Analyse any public GitHub profile, put two developers side by side, or ask **Rep
 - **Recent searches.**
   - Search accepts profile URLs and @handles.
   - Press `/` to focus the search box.
-- **Optional GitHub token.** Stored only in your browser. It raises the API limit from 60 to 5,000 requests an hour, and a live rate-limit indicator shows what's left.
+- **Sign in with GitHub.** Read-only access (public profile and email). Your own 5,000 GitHub API requests an hour, with a live indicator of what's left. No database: the session lives in an encrypted cookie.
 - **Caching.** Responses are cached for an hour (TanStack Query, persisted to sessionStorage), and up to 500 repos are loaded per user.
 - **Themes and layout.** Light and dark themes on a token-based design system, responsive down to 360 px.
 
@@ -136,6 +136,7 @@ Requires Node 22 (see `.nvmrc`).
 git clone https://github.com/Sandipxg/Github_analyzer.git
 cd Github_analyzer
 npm install
+cp .env.example .env   # GitHub OAuth App + secret, see docs/Setup.md
 npm run dev        # http://localhost:5173
 ```
 
@@ -164,6 +165,6 @@ Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Limitations
 
-- **Rate limits.** Without a token, GitHub allows 60 requests an hour per IP. Add a token in Settings to raise it.
+- **Sign-in setup.** The app needs a GitHub OAuth App and three environment variables (`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `BETTER_AUTH_SECRET`). See [Setup](docs/Setup.md).
 - **Repo cap.** Only the first 500 repositories of a user are loaded; the UI says when the list is truncated.
 - **Contribution heat-map.** It comes from a third-party image service, so it is missing if that service is unreachable.

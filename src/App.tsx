@@ -1,5 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import AppShell from "./components/AppShell";
+import AuthGate from "./components/AuthGate";
+import SignInRoute from "./pages/SignInRoute";
 import Landing from "./pages/Landing";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
@@ -15,9 +17,11 @@ export default function App() {
   const route = useRoute();
 
   if (route.name === "landing") return <Landing />;
+  if (route.name === "signin") return <SignInRoute />;
 
   return (
-    <AppShell route={route}>
+    <AuthGate>
+      <AppShell route={route}>
       <AnimatePresence mode="wait">
         <motion.div
           key={route.name}
@@ -36,6 +40,7 @@ export default function App() {
           {route.name === "not_found" && <NotFound />}
         </motion.div>
       </AnimatePresence>
-    </AppShell>
+      </AppShell>
+    </AuthGate>
   );
 }

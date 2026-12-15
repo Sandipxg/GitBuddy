@@ -2,11 +2,12 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchContributions, fetchRepoInsights, searchIssues, searchRepositories } from "../lib/github";
 import type { DiscoverSort } from "../lib/repoBuddy";
 import { issueSortParams, type IssueSort } from "../lib/issueFilters";
-import { useRateLimit, useSettings } from "../stores/settings";
+import { useRateLimit } from "../stores/settings";
+import { useGithubToken } from "../stores/auth";
 
 /** Loads a repository and the activity data Repo Buddy needs (cached like profiles). */
 export function useRepoInsights(owner: string | null, repo: string | null) {
-  const token = useSettings((s) => s.token);
+  const token = useGithubToken();
   const setRateLimit = useRateLimit((s) => s.setRateLimit);
   return useQuery({
     queryKey: ["repo", `${owner}/${repo}`.toLowerCase(), token ? "auth" : "anon"],
@@ -17,7 +18,7 @@ export function useRepoInsights(owner: string | null, repo: string | null) {
 
 /** Repository search for discovery. `query` null disables the request. */
 export function useRepoSearch(query: string | null, sort: DiscoverSort) {
-  const token = useSettings((s) => s.token);
+  const token = useGithubToken();
   return useQuery({
     queryKey: ["discover", query, sort, token ? "auth" : "anon"],
     queryFn: ({ signal }) => searchRepositories(query!, sort, { signal, token }),
@@ -28,7 +29,7 @@ export function useRepoSearch(query: string | null, sort: DiscoverSort) {
 
 /** Open-issue search (programs & organizations). `query` null disables the request. */
 export function useIssueSearch(query: string | null, sort: IssueSort = "created") {
-  const token = useSettings((s) => s.token);
+  const token = useGithubToken();
   return useQuery({
     queryKey: ["issues", query, sort, token ? "auth" : "anon"],
     queryFn: ({ signal }) => searchIssues(query!, { signal, token }, issueSortParams(sort)),
@@ -39,7 +40,7 @@ export function useIssueSearch(query: string | null, sort: IssueSort = "created"
 
 /** Merged pull requests a user made to other people's repositories. */
 export function useContributions(username: string | null) {
-  const token = useSettings((s) => s.token);
+  const token = useGithubToken();
   return useQuery({
     queryKey: ["contributions", username?.toLowerCase(), token ? "auth" : "anon"],
     queryFn: ({ signal }) => fetchContributions(username!, { signal, token }),

@@ -1,6 +1,6 @@
 # Architecture
 
-A client-only single-page app. The browser talks directly to the public GitHub REST API; there is no backend.
+A single-page app with one serverless function. The browser talks directly to the GitHub REST API with the signed-in user's token; the only server code is `api/auth.ts` (Better Auth), which handles GitHub sign-in and keeps the session in encrypted cookies. There is no database.
 
 ## Stack
 | Layer | Tool | Why |
@@ -8,6 +8,7 @@ A client-only single-page app. The browser talks directly to the public GitHub R
 | UI | React 19 + Vite (rolldown-vite) | SPA, no SEO needs beyond the landing page |
 | Language | TypeScript (`strict`) | [D-001](./Decisions.md#d-001--adopt-typescript-incrementally) |
 | Server data | TanStack Query (+ sessionStorage persister) | [D-004](./Decisions.md#d-004--tanstack-query-for-server-data-zustand-for-client-state) |
+| Auth | Better Auth (GitHub provider, cookie-only sessions) on a Vercel function | [D-013](./Decisions.md#d-013--compulsory-github-sign-in-with-better-auth-no-database) |
 | Client state | Zustand (persisted to localStorage) | [D-004](./Decisions.md#d-004--tanstack-query-for-server-data-zustand-for-client-state) |
 | Routing | ~60-line History-API router (`src/lib/router.ts`) | [D-007](./Decisions.md#d-007--tiny-in-house-router) |
 | Charts | Recharts | |
@@ -27,18 +28,23 @@ flowchart LR
   Q --> C[lib/github.ts]
   C --> GH[(api.github.com)]
   P --> A[lib/analytics.ts · compare.ts<br/>insights.ts · repoBuddy.ts]
-  P --> S[(Zustand<br/>settings · recents · rate limit)]
+  P --> S[(Zustand<br/>auth token · recents · rate limit)]
   S -. token .-> C
+  G[AuthGate] --> P
+  G <--> F[api/auth.ts<br/>Better Auth]
+  F <--> GO[(github.com OAuth)]
   C -. rate-limit headers .-> S
 ```
 
 ## Folder structure
 ```
+api/
+  auth.ts            # Vercel function: Better Auth handler for /api/auth/* (GitHub OAuth, cookie sessions)
 src/
-  App.tsx            # landing page, or AppShell + route switch
+  App.tsx            # landing, /signin, or AuthGate + AppShell + route switch
   main.tsx           # providers (Query persister), theme bootstrap
-  pages/             # Landing (/), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
-  components/        # UI pieces (AppShell sidebar + top bar, BrandMark, EmptyState, tools list, ProfileCard, charts, dialogs…)
+  pages/             # Landing (/), SignIn (/signin), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
+  components/        # UI pieces (AuthGate, UserMenu, AppShell sidebar + top bar, BrandMark, EmptyState, tools list, ProfileCard, charts, dialogs…)
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
   hooks/             # useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
   lib/               # framework-free, unit-tested logic
@@ -51,19 +57,39 @@ src/
     repoCompare.ts   #   side-by-side rows, row winners, recommendation
     contributions.ts #   program credits per PR, summary, CV Markdown
     issueFilters.ts  #   difficulty / age / comments / linked-PR filters → search qualifiers
-    router.ts        #   parse/build routes, navigate(), useRoute()
+    authClient.ts    #   Better Auth client, signInWithGithub(), signOut()
+    router.ts        #   parse/build routes, navigate(), useRoute(), safeNextPath()
     navClick.ts      #   in-app navigation for real <a href> links
     search.ts        #   "user or owner/repo" → route (app home search)
     format.ts        #   number/date/size formatting
     queryClient.ts   #   TanStack Query config + persister
     types.ts         #   GitHub API types (trimmed)
-  stores/            # Zustand: settings (token), rate limit, recents
+  stores/            # Zustand: auth (GitHub token, in memory only), rate limit, recents
   utils/exportPdf.ts # DOM → canvas → multi-page A4 PDF
-  styles/            # tokens, base, shell, search (page header), home (+ empty state), landing, profile, compare, repo, feedback, export, polish (cross-page rules, loaded last), polish (cross-page overrides, loaded last)
+  styles/            # tokens, base, shell, search (page header), home (+ empty state), landing, profile, compare, repo, feedback, export, polish (cross-page rules, loaded last)
   test/              # Vitest setup and fixtures
 ```
 
 ## Key flows
+### Sign-in
+```mermaid
+sequenceDiagram
+  participant B as Browser (AuthGate)
+  participant F as api/auth.ts (Better Auth)
+  participant G as github.com
+  B->>F: GET /api/auth/get-session
+  F-->>B: null (not signed in) → sign-in screen
+  B->>F: POST /api/auth/sign-in/social {provider: github}
+  F-->>B: authorize URL + state cookie
+  B->>G: authorize (read:user, user:email)
+  G-->>F: /api/auth/callback/github?code
+  F->>G: exchange code for access token, fetch profile
+  F-->>B: session + account cookies (encrypted), redirect to the page asked for
+  B->>F: POST /api/auth/get-access-token
+  F-->>B: GitHub access token → kept in memory (Zustand), used for api.github.com
+```
+Every route except `/` and `/signin` renders inside `AuthGate`. Errors from GitHub send the user to `/signin?error=…`. Sign-out clears the cookies, the in-memory token, the query cache and sessionStorage.
+
 
 ### Loading a profile
 ```mermaid
@@ -169,13 +195,17 @@ Average of four rates: original (not a fork), described, licensed, has a homepag
 ## External services
 | Service | Purpose | Config |
 |---|---|---|
-| api.github.com | All profile, repository and search data | optional user token (Settings, localStorage) |
+| api.github.com | All profile, repository and search data | signed-in user's OAuth token (memory only) |
+| github.com OAuth | Sign-in | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
 | ghchart.rshah.org | Contribution calendar image | none |
-| Google Fonts | Inter | none |
 
 ## Security notes
-- The optional GitHub token is stored in `localStorage` and sent only as an `Authorization` header to `api.github.com`. A token with no permissions is sufficient.
-- No user data leaves the browser except requests to the services above.
+- Sign-in is compulsory for the app (`/app` and every tool); the landing page and `/signin` are public.
+- OAuth scopes are `read:user` and `user:email`: no repository access, no write access.
+- Sessions and the GitHub account (including its access token) live in cookies encrypted with `BETTER_AUTH_SECRET` (JWE, 1-week max age); there is no database. OAuth state is checked with a signed cookie.
+- In the browser the access token is held in memory only: never in localStorage, and excluded from the persisted query cache (`meta.persist: false`). It is sent only as an `Authorization` header to `api.github.com`.
+- The `?next=` redirect after sign-in only accepts same-site paths (`safeNextPath`).
+- Secrets are server-only env vars; `.env` is git-ignored and `.env.example` holds names only.
 
 ### My contributions
 `/contributions/:user` calls `fetchContributions`: a search for `is:pr author:X -user:X is:merged` (latest 100), a count of open PRs, and one repository search with `repo:` qualifiers for metadata (stars, language, topics) of the top 20 repos. `lib/contributions.ts` credits each PR to programs ([D-011](./Decisions.md#d-011--infer-program-credits-from-labels-topics-and-organizations)) and builds the summary and Markdown export.

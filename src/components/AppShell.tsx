@@ -19,6 +19,7 @@ import BrandMark from "./BrandMark";
 import RateLimitIndicator from "./RateLimitIndicator";
 import SettingsDialog from "./SettingsDialog";
 import ThemeToggle from "./ThemeToggle";
+import UserMenu from "./UserMenu";
 
 interface NavItem {
   label: string;
@@ -96,6 +97,7 @@ function Sidebar({ route, onNavigate, onSettings }: { route: Route; onNavigate: 
       </nav>
 
       <div className="sidebar__footer">
+        <UserMenu onSettings={onSettings} onNavigate={onNavigate} />
         <div className="sidebar__usage">
           <span>API requests</span>
           <RateLimitIndicator onClick={onSettings} />

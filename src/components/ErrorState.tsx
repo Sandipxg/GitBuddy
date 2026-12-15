@@ -20,7 +20,7 @@ export default function ErrorState({ error, onRetry, subject = "user" }: Props) 
         : kind === "invalid"
           ? subject === "repository" ? "Invalid repository" : "Invalid username"
           : kind === "unauthorized"
-            ? "Token rejected"
+            ? "Sign-in expired"
             : kind === "network"
               ? "Connection problem"
               : "Something went wrong";

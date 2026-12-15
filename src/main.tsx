@@ -17,6 +17,7 @@ import "./styles/feedback.css";
 import "./styles/export.css";
 import "./styles/polish.css";
 import App from "./App";
+import { removeLegacyToken } from "./stores/settings";
 
 {
   const key = "gpa-theme";
@@ -29,6 +30,8 @@ import App from "./App";
         : "light";
 }
 
+removeLegacyToken();
+
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element #root not found");
 
@@ -40,7 +43,8 @@ createRoot(root).render(
         persister: queryPersister!,
         maxAge: CACHE_MAX_AGE,
         buster: "v1",
-        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" },
+        // Never write the GitHub token (meta.persist === false) to sessionStorage.
+        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.persist !== false },
       }}
     >
       <App />

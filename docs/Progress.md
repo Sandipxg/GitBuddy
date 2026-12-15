@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-15 — Compulsory GitHub sign-in (PR 28)
+- Sign-in with GitHub is now required for `/app` and every tool; the landing page stays public (T-020, D-013).
+- `api/auth.ts`: Better Auth as one Vercel function, GitHub provider, cookie-only sessions (no database); a Vite plugin serves it in `dev` and `preview`.
+- `AuthGate`, `/signin` page (error messages, setup notice when env vars are missing), user menu in the sidebar, landing CTAs switch to "Continue with GitHub" / "Open the app".
+- The pasted personal token is gone: the signed-in user's OAuth token is used, kept in memory only and never persisted. Settings now shows the account and sign-out.
+- Next: set up the GitHub OAuth App and Vercel env vars ([Setup](./Setup.md#deploy)), then refresh README screenshots (T-021).
+
 ## 2026-12-15 — Page polish (PR 13)
 - Every tool page has the same header (eyebrow, title, description) and an empty state with examples before anything is searched (T-019).
 - One monospace style for small uppercase labels and lighter heading weights across pages (`styles/polish.css`, loaded last).

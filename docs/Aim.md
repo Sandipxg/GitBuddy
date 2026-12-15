@@ -19,15 +19,15 @@ Type a username and, within seconds, get a shareable, exportable analysis of tha
 - [x] PDF export with preview / print
 - [x] Light / dark theme
 - [x] Shareable URLs for analyses and comparisons
-- [x] Optional GitHub token for higher rate limits
+- [x] Compulsory sign-in with GitHub (read-only scopes); each user gets their own 5,000 requests/hour
 - [x] Caching + rate-limit aware error handling
 - [x] Recent searches
 - [x] Repo Buddy: repository analytics, beginner-friendliness verdict, next steps, project discovery
 - [x] Programs & organizations: GSoC, GSSoC, CNCF, Hacktoberfest and any GitHub org (issues + projects)
 
 ### Out of scope (for now)
-- Backend / user accounts — not needed; everything runs client-side.
-- Private repository analysis — would require OAuth and a backend.
+- Stored user data (saved searches, watchlists) — sign-in exists, but there is no database yet.
+- Private repository analysis — would need the `repo` scope; the app asks for read-only public access on purpose.
 
 ## Definition of Done
 - [x] Any public profile analyzes correctly, including users with more than 100 repositories.

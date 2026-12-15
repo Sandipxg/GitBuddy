@@ -25,3 +25,8 @@ dist-ssr
 
 # Local screenshots
 /*.png
+
+# Local secrets
+.env
+.env.*
+!.env.example

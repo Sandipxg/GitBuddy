@@ -1,134 +1,103 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { LogOut } from "lucide-react";
 import Modal from "./Modal";
-import { useSettings } from "../stores/settings";
 import { useRecents } from "../stores/recents";
-import { fetchRateLimit, describeError } from "../lib/github";
-
-const TOKEN_URL =
-  "https://github.com/settings/personal-access-tokens/new?name=GitHub+Profile+Analyzer&description=Read-only+public+data";
+import { useRateLimit } from "../stores/settings";
+import { authClient, signOut } from "../lib/authClient";
+import { formatRelative } from "../lib/format";
+import { navigate } from "../lib/router";
 
 export default function SettingsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const token = useSettings((s) => s.token);
-  const setToken = useSettings((s) => s.setToken);
-  const clearToken = useSettings((s) => s.clearToken);
+  const { data } = authClient.useSession();
+  const rateLimit = useRateLimit((s) => s.rateLimit);
   const clearRecents = useRecents((s) => s.clear);
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState(token);
-  const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  const [checking, setChecking] = useState(false);
-
-  const save = async () => {
-    const value = draft.trim();
-    if (!value) {
-      clearToken();
-      setStatus({ kind: "ok", text: "Token removed. Using anonymous access (60 requests/hour)." });
-      return;
-    }
-    setChecking(true);
-    setStatus(null);
-    try {
-      const info = await fetchRateLimit({ token: value });
-      setToken(value);
-      setStatus({ kind: "ok", text: `Token saved. ${info.remaining.toLocaleString()} of ${info.limit.toLocaleString()} requests left this hour.` });
-    } catch (err) {
-      setStatus({ kind: "error", text: describeError(err) });
-    } finally {
-      setChecking(false);
-    }
-  };
+  const [status, setStatus] = useState<string | null>(null);
+  const user = data?.user;
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Settings"
-      description="Everything here stays in this browser."
+      description="Your account and the data kept in this browser."
       footer={
-        <button type="button" className="btn btn--ghost" onClick={onClose}>
+        <button type="button" className="btn" onClick={onClose}>
           Done
         </button>
       }
     >
-      <section className="settings-section">
-        <label htmlFor="gh-token" className="settings-label">
-          GitHub access token <span className="settings-optional">optional</span>
-        </label>
-        <p className="settings-help">
-          Without a token GitHub allows 60 requests per hour (one analysis uses 2–6). A token raises that to 5,000.
-          A fine-grained token with <strong>no permissions</strong> is enough —{" "}
-          <a href={TOKEN_URL} target="_blank" rel="noreferrer">
-            create one on GitHub
-          </a>
-          .
-        </p>
-        <form
-          className="settings-token-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
-        >
-          <input
-            id="gh-token"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="github_pat_…"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-          />
-          <button type="submit" className="btn btn--primary" disabled={checking}>
-            {checking ? "Checking…" : "Save"}
-          </button>
-          {token && (
+      {user && (
+        <section className="settings-section">
+          <span className="settings-label">Account</span>
+          <div className="settings-account">
+            {user.image && <img src={user.image} alt="" width={40} height={40} referrerPolicy="no-referrer" />}
+            <div>
+              <strong>{user.name || user.login}</strong>
+              <span>{user.login ? `@${user.login} · ` : ""}signed in with GitHub</span>
+            </div>
             <button
               type="button"
-              className="btn btn--ghost"
-              onClick={() => {
-                clearToken();
-                setDraft("");
-                setStatus({ kind: "ok", text: "Token removed." });
+              className="btn btn--sm"
+              onClick={async () => {
+                onClose();
+                await signOut();
+                navigate({ name: "landing" });
               }}
             >
-              Remove
+              <LogOut size={14} aria-hidden /> Sign out
             </button>
-          )}
-        </form>
-        {status && (
-          <p className={`settings-status settings-status--${status.kind}`} role="status">
-            {status.text}
+          </div>
+          <p className="settings-help settings-help--muted">
+            The app can read your public profile and email only. Revoke access any time in{" "}
+            <a href="https://github.com/settings/applications" target="_blank" rel="noreferrer">
+              GitHub → Settings → Applications
+            </a>
+            .
           </p>
-        )}
-        <p className="settings-help settings-help--muted">
-          The token is stored in localStorage and only ever sent to api.github.com.
-        </p>
-      </section>
+        </section>
+      )}
+
+      {rateLimit && (
+        <section className="settings-section">
+          <span className="settings-label">GitHub API</span>
+          <p className="settings-help">
+            {rateLimit.remaining.toLocaleString()} of {rateLimit.limit.toLocaleString()} requests left this hour, resets{" "}
+            {formatRelative(rateLimit.resetAt)}.
+          </p>
+        </section>
+      )}
 
       <section className="settings-section">
-        <span className="settings-label">Data</span>
+        <span className="settings-label">Data in this browser</span>
         <div className="settings-actions">
           <button
             type="button"
-            className="btn btn--ghost"
+            className="btn"
             onClick={() => {
-              queryClient.clear();
-              setStatus({ kind: "ok", text: "Cached profiles cleared." });
+              queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "github-token" });
+              setStatus("Cached results cleared.");
             }}
           >
-            Clear cached profiles
+            Clear cached results
           </button>
           <button
             type="button"
-            className="btn btn--ghost"
+            className="btn"
             onClick={() => {
               clearRecents();
-              setStatus({ kind: "ok", text: "Recent searches cleared." });
+              setStatus("Recent searches cleared.");
             }}
           >
             Clear recent searches
           </button>
         </div>
+        {status && (
+          <p className="settings-status settings-status--ok" role="status">
+            {status}
+          </p>
+        )}
       </section>
     </Modal>
   );

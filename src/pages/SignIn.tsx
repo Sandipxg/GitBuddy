@@ -1,0 +1,116 @@
+import { useState } from "react";
+import { AlertTriangle, Check, Loader2, ShieldCheck } from "lucide-react";
+import BrandMark from "../components/BrandMark";
+import GithubIcon from "../components/GithubIcon";
+import ThemeToggle from "../components/ThemeToggle";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { signInWithGithub } from "../lib/authClient";
+import { onNavClick } from "../lib/navClick";
+import { safeNextPath } from "../lib/router";
+import { useAuthStore } from "../stores/auth";
+
+const ERRORS: Record<string, string> = {
+  access_denied: "Sign-in was cancelled on GitHub. Try again when you're ready.",
+  state_mismatch: "That sign-in link expired. Please try again.",
+  please_restart_the_process: "That sign-in link expired. Please try again.",
+};
+
+interface Props {
+  /** Where to return after signing in (a path in this app). Defaults to ?next= or /app. */
+  next?: string;
+  /** The server has no sign-in configured (or no auth API). */
+  unavailable?: boolean;
+  /** A problem to show above the button, e.g. a failed token request. */
+  problem?: string | null;
+}
+
+export default function SignIn({ next, unavailable = false, problem = null }: Props) {
+  useDocumentTitle("Sign in");
+  const params = new URLSearchParams(window.location.search);
+  const target = next ?? safeNextPath(params.get("next"));
+  const errorCode = params.get("error");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const enableDevBypass = useAuthStore((s) => s.enableDevBypass);
+
+  const message = failure ?? problem ?? (errorCode ? (ERRORS[errorCode] ?? "Sign-in didn't complete. Please try again.") : null);
+
+  const start = async () => {
+    setBusy(true);
+    setFailure(null);
+    const { error } = await signInWithGithub(target);
+    // On success the browser is already on its way to GitHub.
+    if (error) {
+      setBusy(false);
+      setFailure(error.message ?? "Couldn't start sign-in. Please try again.");
+    }
+  };
+
+  return (
+    <div className="signin">
+      <header className="signin__top">
+        <a href="/" className="lp-brand" onClick={onNavClick({ name: "landing" })}>
+          <BrandMark />
+          <span>
+            GitHub <strong>Analyzer</strong>
+          </span>
+        </a>
+        <ThemeToggle />
+      </header>
+
+      <main className="signin__main" id="main">
+        <div className="signin__card">
+          <BrandMark size={44} />
+          <h1>Sign in to continue</h1>
+          <p className="signin__lead">Use your GitHub account to analyze profiles, check repositories and find issues to work on.</p>
+
+          {unavailable ? (
+            <div className="signin__notice" role="alert">
+              <AlertTriangle size={16} aria-hidden />
+              <div>
+                <strong>Sign-in isn't set up on this deployment yet</strong>
+                <p>
+                  The site owner needs to add a GitHub OAuth app (<code>GITHUB_CLIENT_ID</code>, <code>GITHUB_CLIENT_SECRET</code>) and{" "}
+                  <code>BETTER_AUTH_SECRET</code> to the server environment. See <code>docs/Setup.md</code>.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              {message && (
+                <p className="signin__error" role="alert">
+                  <AlertTriangle size={15} aria-hidden /> {message}
+                </p>
+              )}
+              <button type="button" className="btn btn--lg signin__github" onClick={start} disabled={busy}>
+                {busy ? <Loader2 size={18} className="spin" aria-hidden /> : <GithubIcon size={18} />}
+                {busy ? "Redirecting to GitHub…" : "Continue with GitHub"}
+              </button>
+            </>
+          )}
+
+          {unavailable && import.meta.env.DEV && (
+            <button type="button" className="btn signin__dev" onClick={enableDevBypass}>
+              Continue without signing in (development only)
+            </button>
+          )}
+
+          <ul className="signin__points">
+            <li>
+              <ShieldCheck size={15} aria-hidden /> Read-only: your public profile and email. No access to your repositories.
+            </li>
+            <li>
+              <Check size={15} aria-hidden /> Your own GitHub API allowance: 5,000 requests an hour instead of 60.
+            </li>
+            <li>
+              <Check size={15} aria-hidden /> No database. Your session lives in an encrypted cookie.
+            </li>
+          </ul>
+        </div>
+        <p className="signin__legal">
+          By continuing you agree to GitHub's terms for third-party apps. You can revoke access any time in GitHub → Settings → Applications.
+        </p>
+      </main>
+    </div>
+  );
+}

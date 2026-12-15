@@ -4,6 +4,7 @@ import { ArrowRight, Check, CircleCheck, FileDown, GitPullRequestArrow, Lock, Se
 import BrandMark from "../components/BrandMark";
 import GithubIcon from "../components/GithubIcon";
 import ThemeToggle from "../components/ThemeToggle";
+import { authClient, signInWithGithub } from "../lib/authClient";
 import { TOOLS } from "../components/tools";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { SCORE_WEIGHTS, TIERS } from "../lib/analytics";
@@ -44,12 +45,16 @@ const FAQ = [
     a: "Yes. GitHub Analyzer is free and open source under the MIT licence. You can read every line of it on GitHub.",
   },
   {
+    q: "Why do I need to sign in?",
+    a: "GitHub allows only 60 anonymous API requests an hour, shared by everyone on your network, which runs out after a few searches. Signing in gives you your own 5,000 an hour. The app asks for your public profile and email only, never your repositories.",
+  },
+  {
     q: "What data does it use?",
     a: "Only public data from the official GitHub REST API: profiles, repositories, issues and pull requests. Nothing private is read.",
   },
   {
     q: "Do you store my data?",
-    a: "No. There is no database. Results are cached in your browser for a short while so pages load quickly, and that is all.",
+    a: "No. There is no database. Your session lives in an encrypted cookie, and results are cached in your browser for a short while so pages load quickly.",
   },
   {
     q: "How is the developer score calculated?",
@@ -60,6 +65,25 @@ const FAQ = [
     a: "It scores five things out of 100: recent activity, how maintainers handle pull requests, open beginner issues, contributor docs and community health. Archived repos are always flagged.",
   },
 ];
+
+/** Primary call to action: GitHub sign-in when signed out, the app when signed in. */
+function PrimaryCta({ size = "lg", label }: { size?: "sm" | "lg"; label?: string }) {
+  const { data } = authClient.useSession();
+  const signedIn = !!data?.user;
+  const cls = `btn btn--primary btn--${size}`;
+  if (signedIn) {
+    return (
+      <a className={cls} href="/app" onClick={onNavClick(APP)}>
+        Open the app <ArrowRight size={size === "lg" ? 16 : 14} aria-hidden />
+      </a>
+    );
+  }
+  return (
+    <button type="button" className={cls} onClick={() => void signInWithGithub("/app")}>
+      <GithubIcon size={size === "lg" ? 17 : 14} /> {label ?? "Sign in with GitHub"}
+    </button>
+  );
+}
 
 function Nav() {
   const [scrolled, setScrolled] = useState(false);
@@ -90,9 +114,7 @@ function Nav() {
             <GithubIcon />
           </a>
           <ThemeToggle />
-          <a className="btn btn--primary btn--sm" href="/app" onClick={onNavClick(APP)}>
-            Open app
-          </a>
+          <PrimaryCta size="sm" label="Sign in" />
         </div>
       </div>
     </header>
@@ -254,16 +276,14 @@ export default function Landing() {
               across GSoC, GSSoC, CNCF and Hacktoberfest.
             </motion.p>
             <motion.div className="lp-hero__cta" variants={fade} initial="hidden" animate="visible" custom={3}>
-              <a className="btn btn--primary btn--lg" href="/app" onClick={onNavClick(APP)}>
-                Get started, it's free <ArrowRight size={16} aria-hidden />
-              </a>
+              <PrimaryCta label="Continue with GitHub" />
               <a className="btn btn--lg" href={REPO_URL} target="_blank" rel="noopener noreferrer">
                 <Star size={16} aria-hidden /> Star on GitHub
               </a>
             </motion.div>
             <motion.ul className="lp-hero__notes" variants={fade} initial="hidden" animate="visible" custom={4}>
               <li>
-                <ShieldCheck size={14} aria-hidden /> Public data only
+                <ShieldCheck size={14} aria-hidden /> Read-only GitHub sign-in
               </li>
               <li>
                 <Lock size={14} aria-hidden /> Nothing stored on a server
@@ -368,8 +388,8 @@ export default function Landing() {
             <ol className="lp-steps">
               <li>
                 <span>01</span>
-                <h3>Open the app</h3>
-                <p>No setup. Results come straight from the GitHub API.</p>
+                <h3>Sign in with GitHub</h3>
+                <p>One click, read-only. Your account gets its own 5,000 API requests an hour.</p>
               </li>
               <li>
                 <span>02</span>
@@ -428,10 +448,8 @@ export default function Landing() {
         <section className="lp-cta">
           <div className="lp-container lp-cta__inner">
             <h2>Ready to find your next contribution?</h2>
-            <p>Free, open source, and ready in seconds.</p>
-            <a className="btn btn--primary btn--lg" href="/app" onClick={onNavClick(APP)}>
-              Get started <ArrowRight size={16} aria-hidden />
-            </a>
+            <p>Free and open source. Sign in with GitHub and you're in.</p>
+            <PrimaryCta label="Continue with GitHub" />
           </div>
         </section>
       </main>

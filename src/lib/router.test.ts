@@ -1,9 +1,10 @@
-import { buildPath, parseRoute } from "./router";
+import { safeNextPath, buildPath, parseRoute } from "./router";
 
 describe("router", () => {
   it.each([
     ["/", "", { name: "landing" }],
     ["/app", "", { name: "home" }],
+    ["/signin", "", { name: "signin" }],
     ["/app/x", "", { name: "not_found" }],
     ["/analyze", "", { name: "analyze", username: null }],
     ["/analyze/torvalds", "", { name: "analyze", username: "torvalds" }],
@@ -49,5 +50,18 @@ describe("router", () => {
     ];
     for (const r of routes) expect(parseRoute(buildPath(r))).toEqual(r);
     expect(buildPath({ name: "compare", first: "a", second: null })).toBe("/compare");
+  });
+});
+
+describe("safeNextPath", () => {
+  it("keeps in-app paths", () => {
+    expect(safeNextPath("/analyze/torvalds")).toBe("/analyze/torvalds");
+    expect(safeNextPath("/programs/gssoc?x=1")).toBe("/programs/gssoc?x=1");
+  });
+
+  it("falls back to /app for anything that could leave the app", () => {
+    for (const bad of [null, "", "https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "/signin", "/"]) {
+      expect(safeNextPath(bad)).toBe("/app");
+    }
   });
 });

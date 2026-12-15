@@ -4,6 +4,8 @@ import { normalizeUsername, parseRepoRef } from "./github";
 export type Route =
   /** Public marketing page at `/`. */
   | { name: "landing" }
+  /** Sign-in page at `/signin` (public; reads ?next= and ?error=). */
+  | { name: "signin" }
   /** App home at `/app`. */
   | { name: "home" }
   | { name: "analyze"; username: string | null }
@@ -43,6 +45,7 @@ export function parseRoute(pathname: string, search = ""): Route {
   }
   if (rest.length > 0) return { name: "not_found" };
   if (head === "app" && !a) return { name: "home" };
+  if (head === "signin" && !a) return { name: "signin" };
   if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
   if (head === "contributions" && !b) return { name: "contributions", username: normalizeUsername(a) };
   if (head === "compare") return { name: "compare", first: normalizeUsername(a), second: normalizeUsername(b) };
@@ -65,6 +68,8 @@ export function buildPath(route: Route): string {
       return "/";
     case "home":
       return "/app";
+    case "signin":
+      return "/signin";
     case "analyze":
       return route.username ? `/analyze/${encodeURIComponent(route.username)}` : "/analyze";
     case "compare":
@@ -119,6 +124,17 @@ export function useRoute(): Route {
   const key = useSyncExternalStore(subscribe, getLocationKey, () => "/");
   const [pathname, search = ""] = key.split("?");
   return parseRoute(pathname, search ? `?${search}` : "");
+}
+
+/**
+ * A post-sign-in destination that can only point inside this app: a path that
+ * starts with a single "/" and isn't the sign-in page itself. Anything else
+ * (absolute URLs, protocol-relative "//host", backslashes) falls back to /app.
+ */
+export function safeNextPath(next: string | null | undefined): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/app";
+  if (next === "/" || next.startsWith("/signin")) return "/app";
+  return next;
 }
 
 /** Absolute URL for a route, for share links. */

@@ -123,7 +123,7 @@ async function request<T>(path: string, opts: InternalOptions = {}): Promise<T> 
   if (res.status === 401) {
     throw new GitHubApiError(
       "unauthorized",
-      "GitHub rejected your access token. Update or remove it in Settings.",
+      "Your GitHub sign-in has expired. Sign out and sign in again.",
       401,
       rateLimit,
     );
@@ -638,7 +638,7 @@ export function describeError(err: unknown): string {
   if (err instanceof GitHubApiError) {
     if (err.kind === "rate_limited" && err.rateLimit) {
       const mins = Math.max(1, Math.ceil((err.rateLimit.resetAt - Date.now()) / 60000));
-      return `GitHub's API rate limit was reached. It resets in about ${mins} minute${mins === 1 ? "" : "s"} — or add a personal access token in Settings.`;
+      return `GitHub's API rate limit was reached. It resets in about ${mins} minute${mins === 1 ? "" : "s"}.`;
     }
     return err.message;
   }

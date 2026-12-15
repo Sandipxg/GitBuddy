@@ -1,13 +1,14 @@
 import { useEffect } from "react";
 import { fetchRateLimit } from "../lib/github";
 import { formatRelative } from "../lib/format";
-import { useRateLimit, useSettings } from "../stores/settings";
+import { useRateLimit } from "../stores/settings";
+import { useGithubToken } from "../stores/auth";
 
 /** Small pill showing how many GitHub API requests are left this hour. */
 export default function RateLimitIndicator({ onClick }: { onClick?: () => void }) {
   const rateLimit = useRateLimit((s) => s.rateLimit);
   const setRateLimit = useRateLimit((s) => s.setRateLimit);
-  const token = useSettings((s) => s.token);
+  const token = useGithubToken();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -28,7 +29,7 @@ export default function RateLimitIndicator({ onClick }: { onClick?: () => void }
       type="button"
       className={`rate-pill rate-pill--${level}`}
       onClick={onClick}
-      title={`${rateLimit.remaining} of ${rateLimit.limit} GitHub API requests left · resets ${formatRelative(rateLimit.resetAt)}${token ? "" : " · add a token in Settings for 5,000/hour"}`}
+      title={`${rateLimit.remaining} of ${rateLimit.limit} GitHub API requests left · resets ${formatRelative(rateLimit.resetAt)}`}
       aria-label={`${rateLimit.remaining} of ${rateLimit.limit} API requests left`}
     >
       <span className="rate-pill__dot" aria-hidden />

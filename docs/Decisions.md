@@ -1,5 +1,13 @@
 # Decisions
 
+## D-013 — Compulsory GitHub sign-in with Better Auth, no database
+- **Date:** 2026-12-15
+- **Status:** Accepted (replaces the optional personal token from T-006)
+- **Context:** The owner wants every user to sign in with GitHub before using the app. Anonymous use also shares GitHub's 60 requests/hour per IP, which a single analysis can exhaust.
+- **Decision:** Better Auth with the GitHub social provider, running as one Vercel function (`api/auth.ts`). No database: sessions use Better Auth's cookie cache (JWE) and the account, including the GitHub access token, is stored in an encrypted cookie (`account.storeAccountCookie`). The client fetches the token with `getAccessToken` and keeps it in memory to call `api.github.com` directly. The landing page stays public; everything else is behind `AuthGate`.
+- **Alternatives considered:** Hand-rolled OAuth code exchange (against our rule: never hand-roll auth); Better Auth with Postgres (a database just for sessions is extra cost and ops for no feature that needs it yet); proxying every GitHub call through the server (more latency and function cost, and the token never needs to leave the user's own browser session anyway); keeping the optional pasted token (doesn't meet "compulsory sign-in").
+- **Consequences:** The app needs a GitHub OAuth App and three env vars, and a host that runs functions (Vercel; static-only hosts no longer work). Each user gets their own 5,000 requests/hour. No server-side session revocation list: signing out clears cookies; revoking the app on GitHub invalidates the token. Adding a database later (saved searches, watchlists) only needs a Better Auth adapter.
+
 ## D-012 — Design v2: zinc + emerald, sidebar shell, Geist, Lucide
 - **Date:** 2026-12-15
 - **Status:** Accepted
