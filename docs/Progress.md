@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-15 — Insights features (PR 5)
+- New `lib/insights.ts` (tested): achievements from profile data, language overlap (Jaccard), six-axis radar scores (T-008, T-009).
+- Analyzer: "Highlights" card with earned badges and the top three original repositories; JSON export of the analysed data.
+- Comparison: "Skill shape" radar chart and shared-language bars.
+- Removed a stray screenshot committed in PR 4; root `*.png` is now git-ignored.
+- Next: README refresh (T-011).
+
 ## 2026-12-15 — UI overhaul (PR 4)
 - Replaced `index.css` / `App.css` / `Home.css` (~2,800 lines, much of it dead or global element overrides) with a token-based design system in `src/styles/` (T-007).
 - New home page: search-first hero, example profiles, tool cards, feature grid, "how the score works" with the tier ladder.

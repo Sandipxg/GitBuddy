@@ -331,3 +331,106 @@
     text-align: left;
   }
 }
+
+/* insights: radar + language overlap */
+.compare-insights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.compare-insight-card {
+  min-width: 0;
+  padding: 1.25rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.compare-insight-card h3 {
+  font-size: 1rem;
+  margin-bottom: 0.25rem;
+}
+.compare-insight-card .panel-title-row {
+  margin-bottom: 1rem;
+}
+.compare-insight-card__hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.lang-overlap {
+  list-style: none;
+  display: grid;
+  gap: 0.7rem;
+}
+.lang-overlap li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+}
+.lang-overlap__name {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.4rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+}
+.lang-overlap__name small {
+  grid-column: 2;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.lang-overlap__bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.lang-overlap__bar--left {
+  justify-content: flex-end;
+}
+.lang-overlap__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.lang-overlap__bar--left span {
+  background: var(--blue);
+}
+.lang-overlap__bar--right span {
+  background: var(--green);
+}
+.lang-overlap__only {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.lang-overlap__only span {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.lang-overlap__only p {
+  font-size: 0.85rem;
+}
+@media (max-width: 900px) {
+  .compare-insights {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .lang-overlap li {
+    grid-template-columns: minmax(0, 1fr) 110px minmax(0, 1fr);
+  }
+}
+.pdf-capture-active .compare-insights {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}

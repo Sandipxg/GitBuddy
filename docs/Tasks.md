@@ -5,8 +5,7 @@ _Last updated: 2026-12-15_
 ## 🟡 In progress
 
 ## 🔜 Up next
-- [ ] T-008 Comparison upgrades: radar chart, language overlap, unified scoring breakdown
-- [ ] T-009 Analyzer extras: highlights / achievements, top repos, share link
+- [ ] T-011 README refresh with new screenshots
 
 ## 🧊 Backlog
 - [ ] Recent activity (events API) feed
@@ -14,6 +13,8 @@ _Last updated: 2026-12-15_
 - [ ] Playwright smoke tests
 
 ## ✅ Done (recent)
+- [x] T-009 Analyzer extras: achievements, top repos, JSON export (2026-12-15)
+- [x] T-008 Comparison upgrades: skill-shape radar, language overlap (2026-12-15)
 - [x] T-007 UI refresh: design tokens, new home page, responsive layouts, dark/light polish (2026-12-15)
 - [x] T-010 All source migrated to TypeScript (2026-12-15)
 - [x] T-006 Settings dialog (token, clear cache), rate-limit indicator, recent searches (2026-12-15)

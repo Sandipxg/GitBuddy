@@ -6,6 +6,7 @@ import { COMPARE_METRICS, compareValues, tally, winner, type Side } from "../lib
 import { formatDate, formatNumber } from "../lib/format";
 import type { GitHubProfile } from "../lib/types";
 import ErrorState from "./ErrorState";
+import ComparisonInsights from "./ComparisonInsights";
 
 export interface ComparisonUsernames {
   first: string;
@@ -186,6 +187,8 @@ export default function ComparisonMetrics({ usernames, onExportReady }: Props) {
           );
         })}
       </div>
+
+      <ComparisonInsights first={first.data} second={second.data} />
 
       <div className="compare-timeline">
         <div>

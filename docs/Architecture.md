@@ -43,6 +43,7 @@ src/
     github.ts        #   API client, pagination, typed errors, username parsing
     analytics.ts     #   totals, score, tiers, persona, languages, timeline, audit
     compare.ts       #   comparison metrics + winners
+    insights.ts      #   achievements, language overlap, radar axes
     router.ts        #   parse/build routes, navigate(), useRoute()
     format.ts        #   number/date/size formatting
     queryClient.ts   #   TanStack Query config + persister

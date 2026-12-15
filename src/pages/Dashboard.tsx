@@ -3,6 +3,7 @@ import SearchBar from "../components/SearchBar";
 import ProfileCard from "../components/ProfileCard";
 import ExportPdfButton from "../components/ExportPdfButton";
 import ShareButton from "../components/ShareButton";
+import ExportDataButton from "../components/ExportDataButton";
 import { RecentProfiles } from "../components/RecentSearches";
 import { useGithubProfile } from "../hooks/useGithubProfile";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -40,6 +41,7 @@ export default function Dashboard({ username }: { username: string | null }) {
         {username && (
           <div className="hero-pdf-row">
             {user && <ShareButton url={absoluteUrl({ name: "analyze", username: user.login })} title={`${user.login} on GitHub Profile Analyzer`} />}
+            {data && <ExportDataButton profile={data} />}
             <ExportPdfButton
               targetRef={pdfRef}
               filename={`${safeFilenameSegment(username)}-github-profile-analysis.pdf`}

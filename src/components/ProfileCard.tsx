@@ -10,6 +10,7 @@ import RepoList from "./RepoList";
 import Skeleton from "./Skeleton";
 import ContributionGraph from "./ContributionGraph";
 import ErrorState from "./ErrorState";
+import Highlights from "./Highlights";
 import {
   accountAgeYears,
   computeTotals,
@@ -173,6 +174,7 @@ export default function ProfileCard({ username, onExportReady }: Props) {
       </div>
 
       <div className="analysis-insights">
+        <Highlights profile={data} />
         <ContributionGraph username={user.login} />
         <div className="card-vignette analysis-chart-panel">
           <LanguageChart repos={repos} />
