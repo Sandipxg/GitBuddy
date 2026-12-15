@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-15 — Data layer (PR 2)
+- Added `src/lib` (typed): `analytics.ts`, `github.ts`, `compare.ts`, `format.ts`, `languageColors.ts` with unit tests (T-002).
+- GitHub client paginates repos up to 500 (was silently capped at 100 because of `per_page=200`), maps 404 / 401 / rate limit / network to typed errors, supports an optional token (T-003).
+- TanStack Query caches profiles (persisted to sessionStorage for 1 h); comparisons reuse the analyzer cache (T-004).
+- **Fix:** comparison used a different "final score" (stars + forks + watchers) than the analyzer; both now use the same formula, shown as a breakdown.
+- Analyzer: tier progress, score breakdown, "active in last 90 days", hireable badge; repo list gained language filter, hide-forks, topics, licence and archived tags.
+- Next: URL routing + settings/recent searches (T-005, T-006).
+
 ## 2026-12-15
 - Set up TypeScript (strict, `allowJs`), typed ESLint, Vitest + Testing Library, and a GitHub Actions CI workflow (T-001).
 - Fixed existing lint errors; removed dead files (duplicate language utils, unused `StatCard`, `repoUtils`, Vite logo).

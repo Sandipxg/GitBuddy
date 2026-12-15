@@ -1,0 +1,39 @@
+import { describeError, GitHubApiError } from "../lib/github";
+import { formatRelative } from "../lib/format";
+
+interface Props {
+  error: unknown;
+  onRetry?: () => void;
+}
+
+export default function ErrorState({ error, onRetry }: Props) {
+  const kind = error instanceof GitHubApiError ? error.kind : "unknown";
+  const resetAt = error instanceof GitHubApiError ? error.rateLimit?.resetAt : undefined;
+  const title =
+    kind === "not_found"
+      ? "User not found"
+      : kind === "rate_limited"
+        ? "Rate limit reached"
+        : kind === "invalid"
+          ? "Invalid username"
+          : kind === "unauthorized"
+            ? "Token rejected"
+            : kind === "network"
+              ? "Connection problem"
+              : "Something went wrong";
+
+  return (
+    <div className={`error-message error-message--${kind}`} role="alert">
+      <strong className="error-message__title">{title}</strong>
+      <p>{describeError(error)}</p>
+      {kind === "rate_limited" && resetAt && (
+        <p className="error-message__hint">Limit resets {formatRelative(resetAt)}.</p>
+      )}
+      {onRetry && kind !== "not_found" && kind !== "invalid" && (
+        <button type="button" className="error-message__retry" onClick={onRetry}>
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}

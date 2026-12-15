@@ -1,0 +1,192 @@
+import { useEffect, useMemo } from "react";
+import { motion } from "framer-motion";
+import { useGithubProfile } from "../hooks/useGithubProfile";
+import { useExportableAvatarSrc } from "../hooks/useExportableAvatarSrc";
+import ScoreBadge from "./ScoreBadge";
+import LanguageChart from "./LanguageChart";
+import TimelineChart from "./TimelineChart";
+import RepoAuditPanel from "./RepoAuditPanel";
+import RepoList from "./RepoList";
+import Skeleton from "./Skeleton";
+import ContributionGraph from "./ContributionGraph";
+import ErrorState from "./ErrorState";
+import {
+  accountAgeYears,
+  computeTotals,
+  getPersona,
+  getTier,
+  lastActivity,
+  recentlyActiveRepos,
+  scoreBreakdown,
+} from "../lib/analytics";
+import { formatDate, formatNumber, formatRelative, formatSizeKb } from "../lib/format";
+import { TIER_COLORS } from "../lib/tierColors";
+
+interface Props {
+  username: string;
+  onExportReady?: (ready: boolean) => void;
+}
+
+export default function ProfileCard({ username, onExportReady }: Props) {
+  const { data, isPending, error, refetch } = useGithubProfile(username);
+  const user = data?.user;
+  const repos = useMemo(() => data?.repos ?? [], [data]);
+  const { src: avatarSrc, exportReady: avatarExportReady } = useExportableAvatarSrc(user?.avatar_url ?? "");
+
+  useEffect(() => {
+    onExportReady?.(!!username && !!user && !error && avatarExportReady);
+  }, [username, user, error, onExportReady, avatarExportReady]);
+
+  const derived = useMemo(() => {
+    if (!user) return null;
+    const totals = computeTotals(repos);
+    const breakdown = scoreBreakdown(user, repos);
+    return {
+      totals,
+      breakdown,
+      persona: getPersona(repos),
+      tier: getTier(breakdown.total),
+      lastActive: lastActivity(repos),
+      activeRecently: recentlyActiveRepos(repos, 90),
+    };
+  }, [user, repos]);
+
+  if (isPending) {
+    return (
+      <div className="profile-card skeleton-container" aria-busy="true" aria-label="Loading profile">
+        <Skeleton width="140px" height="140px" style={{ borderRadius: "36px" }} />
+        <div className="profile-info">
+          <Skeleton width="40%" height="2rem" />
+          <Skeleton width="60%" height="1rem" style={{ marginTop: "1rem" }} />
+          <div className="stats-inline" style={{ marginTop: "2rem" }}>
+            <Skeleton width="100px" height="1.5rem" />
+            <Skeleton width="100px" height="1.5rem" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (!user || !derived) return null;
+
+  const { totals, breakdown, persona, tier, lastActive, activeRecently } = derived;
+  const tierColor = TIER_COLORS[tier.id];
+
+  const profileMeta = [
+    user.location ? `📍 ${user.location}` : null,
+    user.company ? `💼 ${user.company}` : null,
+    user.blog ? `🔗 ${user.blog.replace(/^https?:\/\//, "")}` : null,
+    user.twitter_username ? `𝕏 @${user.twitter_username}` : null,
+  ].filter((x): x is string => !!x);
+
+  const years = accountAgeYears(user.created_at);
+
+  const stats = [
+    { label: "Followers", value: formatNumber(user.followers) },
+    { label: "Repositories", value: formatNumber(user.public_repos) },
+    { label: "Total Stars", value: formatNumber(totals.stars) },
+    { label: "Total Forks", value: formatNumber(totals.forks) },
+    { label: "Following", value: formatNumber(user.following) },
+    { label: "Open Issues", value: formatNumber(totals.openIssues) },
+    { label: "Codebase Size", value: formatSizeKb(totals.sizeKb) },
+    { label: "Active (90 days)", value: `${activeRecently} repo${activeRecently === 1 ? "" : "s"}` },
+  ];
+
+  return (
+    <motion.div
+      className="analysis-profile"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+    >
+      <div className="profile-card">
+        <div className="profile-hero-row">
+          <img
+            className="profile-avatar"
+            src={avatarSrc}
+            alt={`${user.login}'s avatar`}
+            loading="eager"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            {...(/^https?:\/\//.test(avatarSrc) ? { crossOrigin: "anonymous" as const } : {})}
+          />
+
+          <div className="profile-info">
+            <span className="profile-kicker">
+              Joined {formatDate(user.created_at, { month: "long", year: "numeric" })} · {years} year
+              {years === 1 ? "" : "s"} on GitHub
+              {lastActive && <> · last push {formatRelative(lastActive)}</>}
+            </span>
+            <h2>{user.name || user.login}</h2>
+            <a href={user.html_url} target="_blank" rel="noreferrer" className="profile-handle">
+              @{user.login}
+            </a>
+            <p className="profile-bio">{user.bio || "No bio available"}</p>
+
+            <div className="profile-badges-row">
+              <span className="badge badge--persona">{persona}</span>
+              <span className="badge badge--tier" style={{ borderColor: tierColor, color: tierColor }}>
+                {tier.name}
+              </span>
+              {user.hireable && <span className="badge badge--hireable">Open to work</span>}
+            </div>
+
+            {profileMeta.length > 0 && (
+              <div className="profile-meta">
+                {profileMeta.map((item) => (
+                  <span key={item}>{item}</span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="profile-score-column">
+            <ScoreBadge score={breakdown.total} />
+          </div>
+        </div>
+
+        <div className="analysis-stat-grid">
+          {stats.map((s) => (
+            <div key={s.label} className="analysis-stat">
+              <span>{s.label}</span>
+              <strong>{s.value}</strong>
+            </div>
+          ))}
+        </div>
+
+        <div className="score-breakdown" aria-label="How the developer score is calculated">
+          {breakdown.parts.map((p) => (
+            <span key={p.key} className="score-breakdown__part">
+              {p.label} <strong>{formatNumber(p.raw)}</strong>
+              {p.weight !== 1 && <em> ×{p.weight}</em>} = {formatNumber(p.points)}
+            </span>
+          ))}
+        </div>
+
+        {data.reposTruncated && (
+          <p className="profile-note">
+            Showing the {formatNumber(repos.length)} most recently updated repositories out of{" "}
+            {formatNumber(user.public_repos)}.
+          </p>
+        )}
+      </div>
+
+      <div className="analysis-insights">
+        <ContributionGraph username={user.login} />
+        <div className="card-vignette analysis-chart-panel">
+          <LanguageChart repos={repos} />
+        </div>
+        <div className="card-vignette analysis-timeline-panel">
+          <TimelineChart repos={repos} />
+        </div>
+        <div className="card-vignette analysis-audit-panel">
+          <RepoAuditPanel repos={repos} />
+        </div>
+        <div className="card-vignette analysis-repo-panel">
+          <RepoList repos={repos} />
+        </div>
+      </div>
+    </motion.div>
+  );
+}

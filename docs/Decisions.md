@@ -1,5 +1,26 @@
 # Decisions
 
+## D-006 — One developer score everywhere
+- **Date:** 2026-12-15
+- **Status:** Accepted
+- **Context:** The analyzer used `stars×2 + forks + followers + original×3`; the comparison used `stars + forks + watchers`. The same person got two different scores.
+- **Decision:** Keep the analyzer formula (it rewards original work and reach) and use it in both places via `scoreBreakdown()` in `src/lib/analytics.ts`. Tiers come from the same score; the old separate Beginner/Advanced/Expert labels were dropped.
+- **Consequences:** Comparison scores change for existing users; the UI shows the breakdown so the number is explainable.
+
+## D-005 — Repository pagination capped at 500
+- **Date:** 2026-12-15
+- **Status:** Accepted
+- **Context:** Unauthenticated users get 60 requests/hour. Very large accounts would burn many requests.
+- **Decision:** Fetch at most 5 pages × 100 repos, sorted by most recently updated, in parallel. Show a note when an account has more.
+- **Alternatives considered:** Fetch everything (expensive for orgs/bots); fetch one page (wrong totals).
+
+## D-004 — TanStack Query for server data, Zustand for client state
+- **Date:** 2026-12-15
+- **Status:** Accepted
+- **Context:** Each component fetched with `useEffect`, with no caching or deduplication; the comparison refetched profiles the analyzer already had.
+- **Decision:** TanStack Query owns GitHub data (cache persisted to `sessionStorage`, no retries for 404/401/rate-limit). Zustand holds client state (settings/token, latest rate-limit headers), following the personal stack preferences.
+- **Consequences:** Two small dependencies; navigation back to a profile is instant and costs no API calls.
+
 ## D-001 — Adopt TypeScript incrementally
 - **Date:** 2026-12-15
 - **Status:** Accepted

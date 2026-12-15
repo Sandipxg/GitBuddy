@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { motion } from "framer-motion";
 import ComparisonSearch from "../components/ComparisonSearch";
-import Comparison from "../components/Comparison";
+import ComparisonMetrics from "../components/ComparisonMetrics";
 import ExportPdfButton from "../components/ExportPdfButton";
 import { safeFilenameSegment } from "../utils/exportPdf";
 import "../index.css";
@@ -78,7 +78,8 @@ export default function ComparisonView({ usernames, onSearch, onBack }) {
                 : undefined
             }
           >
-            <Comparison
+            {currentUsernames.first && currentUsernames.second && (
+            <ComparisonMetrics
               usernames={currentUsernames}
               onExportReady={
                 currentUsernames.first && currentUsernames.second
@@ -86,6 +87,7 @@ export default function ComparisonView({ usernames, onSearch, onBack }) {
                   : undefined
               }
             />
+            )}
           </div>
         </section>
       )}

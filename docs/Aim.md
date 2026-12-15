@@ -19,7 +19,7 @@ Type a username and, within seconds, get a shareable, exportable analysis of tha
 - [x] Light / dark theme
 - [ ] Shareable URLs for analyses and comparisons
 - [ ] Optional GitHub token for higher rate limits
-- [ ] Caching + rate-limit aware error handling
+- [x] Caching + rate-limit aware error handling
 - [ ] Recent searches
 
 ### Out of scope (for now)
@@ -27,8 +27,8 @@ Type a username and, within seconds, get a shareable, exportable analysis of tha
 - Private repository analysis — would require OAuth and a backend.
 
 ## Definition of Done
-- [ ] Any public profile analyzes correctly, including users with more than 100 repositories.
-- [ ] Analyzer and comparison use the same score formula.
-- [ ] Rate-limit errors show a clear message with reset time.
+- [x] Any public profile analyzes correctly, including users with more than 100 repositories.
+- [x] Analyzer and comparison use the same score formula.
+- [x] Rate-limit errors show a clear message with reset time.
 - [ ] CI (lint, typecheck, tests, build) is green on `main`.
 - [ ] Docs are up to date.
