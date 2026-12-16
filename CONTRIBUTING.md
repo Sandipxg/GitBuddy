@@ -1,4 +1,4 @@
-# Contributing to GitHub Analyzer
+# Contributing to GitBuddy
 
 Thanks for helping out! This project welcomes first-time contributors, so you don't need to be an expert. This guide covers picking an issue, running the app and opening a pull request.
 

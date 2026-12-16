@@ -47,6 +47,7 @@
 }
 .lp-brand strong {
   font-weight: 700;
+  color: var(--brand-text);
 }
 .lp-nav__links {
   display: flex;

@@ -33,7 +33,7 @@ export function missingConfig(): string[] {
 
 function createAuth() {
   return betterAuth({
-    appName: "GitHub Analyzer",
+    appName: "GitBuddy",
     baseURL: baseURL(),
     basePath: BASE_PATH,
     secret: env.BETTER_AUTH_SECRET,

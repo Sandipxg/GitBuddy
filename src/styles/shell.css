@@ -94,7 +94,7 @@
   gap: 0.6rem;
 }
 
-/* Sidebar: icons with labels, grouped. Can collapse to icons only (desktop). */
+/* Sidebar: icons with labels, grouped. */
 .rail {
   grid-column: 1;
   grid-row: 2;
@@ -167,62 +167,10 @@
   border-top: 1px solid var(--border);
 }
 
-/* Collapsed: icons only, with a tooltip label. Desktop only. */
 @media (min-width: 961px) {
   /* Line the breadcrumb up with the content, past the sidebar. */
   .topbar__brand {
     min-width: calc(var(--rail-width) - 1rem);
-  }
-  .shell--collapsed {
-    --rail-width: 4.5rem;
-  }
-  .shell--collapsed .rail__inner {
-    align-items: center;
-    padding: 0.85rem 0;
-    overflow: visible;
-  }
-  .shell--collapsed .rail__group {
-    justify-items: center;
-  }
-  .shell--collapsed .rail__group + .rail__group {
-    padding-top: 0.6rem;
-    border-top: 1px solid var(--border);
-  }
-  .shell--collapsed .rail__title {
-    display: none;
-  }
-  .shell--collapsed .rail__footer {
-    border-top: 0;
-  }
-  .shell--collapsed .rail__link {
-    justify-content: center;
-    width: 2.625rem;
-    height: 2.625rem;
-    min-height: 0;
-    padding: 0;
-    border-radius: 12px;
-  }
-  .shell--collapsed .rail__label {
-    position: absolute;
-    left: calc(100% + 0.75rem);
-    top: 50%;
-    transform: translate(-4px, -50%);
-    padding: 0.35rem 0.6rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    background: var(--surface-3);
-    color: var(--text);
-    font-size: 0.78rem;
-    font-weight: 600;
-    box-shadow: var(--shadow);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.12s ease, transform 0.12s ease;
-  }
-  .shell--collapsed .rail__link:hover .rail__label,
-  .shell--collapsed .rail__link:focus-visible .rail__label {
-    opacity: 1;
-    transform: translate(0, -50%);
   }
 }
 
@@ -251,9 +199,6 @@
   }
   .topbar__crumbs {
     display: none;
-  }
-  .rail__collapse {
-    display: none !important;
   }
   .rail {
     position: fixed;
@@ -824,4 +769,9 @@
 .topbar svg.lucide {
   width: 1.1rem;
   height: 1.1rem;
+}
+
+.topbar__brand strong {
+  font-weight: 800;
+  color: var(--brand-text);
 }

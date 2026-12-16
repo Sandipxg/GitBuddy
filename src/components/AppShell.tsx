@@ -5,8 +5,6 @@ import {
   GitCompareArrows,
   House,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   Scale,
   Settings,
   Sparkles,
@@ -60,25 +58,13 @@ function crumbs(route: Route): string[] {
   return ["Not found"];
 }
 
-const COLLAPSE_KEY = "gpa-sidebar-collapsed";
-
-function readCollapsed(): boolean {
-  try {
-    return localStorage.getItem(COLLAPSE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
 interface RailProps {
   route: Route;
-  collapsed: boolean;
   onNavigate: () => void;
   onSettings: () => void;
-  onToggleCollapsed: () => void;
 }
 
-function Rail({ route, collapsed, onNavigate, onSettings, onToggleCollapsed }: RailProps) {
+function Rail({ route, onNavigate, onSettings }: RailProps) {
   return (
     <div className="rail__inner">
       <nav className="rail__nav" aria-label="Main">
@@ -119,16 +105,6 @@ function Rail({ route, collapsed, onNavigate, onSettings, onToggleCollapsed }: R
           <Settings size={19} strokeWidth={1.8} aria-hidden />
           <span className="rail__label">Settings</span>
         </button>
-        <button
-          type="button"
-          className="rail__link rail__collapse"
-          onClick={onToggleCollapsed}
-          aria-expanded={!collapsed}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        >
-          {collapsed ? <PanelLeftOpen size={19} strokeWidth={1.8} aria-hidden /> : <PanelLeftClose size={19} strokeWidth={1.8} aria-hidden />}
-          <span className="rail__label">{collapsed ? "Expand" : "Collapse"}</span>
-        </button>
       </div>
     </div>
   );
@@ -137,19 +113,7 @@ function Rail({ route, collapsed, onNavigate, onSettings, onToggleCollapsed }: R
 export default function AppShell({ route, children }: { route: Route; children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(readCollapsed);
   const trail = crumbs(route);
-
-  const toggleCollapsed = () =>
-    setCollapsed((v) => {
-      const next = !v;
-      try {
-        localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
-      } catch {
-        /* private mode: keep it for this visit only */
-      }
-      return next;
-    });
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -164,7 +128,7 @@ export default function AppShell({ route, children }: { route: Route; children: 
   };
 
   return (
-    <div className={`shell${drawerOpen ? " shell--drawer" : ""}${collapsed ? " shell--collapsed" : ""}`}>
+    <div className={`shell${drawerOpen ? " shell--drawer" : ""}`}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -181,7 +145,9 @@ export default function AppShell({ route, children }: { route: Route; children: 
         </button>
         <a href="/" className="topbar__brand" onClick={onNavClick({ name: "landing" })}>
           <BrandMark size={30} />
-          <span>GitHub Analyzer</span>
+          <span>
+            Git<strong>Buddy</strong>
+          </span>
         </a>
         <ol className="topbar__crumbs" aria-label="Breadcrumb">
           {trail.map((c, i) => (
@@ -198,13 +164,7 @@ export default function AppShell({ route, children }: { route: Route; children: 
       </header>
 
       <aside className="rail" data-pdf-hide aria-label="Sidebar">
-        <Rail
-          route={route}
-          collapsed={collapsed}
-          onNavigate={() => setDrawerOpen(false)}
-          onSettings={openSettings}
-          onToggleCollapsed={toggleCollapsed}
-        />
+        <Rail route={route} onNavigate={() => setDrawerOpen(false)} onSettings={openSettings} />
       </aside>
       {drawerOpen && <button type="button" className="shell__scrim" aria-label="Close menu" onClick={() => setDrawerOpen(false)} />}
 
