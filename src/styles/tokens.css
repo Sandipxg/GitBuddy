@@ -1,4 +1,28 @@
 /*
+ * Interface scale: every size is in rem, so the whole UI grows on bigger
+ * screens instead of looking zoomed out. 16px on laptops up to 19px on
+ * very wide monitors. Media queries stay in px.
+ */
+html {
+  font-size: 16px;
+}
+@media (min-width: 1366px) {
+  html {
+    font-size: 17px;
+  }
+}
+@media (min-width: 1600px) {
+  html {
+    font-size: 18px;
+  }
+}
+@media (min-width: 2200px) {
+  html {
+    font-size: 19px;
+  }
+}
+
+/*
  * Design tokens (v3). Dark is the default; light overrides below.
  * Deep indigo-navy surfaces with a violet glow, one violet brand colour,
  * cyan as the second data colour and cream for small highlights.
@@ -73,10 +97,10 @@
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* layout */
-  --content-width: 1200px;
-  --rail-width: 68px;
+  --content-width: 80rem;
+  --rail-width: 4.5rem;
   --sidebar-width: var(--rail-width);
-  --topbar-height: 60px;
+  --topbar-height: 3.875rem;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   /* Legacy aliases used by inline styles / charts. */

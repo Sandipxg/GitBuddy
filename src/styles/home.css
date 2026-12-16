@@ -14,7 +14,7 @@
 }
 
 .home-search {
-  max-width: 680px;
+  max-width: 42.5rem;
 }
 .home-search__hint {
   margin-right: 0.4rem;
@@ -23,7 +23,7 @@
   background: var(--accent-soft);
   color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   white-space: nowrap;
 }
 .home-quick,
@@ -76,8 +76,8 @@
 .tool-card__icon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 2.125rem;
+  height: 2.125rem;
   margin-bottom: 0.45rem;
   border-radius: 9px;
   color: var(--tone);
@@ -149,7 +149,7 @@
 
 /* 404 */
 .not-found__card {
-  max-width: 520px;
+  max-width: 32.5rem;
   margin: 4rem auto;
   padding: 2.5rem;
   text-align: center;
@@ -184,8 +184,8 @@
 .empty-state__icon {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   margin-bottom: 1rem;
   border-radius: 14px;
   color: var(--accent);
@@ -197,7 +197,7 @@
   font-weight: 600;
 }
 .empty-state p {
-  max-width: 460px;
+  max-width: 28.75rem;
   margin-top: 0.4rem;
   font-size: 0.92rem;
   color: var(--text-muted);
