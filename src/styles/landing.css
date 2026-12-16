@@ -446,6 +446,30 @@ html[data-theme="light"] .lp-aurora {
     radial-gradient(800px 300px at 85% 0%, color-mix(in srgb, var(--brand) 6%, transparent), transparent 70%),
     var(--surface);
 }
+/* Demo video */
+.lp-demo {
+  padding-top: 4rem;
+}
+.lp-demo__frame {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0.5rem;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow:
+    var(--shadow-lg),
+    0 30px 120px -40px color-mix(in srgb, var(--brand) 45%, transparent);
+}
+.lp-demo__video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--radius-xl) - 0.5rem);
+  background: #0a0b18;
+}
+
 .lp-section__head {
   max-width: 40rem;
   margin: 0 auto 3rem;

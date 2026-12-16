@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-16 — Launch video
+- 20-second launch video made from the real app (Repo Buddy verdict, Programs, profile score), with an original soundtrack.
+- Added to the landing page as a "Demo" section (`/media/gitbuddy-demo.mp4`, 3.3 MB, poster image, loads only on play) and to the README (poster linking to the demo).
+- `vercel.json`: `/media/` excluded from the SPA rewrite.
+
 ## 2026-12-16 — Rebrand to GitBuddy
 - Repository renamed to `Sandipxg/GitBuddy`; links updated in the app, README, CONTRIBUTING, CHANGELOG and issue templates.
 - New production address: https://gitbuddy-project.vercel.app (page metadata, README, Setup, CHANGELOG; Vercel `BETTER_AUTH_URL` updated).
