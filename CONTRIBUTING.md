@@ -1,74 +1,86 @@
-# 🤝 Contributing to GitHub Profile Analyzer
+# Contributing to GitHub Analyzer
 
-Thank you for considering contributing to the GitHub Profile Analyzer & Comparer! We want to make contributing to this project as easy and transparent as possible.
+Thanks for helping out! This project welcomes first-time contributors, so you don't need to be an expert. This guide covers picking an issue, running the app and opening a pull request.
 
----
+## 1. Pick an issue
 
-## 1. Local Development Setup
+1. Browse the open issues. Good places to start:
+   - [`good first issue`](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22): small, well-scoped, with the files to look at
+   - [`difficulty: medium`](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22difficulty%3A+medium%22) once you've done one
+   - [`help wanted`](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) for bigger challenges
+2. **Comment on the issue to ask for it**, and wait to be assigned before you start. This avoids two people doing the same work.
+3. Once assigned, you have **7 days** to open a pull request (a draft is fine). If you need more time, say so in the issue. Issues with no activity after 7 days may be reassigned.
+4. Work on **one issue at a time**.
+5. Have an idea that isn't an issue yet? Open a feature request first, so we can agree on it before you write code.
 
-To start developing locally:
+Issues labelled `hacktoberfest` count for [Hacktoberfest](https://hacktoberfest.com) in October, and `gssoc` issues are open to [GirlScript Summer of Code](https://gssoc.girlscript.tech) participants.
 
-1. **Fork the Repository** on GitHub.
-2. **Clone your fork** to your local machine:
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/Github_analyzer.git
-   cd Github_analyzer
-   ```
-3. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-4. **Start the local dev server**:
-   ```bash
-   npm run dev
-   ```
-5. **Open your browser** and navigate to `http://localhost:5173`.
+## 2. Run the app locally
 
----
-
-## 2. Coding Conventions
-
-To keep the codebase clean and maintainable, we enforce the following conventions:
-
-* **TypeScript**: New files are written in TypeScript (`.ts` / `.tsx`) with `strict` mode on.
-* **Semicolons & quotes**: Use semicolons and double quotes (`"`), matching the existing code.
-* **Indentation**: Use **2 spaces** for indentation. No tabs.
-* **Tests**: Pure logic (anything in `src/lib` / `src/utils`) ships with a Vitest test next to it (`*.test.ts`).
-* **Component Exports**: Use named exports or default components in functional form:
-  ```javascript
-  export default function MyComponent() {
-    return <div>Content</div>
-  }
-  ```
-* **CSS Properties**: Style components using Vanilla CSS and reference global variables (e.g. `var(--accent-blue)`) to ensure Light/Dark mode compatibility. Do not hardcode colors in stylesheets.
-
----
-
-## 3. Checks
-
-Before pushing your changes, run the same checks CI runs (lint, typecheck, tests, production build):
+Requires **Node 22** (see `.nvmrc`).
 
 ```bash
-npm run check
+# 1. Fork the repo on GitHub, then:
+git clone https://github.com/YOUR_USERNAME/Github_analyzer.git
+cd Github_analyzer
+npm install
+npm run dev
 ```
 
-Individual steps are available as `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`.
-Every pull request runs these checks in GitHub Actions and must be green before merging.
+Open http://localhost:5173.
 
----
+**You don't need to set up GitHub sign-in to contribute.** Go to http://localhost:5173/app and click **Continue without signing in (development only)**. The app then uses the public GitHub API without a token (60 requests an hour), which is enough for most UI work.
 
-## 4. Pull Request Guidelines
+Need real sign-in (for example, to work on auth or to get 5,000 requests an hour)? Copy `.env.example` to `.env` and follow [docs/Setup.md](docs/Setup.md) to create a GitHub OAuth App.
 
-1. **Create a Feature Branch** off `main` for your modifications:
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-2. **Commit with Conventional Commits** rules:
-   * `feat:` new feature
-   * `fix:` bug fix
-   * `refactor:` code restructuring without feature/fix
-   * `docs:` documentation updates
-   * `style:` layout or formatting updates
-   Example: `feat(pdf): add custom download page header`
-3. **Push to your fork** and open a Pull Request (PR) to the `main` branch of the upstream repository.
-4. **Describe your changes**: Explain *why* you are making the change, what issues it resolves, and provide screenshots or animations of any visual changes.
+## 3. Where things live
+
+| Folder | What's in it |
+|---|---|
+| `src/pages/` | One component per page (Landing, Dashboard, RepoBuddy, Programs…) |
+| `src/components/` | UI pieces; `components/reactbits/` holds vendored [React Bits](https://reactbits.dev) components (keep them as published) |
+| `src/lib/` | Framework-free logic with unit tests: GitHub client, scoring, Repo Buddy, programs |
+| `src/styles/` | Plain CSS; colours, spacing and fonts come from `tokens.css` |
+| `api/auth.ts` | The only server code: GitHub sign-in with Better Auth |
+| `docs/` | Architecture, decisions, design system and setup |
+
+Read [docs/Architecture.md](docs/Architecture.md) for the big picture and [docs/Context.md](docs/Context.md) for the design system.
+
+## 4. Coding conventions
+
+- **TypeScript** with `strict` mode for every new file (`.ts` / `.tsx`).
+- **Formatting:** 2 spaces, double quotes, semicolons, matching the existing code.
+- **Styling:** plain CSS using the design tokens, e.g. `var(--brand)`, `var(--surface)`, `var(--text-muted)`. Don't hardcode colours, so light and dark mode both work.
+- **Icons:** [Lucide](https://lucide.dev) (`lucide-react`), not emoji.
+- **State:** TanStack Query for GitHub data, Zustand for UI state.
+- **Tests:** logic in `src/lib` ships with a Vitest test next to it (`*.test.ts`).
+- **Accessibility:** real `<button>`/`<a>` elements, `aria-label` on icon-only buttons, keyboard-friendly.
+
+## 5. Before you open a pull request
+
+Run the same checks as CI:
+
+```bash
+npm run check   # lint, typecheck, tests, production build
+```
+
+Then:
+
+1. Create a branch off `main`: `git checkout -b fix/short-description`.
+2. Use [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `docs:`, `test:`, `perf:`, `refactor:`, `style:`, e.g. `fix(profile): label open issues and PRs`.
+3. Keep the pull request focused on one issue, and write `Closes #123` in the description.
+4. Fill in the PR template: what changed, why, **before/after screenshots** for anything visual, and the test checklist.
+5. If your branch falls behind `main`, rebase or merge `main` in and resolve conflicts.
+
+## 6. Review
+
+- A maintainer aims to review within **48 hours**.
+- You may be asked for changes; that's normal and part of the process. Push more commits to the same branch.
+- Pull requests from forks show a failing Vercel check ("Authorization required to deploy") until a maintainer approves the preview. You don't need to fix that.
+- Once merged, you'll appear in the README's contributor list. 🎉
+
+## 7. Getting help
+
+Stuck? Ask in the issue you're working on. Questions are welcome, and asking early saves time.
+
+By contributing you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).

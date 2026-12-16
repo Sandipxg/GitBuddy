@@ -1,12 +1,20 @@
 # GitHub Profile Analyzer & Comparer
 
-Analyse any public GitHub profile, put two developers side by side, or ask **Repo Buddy** whether a repository is a good first open-source contribution. Built with React 19, TypeScript, TanStack Query and Recharts. Everything runs in the browser against the GitHub REST API, with no backend.
+Analyse any public GitHub profile, put two developers side by side, ask **Repo Buddy** whether a repository is a good first open-source contribution, and find unclaimed beginner issues from GSoC, GSSoC, CNCF and Hacktoberfest. Built with React 19, TypeScript, TanStack Query and Better Auth (sign in with GitHub).
+
+**[Live demo](https://github-analyzer-eight-lemon.vercel.app)** · **[Good first issues](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[Contributing guide](CONTRIBUTING.md)**
 
 [![CI](https://github.com/Sandipxg/Github_analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/Sandipxg/Github_analyzer/actions/workflows/ci.yml)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black&style=flat-square)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://www.typescriptlang.org)
 [![Vite](https://img.shields.io/badge/Vite-rolldown-646CFF?logo=vite&logoColor=white&style=flat-square)](https://vitejs.dev)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
+[![Good first issues](https://img.shields.io/github/issues/Sandipxg/Github_analyzer/good%20first%20issue?label=good%20first%20issues&color=7057ff&style=flat-square)](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+[![Hacktoberfest](https://img.shields.io/badge/Hacktoberfest-friendly-ff7518?style=flat-square)](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3Ahacktoberfest)
+[![GSSoC](https://img.shields.io/badge/GSSoC-open%20for%20contributors-e91e63?style=flat-square)](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3Agssoc)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.md)
+
+> **New to open source? Start here.** Every issue is labelled by difficulty (`difficulty: easy`, `medium`, `hard`) and area, with the files to look at and a checklist. Pick a [good first issue](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), comment to get it assigned, and follow [CONTRIBUTING.md](CONTRIBUTING.md). You can run the app without setting up GitHub sign-in.
 
 ---
 
@@ -136,9 +144,10 @@ Requires Node 22 (see `.nvmrc`).
 git clone https://github.com/Sandipxg/Github_analyzer.git
 cd Github_analyzer
 npm install
-cp .env.example .env   # GitHub OAuth App + secret, see docs/Setup.md
 npm run dev        # http://localhost:5173
 ```
+
+Open `/app` and click **Continue without signing in (development only)** to work on the UI without any setup. For real GitHub sign-in, copy `.env.example` to `.env` and follow [docs/Setup.md](docs/Setup.md).
 
 | Script | What it does |
 |---|---|
@@ -161,7 +170,27 @@ All docs live in [`/docs`](docs/README.md):
 - [Setup](docs/Setup.md)
 - [Roadmap](docs/Roadmap.md)
 
-Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
+## Contributing
+
+Contributions of every size are welcome: bug fixes, features, docs, tests and design. Read [CONTRIBUTING.md](CONTRIBUTING.md), then pick an issue:
+
+| Start with | Link |
+|---|---|
+| Beginner-friendly | [good first issue](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) |
+| Moderate | [difficulty: medium](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22difficulty%3A+medium%22) |
+| Bigger challenges | [help wanted](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) |
+| Performance | [performance](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3Aperformance) |
+| Hacktoberfest / GSSoC | [hacktoberfest](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3Ahacktoberfest) · [gssoc](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3Agssoc) |
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+### Contributors
+
+Thanks to everyone who has contributed!
+
+<a href="https://github.com/Sandipxg/Github_analyzer/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Sandipxg/Github_analyzer" alt="Contributors" />
+</a>
 
 ## Limitations
 

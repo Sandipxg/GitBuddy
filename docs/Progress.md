@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-16 — Contributor onboarding
+- 30 new issues (#31–#60) labelled by difficulty, type and area; `hacktoberfest` and `gssoc` labels on open issues.
+- Merged first community PRs #61 (issue/PR templates) and #62 ("Open issues + PRs" label); review requested on #17.
+- README: contributor call-to-action, issue links by difficulty, program badges, contributors image. CONTRIBUTING.md rewritten (assignment rule, run without OAuth, review times); CODE_OF_CONDUCT.md added.
+- Repository description, topics and Discussions must be set by the owner in GitHub settings (not possible from automation).
+
 ## 2026-12-16 — Design v3 (PR 29)
 - Owner rejected design v2 and three canvas directions, then supplied a mock-up; this implements it (T-022, D-014).
 - New tokens: indigo-navy + violet + cyan, Inter + Plus Jakarta Sans; violet glow backgrounds.
