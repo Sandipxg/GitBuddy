@@ -155,6 +155,8 @@ export async function captureElementToCanvas(
     document.body.style.overflow = "hidden";
 
     element.classList.add("pdf-capture-active");
+    // The UI scales with screen size; PDFs always render at the base size.
+    document.documentElement.style.fontSize = "16px";
     element.scrollTop = 0;
 
     // Small delay for layout recalculation
@@ -262,6 +264,7 @@ export async function captureElementToCanvas(
     throw new Error("Could not capture the page");
   } finally {
     element.classList.remove("pdf-capture-active");
+    document.documentElement.style.fontSize = "";
     Object.assign(element.style, originalStyles);
     document.body.style.overflow = bodyOverflow;
     window.scrollTo(scrollX, scrollY);

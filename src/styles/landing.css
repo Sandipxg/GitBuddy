@@ -1,7 +1,7 @@
 /* Public landing page (/). Prefix: lp- */
 
 .lp {
-  --lp-width: 1240px;
+  --lp-width: 78rem;
   min-height: 100vh;
   background: var(--bg);
   overflow-x: clip;
@@ -31,7 +31,7 @@
   display: flex;
   align-items: center;
   gap: 2rem;
-  height: 64px;
+  height: 4rem;
 }
 .lp-brand {
   display: inline-flex;
@@ -135,13 +135,13 @@
 }
 .lp-hero h1 {
   margin: 1.4rem 0 1.2rem;
-  font-size: clamp(2.3rem, 4.6vw, 3.6rem);
+  font-size: clamp(2.3rem, 3.9vw, 3.3rem);
   font-weight: 800;
   line-height: 1.06;
   letter-spacing: -0.035em;
 }
 .lp-hero__lead {
-  max-width: 640px;
+  max-width: 40rem;
   font-size: clamp(1rem, 1.6vw, 1.15rem);
   line-height: 1.6;
   color: var(--text-muted);
@@ -171,7 +171,7 @@
 .lp-preview {
   position: relative;
   margin: 0;
-  max-width: 1040px;
+  max-width: 65rem;
   border-radius: var(--radius-xl);
   border: 1px solid var(--border-strong);
   background: var(--surface);
@@ -186,14 +186,14 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  height: 40px;
+  height: 2.5rem;
   padding: 0 0.9rem;
   border-bottom: 1px solid var(--border);
   background: var(--surface-2);
 }
 .lp-preview__chrome > span {
-  width: 10px;
-  height: 10px;
+  width: 0.625rem;
+  height: 0.625rem;
   border-radius: 50%;
   background: var(--surface-3);
   border: 1px solid var(--border-strong);
@@ -210,11 +210,16 @@
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--text-subtle);
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .lp-preview__body {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  min-height: 380px;
+  grid-template-columns: 11.875rem minmax(0, 1fr);
+  min-height: 23.75rem;
 }
 .lp-preview__side {
   display: grid;
@@ -266,8 +271,8 @@
 .lp-preview__avatar {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 50%;
   background: var(--gradient-brand);
   color: var(--brand-contrast);
@@ -317,7 +322,7 @@
   grid-template-rows: repeat(7, 1fr);
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 3px;
+  gap: 0.1875rem;
 }
 .lp-heatmap i {
   aspect-ratio: 1;
@@ -343,7 +348,7 @@
 }
 .lp-langbar {
   display: flex;
-  height: 8px;
+  height: 0.5rem;
   border-radius: 999px;
   overflow: hidden;
   gap: 2px;
@@ -401,7 +406,7 @@
 .lp-aurora {
   position: absolute;
   inset: 0 0 auto;
-  height: 520px;
+  height: 32.5rem;
   z-index: -2;
   opacity: 0.55;
   pointer-events: none;
@@ -441,7 +446,7 @@ html[data-theme="light"] .lp-aurora {
     var(--surface);
 }
 .lp-section__head {
-  max-width: 640px;
+  max-width: 40rem;
   margin: 0 auto 3rem;
   text-align: center;
 }
@@ -489,8 +494,8 @@ html[data-theme="light"] .lp-aurora {
   position: relative;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 2.375rem;
+  height: 2.375rem;
   border-radius: 10px;
   color: var(--tone);
   background: color-mix(in srgb, var(--tone) 13%, transparent);
@@ -585,8 +590,8 @@ html[data-theme="light"] .lp-aurora {
   --p: 0;
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
+  width: 4rem;
+  height: 4rem;
   border-radius: 50%;
   background:
     radial-gradient(closest-side, var(--bg) 78%, transparent 80% 100%),
@@ -780,7 +785,7 @@ html[data-theme="light"] .lp-aurora {
   gap: 3rem;
 }
 .lp-footer__brand p {
-  max-width: 320px;
+  max-width: 20rem;
   margin-top: 0.8rem;
   font-size: 0.87rem;
   color: var(--text-muted);

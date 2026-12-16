@@ -9,13 +9,13 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: 80px;
+  scroll-padding-top: 5rem;
 }
 
 body {
   min-height: 100vh;
   font-family: var(--font);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.55;
   font-feature-settings: "cv11", "ss03";
   color: var(--text);
@@ -137,13 +137,13 @@ code {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  min-height: 36px;
-  padding: 0.45rem 0.95rem;
+  min-height: 2.375rem;
+  padding: 0.5rem 1rem;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -190,12 +190,12 @@ code {
   border-color: transparent;
 }
 .btn--sm {
-  min-height: 30px;
+  min-height: 1.875rem;
   padding: 0.3rem 0.65rem;
   font-size: 0.8rem;
 }
 .btn--lg {
-  min-height: 46px;
+  min-height: 2.875rem;
   padding: 0.65rem 1.3rem;
   font-size: 0.95rem;
   border-radius: var(--radius);
@@ -329,4 +329,16 @@ html:not([data-theme="light"]) .btn--github:hover:not(:disabled) {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Icons follow the text size, so they scale with the interface. */
+.btn svg.lucide,
+.pdf-export-btn svg.lucide,
+.chip svg.lucide {
+  width: 1.15em;
+  height: 1.15em;
+}
+.icon-button svg.lucide {
+  width: 1.15rem;
+  height: 1.15rem;
 }

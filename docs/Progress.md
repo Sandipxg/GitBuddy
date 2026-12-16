@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-16 — Interface scale
+- Owner reported the UI looked zoomed out (small buttons and text) on every page. Root font size now steps 16 → 19px with screen width, and all layout sizes moved from px to rem, so everything scales together.
+- Wider content (80rem), bigger buttons and icons, a minimum label size, consistent page-title sizes, a narrower landing headline that no longer wraps to five lines.
+- Mobile: the score card no longer overflows, and the landing preview's URL bar stays on one line.
+- PDF export keeps a fixed 16px base.
+
 ## 2026-12-16 — Contributor onboarding
 - 30 new issues (#31–#60) labelled by difficulty, type and area; `hacktoberfest` and `gssoc` labels on open issues.
 - Merged community PRs #61 (issue/PR templates), #62 ("Open issues + PRs" label) and #63 (Vercel URLs in page metadata); review requested on #17.
