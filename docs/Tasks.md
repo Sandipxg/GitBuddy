@@ -13,9 +13,9 @@ _Last updated: 2026-12-15_
 - [ ] Recent activity (events API) feed
 - [ ] Team dashboards (3+ profiles)
 - [ ] Playwright smoke tests
-- [ ] Remove the Netlify leftovers (`public/_redirects`, netlify canonical URLs in `index.html`)
 
 ## ✅ Done (recent)
+- [x] Netlify leftovers removed: canonical/OG URLs point to Vercel, `public/_redirects` deleted (#63, community PR) (2026-12-16)
 - [x] T-023 React Bits components: Aurora, Rotating/Shiny Text, Logo Loop, Tilted/Spotlight Card, Star Border, Count Up (2026-12-16)
 - [x] T-022 Design v3 from the owner's mock-up: indigo/violet tokens, top bar + icon rail, two-column landing hero (2026-12-16)
 - [x] T-020 Compulsory sign-in with GitHub: Better Auth function, AuthGate, sign-in page, user menu, token in memory only (2026-12-15)
