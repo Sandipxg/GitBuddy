@@ -116,6 +116,7 @@ function Nav() {
           </span>
         </a>
         <nav className="lp-nav__links" aria-label="Sections">
+          <a href="#demo">Demo</a>
           <a href="#features">Features</a>
           <a href="#repo-buddy">Repo Buddy</a>
           <a href="#how">How it works</a>
@@ -362,6 +363,29 @@ export default function Landing() {
               fadeOutColor="var(--bg)"
               ariaLabel="Programs and organizations covered"
             />
+          </div>
+        </section>
+
+        <section className="lp-section lp-demo" id="demo">
+          <div className="lp-container">
+            <header className="lp-section__head">
+              <span className="eyebrow">Demo</span>
+              <h2>GitBuddy in 20 seconds</h2>
+              <p>Paste a repo and get a beginner verdict, find fresh good first issues, and score any GitHub profile.</p>
+            </header>
+            <div className="lp-demo__frame">
+              <video
+                className="lp-demo__video"
+                src="/media/gitbuddy-demo.mp4"
+                poster="/media/gitbuddy-demo.jpg"
+                controls
+                preload="none"
+                playsInline
+                width={1920}
+                height={1080}
+                aria-label="GitBuddy product demo, 20 seconds"
+              />
+            </div>
           </div>
         </section>
 
