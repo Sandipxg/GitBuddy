@@ -94,6 +94,7 @@
   gap: 0.6rem;
 }
 
+/* Sidebar: icons with labels, grouped. Can collapse to icons only (desktop). */
 .rail {
   grid-column: 1;
   grid-row: 2;
@@ -108,33 +109,39 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 0.85rem 0;
+  padding: 1rem 0.75rem;
+  overflow-y: auto;
 }
 .rail__nav {
   display: grid;
-  gap: 0.6rem;
+  gap: 1.1rem;
 }
 .rail__group {
   display: grid;
-  gap: 0.3rem;
-  justify-items: center;
-}
-.rail__group + .rail__group {
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--border);
+  gap: 0.2rem;
 }
 .rail__title {
-  display: none;
+  padding: 0 0.75rem 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
 }
 .rail__link {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 2.625rem;
-  height: 2.625rem;
-  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0 0.75rem;
+  border-radius: 10px;
   color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
   transition: color 0.12s ease, background 0.12s ease;
 }
 .rail__link:hover {
@@ -144,38 +151,79 @@
 }
 .rail__link.is-active {
   color: #fff;
+  font-weight: 600;
   background: linear-gradient(140deg, #8b5cf6, #6d28d9);
   box-shadow: 0 8px 20px -8px rgba(124, 58, 237, 0.9);
 }
-/* Tooltip label beside each icon. */
 .rail__label {
-  position: absolute;
-  left: calc(100% + 0.75rem);
-  top: 50%;
-  transform: translate(-4px, -50%);
-  padding: 0.35rem 0.6rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: var(--surface-3);
-  color: var(--text);
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow: var(--shadow);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.12s ease, transform 0.12s ease;
-}
-.rail__link:hover .rail__label,
-.rail__link:focus-visible .rail__label {
-  opacity: 1;
-  transform: translate(0, -50%);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .rail__footer {
   margin-top: auto;
   display: grid;
-  gap: 0.3rem;
-  padding-top: 0.6rem;
+  gap: 0.2rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Collapsed: icons only, with a tooltip label. Desktop only. */
+@media (min-width: 961px) {
+  /* Line the breadcrumb up with the content, past the sidebar. */
+  .topbar__brand {
+    min-width: calc(var(--rail-width) - 1rem);
+  }
+  .shell--collapsed {
+    --rail-width: 4.5rem;
+  }
+  .shell--collapsed .rail__inner {
+    align-items: center;
+    padding: 0.85rem 0;
+    overflow: visible;
+  }
+  .shell--collapsed .rail__group {
+    justify-items: center;
+  }
+  .shell--collapsed .rail__group + .rail__group {
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--border);
+  }
+  .shell--collapsed .rail__title {
+    display: none;
+  }
+  .shell--collapsed .rail__footer {
+    border-top: 0;
+  }
+  .shell--collapsed .rail__link {
+    justify-content: center;
+    width: 2.625rem;
+    height: 2.625rem;
+    min-height: 0;
+    padding: 0;
+    border-radius: 12px;
+  }
+  .shell--collapsed .rail__label {
+    position: absolute;
+    left: calc(100% + 0.75rem);
+    top: 50%;
+    transform: translate(-4px, -50%);
+    padding: 0.35rem 0.6rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease, transform 0.12s ease;
+  }
+  .shell--collapsed .rail__link:hover .rail__label,
+  .shell--collapsed .rail__link:focus-visible .rail__label {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
 }
 
 .shell__scrim {
@@ -204,6 +252,9 @@
   .topbar__crumbs {
     display: none;
   }
+  .rail__collapse {
+    display: none !important;
+  }
   .rail {
     position: fixed;
     inset: var(--topbar-height) auto 0 0;
@@ -219,42 +270,6 @@
     visibility: visible;
     box-shadow: var(--shadow-lg);
     transition: transform 0.22s var(--ease), visibility 0s;
-  }
-  .rail__inner {
-    align-items: stretch;
-    padding: 1rem 0.75rem;
-    overflow-y: auto;
-  }
-  .rail__group {
-    justify-items: stretch;
-  }
-  .rail__title {
-    display: block;
-    padding: 0 0.6rem 0.2rem;
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--text-subtle);
-  }
-  .rail__link {
-    display: flex;
-    gap: 0.7rem;
-    width: auto;
-    height: 2.625rem;
-    padding: 0 0.7rem;
-    font-size: 0.9rem;
-    font-weight: 500;
-  }
-  .rail__label {
-    position: static;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    color: inherit;
-    font-size: inherit;
-    font-weight: inherit;
-    opacity: 1;
-    transform: none;
   }
   .shell__scrim {
     display: block;

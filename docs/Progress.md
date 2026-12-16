@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-16 — Labelled sidebar
+- Owner found the icon-only rail hard to use. The sidebar is now 15rem wide with a name next to every icon, grouped under Profiles and Open source; the breadcrumb lines up with the content.
+- A Collapse button at the bottom switches to the slim icon rail (with tooltips) and the choice is remembered. Mobile keeps the labelled drawer.
+
 ## 2026-12-16 — Interface scale
 - Owner reported the UI looked zoomed out (small buttons and text) on every page. Root font size now steps 16 → 19px with screen width, and all layout sizes moved from px to rem, so everything scales together.
 - Wider content (80rem), bigger buttons and icons, a minimum label size, consistent page-title sizes, a narrower landing headline that no longer wraps to five lines.
