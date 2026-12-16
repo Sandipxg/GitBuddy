@@ -3,8 +3,6 @@
 _Last updated: 2026-12-15_
 
 ## 🟡 In progress
-- [ ] T-022 Design v3 from the owner's mock-up (awaiting owner review)
-- [ ] T-023 React Bits components across landing, sign-in and app (awaiting owner review)
 
 ## 🔜 Up next
 - [ ] T-021 Refresh README screenshots for design v2 and the sign-in screen
@@ -18,6 +16,8 @@ _Last updated: 2026-12-15_
 - [ ] Remove the Netlify leftovers (`public/_redirects`, netlify canonical URLs in `index.html`)
 
 ## ✅ Done (recent)
+- [x] T-023 React Bits components: Aurora, Rotating/Shiny Text, Logo Loop, Tilted/Spotlight Card, Star Border, Count Up (2026-12-16)
+- [x] T-022 Design v3 from the owner's mock-up: indigo/violet tokens, top bar + icon rail, two-column landing hero (2026-12-16)
 - [x] T-020 Compulsory sign-in with GitHub: Better Auth function, AuthGate, sign-in page, user menu, token in memory only (2026-12-15)
 - [x] T-019 Page polish on design v2: page headers, empty states, labels, Repo Buddy criteria (2026-12-15)
 - [x] T-017 Design v2: tokens, Geist, Lucide, sidebar app shell, page headers, app home at /app (2026-12-15)
