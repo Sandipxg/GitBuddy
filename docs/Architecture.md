@@ -13,7 +13,7 @@ A single-page app with one serverless function. The browser talks directly to th
 | Routing | ~60-line History-API router (`src/lib/router.ts`) | [D-007](./Decisions.md#d-007--tiny-in-house-router) |
 | Charts | Recharts | |
 | Animation | Framer Motion | |
-| Icons & fonts | Lucide, Geist / Geist Mono (Fontsource, self-hosted) | [D-012](./Decisions.md#d-012--design-v2-zinc--emerald-sidebar-shell-geist-lucide) |
+| Icons & fonts | Lucide, Inter / Plus Jakarta Sans / Geist Mono (Fontsource, self-hosted) | [D-014](./Decisions.md#d-014--design-v3-from-the-owners-mock-up) |
 | PDF | html2canvas / html-to-image → jsPDF (lazy-loaded) | |
 | Tests | Vitest + Testing Library | [D-003](./Decisions.md#d-003--vitest--testing-library-github-actions-ci) |
 | CI | GitHub Actions | |
@@ -44,7 +44,7 @@ src/
   App.tsx            # landing, /signin, or AuthGate + AppShell + route switch
   main.tsx           # providers (Query persister), theme bootstrap
   pages/             # Landing (/), SignIn (/signin), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
-  components/        # UI pieces (AuthGate, UserMenu, AppShell sidebar + top bar, BrandMark, EmptyState, tools list, ProfileCard, charts, dialogs…)
+  components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, charts, dialogs…)
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
   hooks/             # useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
   lib/               # framework-free, unit-tested logic

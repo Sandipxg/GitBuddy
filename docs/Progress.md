@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-16 — Design v3 (PR 29)
+- Owner rejected design v2 and three canvas directions, then supplied a mock-up; this implements it (T-022, D-014).
+- New tokens: indigo-navy + violet + cyan, Inter + Plus Jakarta Sans; violet glow backgrounds.
+- New shell: full-width top bar (breadcrumb, API requests left, theme, avatar menu) over a 68 px icon rail with tooltips; labelled drawer on mobile.
+- Landing: two-column hero with tilted product preview and black "Continue with GitHub"; brand-palette charts; hexagon achievement badges; score card with tier pill; violet-vs-cyan comparisons.
+- Next: owner review, then refresh README screenshots (T-021).
+
 ## 2026-12-15 — Compulsory GitHub sign-in (PR 28)
 - Sign-in with GitHub is now required for `/app` and every tool; the landing page stays public (T-020, D-013).
 - `api/auth.ts`: Better Auth as one Vercel function, GitHub provider, cookie-only sessions (no database); a Vite plugin serves it in `dev` and `preview`.

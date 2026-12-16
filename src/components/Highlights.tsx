@@ -1,8 +1,44 @@
+import {
+  Activity,
+  Award,
+  Briefcase,
+  FileText,
+  Flame,
+  GitFork,
+  Hammer,
+  Landmark,
+  Languages,
+  Megaphone,
+  Rocket,
+  Scale,
+  Sparkles,
+  Star,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { achievements } from "../lib/insights";
 import { topRepositories } from "../lib/analytics";
 import { languageColor } from "../lib/languageColors";
 import { formatCompact } from "../lib/format";
 import type { GitHubProfile } from "../lib/types";
+
+const ICONS: Record<string, LucideIcon> = {
+  "mega-star": Star,
+  "star-magnet": Star,
+  "rising-repo": Sparkles,
+  influencer: Megaphone,
+  community: Users,
+  forked: GitFork,
+  polyglot: Languages,
+  veteran: Landmark,
+  "on-fire": Flame,
+  active: Activity,
+  documenter: FileText,
+  licensed: Scale,
+  shipper: Rocket,
+  prolific: Hammer,
+  hireable: Briefcase,
+};
 
 /** Achievement badges plus the three most popular repositories. */
 export default function Highlights({ profile }: { profile: GitHubProfile }) {
@@ -16,17 +52,20 @@ export default function Highlights({ profile }: { profile: GitHubProfile }) {
         <>
           <h3>Highlights</h3>
           <ul className="achievement-list">
-            {badges.map((a) => (
-              <li key={a.id} className="achievement" title={a.detail}>
-                <span className="achievement__icon" aria-hidden>
-                  {a.icon}
-                </span>
-                <span>
-                  <strong>{a.title}</strong>
-                  <small>{a.detail}</small>
-                </span>
-              </li>
-            ))}
+            {badges.map((a) => {
+              const Icon = ICONS[a.id] ?? Award;
+              return (
+                <li key={a.id} className="achievement" title={a.detail}>
+                  <span className="achievement__icon" aria-hidden>
+                    <Icon size={17} strokeWidth={2} />
+                  </span>
+                  <span>
+                    <strong>{a.title}</strong>
+                    <small>{a.detail}</small>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </>
       )}

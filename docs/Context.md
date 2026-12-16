@@ -8,39 +8,42 @@
   - **Persona** — label derived from the dominant language (e.g. "Frontend Architect").
   - **Tier** — label derived from the score (e.g. "Rising Star").
   - **Repo audit** — share of repos that are original, described, licensed and have a homepage.
-- **Constraints:** client-only, free hosting (Netlify), unauthenticated GitHub API = 60 requests / hour / IP.
+- **Constraints:** free hosting (Vercel, one auth function), GitHub API = 5,000 requests / hour per signed-in user.
 
 ## Design system
-Design v2 (D-012). Tokens live in `src/styles/tokens.css`; dark is the default, `html[data-theme="light"]` overrides. Components only use tokens.
+Design v3 (D-014), based on the owner's approved mock-up (indigo-navy, violet, cyan). Tokens live in `src/styles/tokens.css`; dark is the default, `html[data-theme="light"]` overrides. Components only use tokens.
 
 ### Colours
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `--bg` | #09090b | #fafafa | Page background |
-| `--surface` / `--surface-2` / `--surface-3` | #111113 / #18181b / #212125 | #fff / #f4f4f5 / #e9e9ec | Cards, insets, tracks |
-| `--border` / `--border-strong` | #25252a / #35353c | #e4e4e7 / #d4d4d8 | Hairlines |
-| `--text` / `--text-muted` / `--text-subtle` | #f4f4f5 / #a1a1aa / #71717a | #09090b / #52525b / #8a8a93 | Copy |
-| `--brand` (= `--accent`) | #34d399 (emerald) | #059669 | Primary buttons, active nav, links, charts |
-| `--brand-contrast` | #03140d | #fff | Text on brand buttons |
-| `--blue`, `--green`, `--amber`, `--red`, `--purple`, `--pink`, `--teal` | | | Data colours, tool tiles, states |
-| `--ring` | brand at 28% | | Focus ring on inputs |
+| `--bg` | #0a0b18 | #f6f5fb | Page background (plus a fixed violet/cyan `--page-glow`) |
+| `--surface` / `--surface-2` / `--surface-3` | #12142a / #191c38 / #222647 | #fff / #f3f1fa / #e9e5f6 | Cards, insets, tracks |
+| `--border` / `--border-strong` | #252a4a / #353b66 | #e5e2f0 / #d3cee6 | Hairlines |
+| `--text` / `--text-muted` / `--text-subtle` | #eef0ff / #a6abcf / #858bb3 | #14142b / #565a78 / #6f7390 | Copy |
+| `--brand` (= `--accent`) | #8b5cf6 (violet) | #7c3aed | Primary buttons, active rail item, links, charts |
+| `--brand-text` | #b9a3ff | #6d28d9 | Violet text on dark/light surfaces (passes contrast) |
+| `--cyan` | #22d3ee | #0891b2 | Second data colour |
+| `--cream` | #f5ecd7 | #fbf6ea | Small highlights |
+| `--side-a` / `--side-b` | violet / cyan | | The two sides of a comparison |
+| `--blue`, `--green`, `--amber`, `--red`, `--purple`, `--pink`, `--teal` | | | States, tool tiles |
+| `--ring` | brand at 35% | | Focus ring |
 
-Tier colours: enthusiast = subtle grey, active = amber, rising = blue, elite = green, legend = red.
+Charts use `SERIES_COLORS` (`components/chartStyles.ts`): violet, cyan, pink, amber, emerald, orange, blue, grey. Tier colours: enthusiast = subtle grey, active = amber, rising = blue, elite = green, legend = red (shown as the tier pill on the score card).
 
 ### Typography
-- Geist Variable for text, Geist Mono Variable for eyebrows, labels, numbers in previews and code (self-hosted via `@fontsource-variable/*`).
-- Headings weight 650 with tight tracking (−0.025 to −0.045em); body 15 px. Numbers use `tabular-nums`.
+- Inter Variable for text; Plus Jakarta Sans Variable (stand-in for the mock-up's Satoshi, which isn't on npm) for headings and big numbers; Geist Mono only for code. All self-hosted via `@fontsource-variable/*`.
+- Headings weight 700 (landing hero 800), tracking −0.02 to −0.035em; body 15 px; numbers use `tabular-nums`. Small labels are sentence case, 12 px, muted (no uppercase mono).
 
 ### Spacing & layout
-- App shell: 248 px sidebar (grouped nav, API usage, settings/theme) and a sticky 56 px top bar with breadcrumbs. Below 960 px the sidebar becomes a drawer.
+- App shell: full-width 60 px top bar (logo, breadcrumb, "API requests left" pill, theme toggle, avatar menu) over a 68 px icon rail with tooltips (Home · Profiles · Open source groups, Star and Settings at the bottom). Below 960 px the rail becomes a labelled drawer.
 - Every page opens with a left-aligned page header (`.hero`: eyebrow, title, description, input, actions) above a hairline.
-- Content max-width 1160 px; radii 6 / 10 / 14 / 20 px; cards are `--surface` with a 1 px border.
-- Landing page (`/`, `lp-` classes) has its own top nav, hero with an HTML product preview, and 1160 px sections.
+- Content max-width 1200 px; radii 8 / 12 / 16 / 22 px; cards are `--surface` with a 1 px border; `.card--glow` adds a violet corner glow.
+- Landing page (`/`, `lp-` classes): two-column hero (copy left, tilted product preview right) on a lavender gradient, black "Continue with GitHub" button (white in dark mode), 1240 px sections.
 
 ### Motion
 - 150–200 ms colour/border transitions; Framer Motion for page fades and the landing hero stagger; everything respects `prefers-reduced-motion`.
 
 ### Components & tone
-- Hand-written CSS components (no UI library): buttons (`.btn`, `--primary`, `--ghost`, `--sm`, `--lg`; `.pdf-export-btn` is the secondary style), chips, cards, pills, modal.
-- Icons: Lucide (`lucide-react`); `GithubIcon` for the GitHub mark; `BrandMark` (3×3 contribution squares) is the logo.
+- Hand-written CSS components (no UI library): buttons (`.btn`, `--primary`, `--ghost`, `--github`, `--sm`, `--lg`; `.pdf-export-btn` is the secondary style), chips, cards, pills, modal.
+- Icons: Lucide (`lucide-react`); achievements use Lucide icons in violet hexagons; `GithubIcon` for the GitHub mark; `BrandMark` (3×3 contribution squares on a violet gradient) is the logo. The mock-up used GitHub's own logo as the brand; we keep our own mark so the app doesn't look like an official GitHub product.
 - Copy is short, plain and friendly; numbers are always explained (score breakdown, tooltips).

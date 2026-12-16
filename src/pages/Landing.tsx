@@ -67,10 +67,10 @@ const FAQ = [
 ];
 
 /** Primary call to action: GitHub sign-in when signed out, the app when signed in. */
-function PrimaryCta({ size = "lg", label }: { size?: "sm" | "lg"; label?: string }) {
+function PrimaryCta({ size = "lg", label, github = false }: { size?: "sm" | "lg"; label?: string; github?: boolean }) {
   const { data } = authClient.useSession();
   const signedIn = !!data?.user;
-  const cls = `btn btn--primary btn--${size}`;
+  const cls = `btn ${github ? "btn--github" : "btn--primary"} btn--${size}`;
   if (signedIn) {
     return (
       <a className={cls} href="/app" onClick={onNavClick(APP)}>
@@ -178,10 +178,10 @@ function ProductPreview() {
             <div className="lp-preview__panel">
               <span className="lp-preview__label">Languages</span>
               <div className="lp-langbar">
-                <i style={{ width: "46%", background: "#3178c6" }} />
-                <i style={{ width: "24%", background: "#f1e05a" }} />
-                <i style={{ width: "18%", background: "#00ADD8" }} />
-                <i style={{ width: "12%", background: "#dea584" }} />
+                <i style={{ width: "46%", background: "#8b5cf6" }} />
+                <i style={{ width: "24%", background: "#22d3ee" }} />
+                <i style={{ width: "18%", background: "#f472b6" }} />
+                <i style={{ width: "12%", background: "#fbbf24" }} />
               </div>
               <div className="lp-langs">
                 <span>TypeScript 46%</span>
@@ -256,46 +256,46 @@ export default function Landing() {
         <section className="lp-hero">
           <div className="lp-grid-bg" aria-hidden />
           <div className="lp-container lp-hero__inner">
-            <motion.a
-              className="lp-pill"
-              href="/contributions"
-              onClick={onNavClick({ name: "contributions", username: null })}
-              variants={fade}
-              initial="hidden"
-              animate="visible"
-            >
-              <span>New</span> Track your merged PRs and program credits <ArrowRight size={13} aria-hidden />
-            </motion.a>
-            <motion.h1 variants={fade} initial="hidden" animate="visible" custom={1}>
-              Understand any developer.
-              <br />
-              <span className="text-gradient">Find where to contribute.</span>
-            </motion.h1>
-            <motion.p className="lp-hero__lead" variants={fade} initial="hidden" animate="visible" custom={2}>
-              Score GitHub profiles, check whether a repository is worth your first pull request, and find unclaimed beginner issues
-              across GSoC, GSSoC, CNCF and Hacktoberfest.
-            </motion.p>
-            <motion.div className="lp-hero__cta" variants={fade} initial="hidden" animate="visible" custom={3}>
-              <PrimaryCta label="Continue with GitHub" />
-              <a className="btn btn--lg" href={REPO_URL} target="_blank" rel="noopener noreferrer">
-                <Star size={16} aria-hidden /> Star on GitHub
-              </a>
+            <div className="lp-hero__copy">
+              <motion.a
+                className="lp-pill"
+                href="/contributions"
+                onClick={onNavClick({ name: "contributions", username: null })}
+                variants={fade}
+                initial="hidden"
+                animate="visible"
+              >
+                <span>New</span> Track your merged PRs and program credits <ArrowRight size={13} aria-hidden />
+              </motion.a>
+              <motion.h1 variants={fade} initial="hidden" animate="visible" custom={1}>
+                Turn public GitHub activity into <span className="text-gradient">clear developer insights.</span>
+              </motion.h1>
+              <motion.p className="lp-hero__lead" variants={fade} initial="hidden" animate="visible" custom={2}>
+                Score GitHub profiles, check whether a repository is worth your first pull request, and find unclaimed beginner
+                issues across GSoC, GSSoC, CNCF and Hacktoberfest.
+              </motion.p>
+              <motion.div className="lp-hero__cta" variants={fade} initial="hidden" animate="visible" custom={3}>
+                <PrimaryCta label="Continue with GitHub" github />
+                <a className="btn btn--lg" href={REPO_URL} target="_blank" rel="noopener noreferrer">
+                  <Star size={16} aria-hidden /> Star on GitHub
+                </a>
+              </motion.div>
+              <motion.ul className="lp-hero__notes" variants={fade} initial="hidden" animate="visible" custom={4}>
+                <li>
+                  <ShieldCheck size={14} aria-hidden /> Read-only GitHub sign-in
+                </li>
+                <li>
+                  <Lock size={14} aria-hidden /> Nothing stored on a server
+                </li>
+                <li>
+                  <GithubIcon size={14} /> Open source, MIT
+                </li>
+              </motion.ul>
+            </div>
+            <motion.div className="lp-hero__visual" variants={fade} initial="hidden" animate="visible" custom={3}>
+              <ProductPreview />
             </motion.div>
-            <motion.ul className="lp-hero__notes" variants={fade} initial="hidden" animate="visible" custom={4}>
-              <li>
-                <ShieldCheck size={14} aria-hidden /> Read-only GitHub sign-in
-              </li>
-              <li>
-                <Lock size={14} aria-hidden /> Nothing stored on a server
-              </li>
-              <li>
-                <GithubIcon size={14} /> Open source, MIT
-              </li>
-            </motion.ul>
           </div>
-          <motion.div className="lp-container" variants={fade} initial="hidden" animate="visible" custom={5}>
-            <ProductPreview />
-          </motion.div>
         </section>
 
         <section className="lp-strip" aria-label="Programs covered">

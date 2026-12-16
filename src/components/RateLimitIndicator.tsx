@@ -5,7 +5,7 @@ import { useRateLimit } from "../stores/settings";
 import { useGithubToken } from "../stores/auth";
 
 /** Small pill showing how many GitHub API requests are left this hour. */
-export default function RateLimitIndicator({ onClick }: { onClick?: () => void }) {
+export default function RateLimitIndicator({ onClick, showLabel = false }: { onClick?: () => void; showLabel?: boolean }) {
   const rateLimit = useRateLimit((s) => s.rateLimit);
   const setRateLimit = useRateLimit((s) => s.setRateLimit);
   const token = useGithubToken();
@@ -33,6 +33,7 @@ export default function RateLimitIndicator({ onClick }: { onClick?: () => void }
       aria-label={`${rateLimit.remaining} of ${rateLimit.limit} API requests left`}
     >
       <span className="rate-pill__dot" aria-hidden />
+      {showLabel && <span className="rate-pill__label">API requests left:</span>}
       {rateLimit.remaining.toLocaleString()}
       <span className="rate-pill__limit">/{rateLimit.limit.toLocaleString()}</span>
     </button>

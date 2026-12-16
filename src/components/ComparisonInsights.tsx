@@ -30,8 +30,8 @@ export default function ComparisonInsights({ first, second }: Props) {
               <PolarGrid stroke="var(--border)" />
               <PolarAngleAxis dataKey="axis" tick={{ fill: "var(--text-muted)", fontSize: 12 }} />
               <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-              <Radar name={nameA} dataKey="first" stroke="var(--blue)" fill="var(--blue)" fillOpacity={0.25} isAnimationActive={false} />
-              <Radar name={nameB} dataKey="second" stroke="var(--green)" fill="var(--green)" fillOpacity={0.25} isAnimationActive={false} />
+              <Radar name={nameA} dataKey="first" stroke="var(--side-a)" fill="var(--side-a)" fillOpacity={0.25} isAnimationActive={false} />
+              <Radar name={nameB} dataKey="second" stroke="var(--side-b)" fill="var(--side-b)" fillOpacity={0.25} isAnimationActive={false} />
               <Legend wrapperStyle={{ fontSize: 13 }} />
               <Tooltip contentStyle={chartTooltipStyle} />
             </RadarChart>

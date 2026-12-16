@@ -1,7 +1,7 @@
 /* Public landing page (/). Prefix: lp- */
 
 .lp {
-  --lp-width: 1160px;
+  --lp-width: 1240px;
   min-height: 100vh;
   background: var(--bg);
   overflow-x: clip;
@@ -73,8 +73,12 @@
 /* ----------------------------------------------------------------- hero */
 .lp-hero {
   position: relative;
-  padding: 5.5rem 0 4rem;
+  padding: 4.5rem 0 4.5rem;
   isolation: isolate;
+  background:
+    radial-gradient(900px 480px at 85% 30%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 70%),
+    radial-gradient(700px 420px at 0% 0%, color-mix(in srgb, var(--cyan) 7%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--brand) 7%, transparent), transparent 85%);
 }
 .lp-grid-bg {
   position: absolute;
@@ -84,20 +88,24 @@
     linear-gradient(var(--grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 75%);
-  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 75%);
-}
-.lp-grid-bg::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(600px 300px at 50% 10%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 70%);
+  mask-image: radial-gradient(ellipse 80% 70% at 60% 20%, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 60% 20%, #000 30%, transparent 75%);
 }
 .lp-hero__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 3.5rem;
+}
+.lp-hero__copy {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
+}
+@media (max-width: 1020px) {
+  .lp-hero__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .lp-pill {
   display: inline-flex;
@@ -122,17 +130,15 @@
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-family: var(--font-mono);
   font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 700;
 }
 .lp-hero h1 {
-  margin: 1.5rem 0 1.25rem;
-  font-size: clamp(2.4rem, 6.2vw, 4.4rem);
-  font-weight: 650;
-  line-height: 1.02;
-  letter-spacing: -0.045em;
+  margin: 1.4rem 0 1.2rem;
+  font-size: clamp(2.3rem, 4.6vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
 }
 .lp-hero__lead {
   max-width: 640px;
@@ -143,14 +149,12 @@
 .lp-hero__cta {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 0.75rem;
   margin-top: 2rem;
 }
 .lp-hero__notes {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 0.5rem 1.4rem;
   margin-top: 1.4rem;
   list-style: none;
@@ -166,7 +170,7 @@
 /* --------------------------------------------------------- product preview */
 .lp-preview {
   position: relative;
-  margin: 4rem auto 0;
+  margin: 0;
   max-width: 1040px;
   border-radius: var(--radius-xl);
   border: 1px solid var(--border-strong);
@@ -833,5 +837,22 @@
   }
   .lp-nav__gh {
     display: none !important;
+  }
+}
+
+/* The hero preview sits in a narrower column: drop its mini sidebar. */
+.lp-hero__visual .lp-preview__body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lp-hero__visual .lp-preview__side {
+  display: none;
+}
+.lp-hero__visual .lp-preview {
+  transform: perspective(1600px) rotateY(-6deg) rotateX(2deg);
+  transform-origin: left center;
+}
+@media (max-width: 1020px) {
+  .lp-hero__visual .lp-preview {
+    transform: none;
   }
 }

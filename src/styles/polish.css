@@ -3,7 +3,7 @@
  * Keep this short: prefer fixing a page file when a rule only affects one page.
  */
 
-/* Small uppercase labels: one monospace style everywhere. */
+/* Small labels: one quiet style everywhere. */
 .score-badge__label,
 .analysis-stat span,
 .section-eyebrow,
@@ -18,11 +18,11 @@
 .program-orgs > span,
 .issue-filters__row label > span,
 .input-group label {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
 }
 
 /* Big numbers: tabular, slightly tighter. */
@@ -30,6 +30,7 @@
 .repo-mini-stats strong,
 .contrib-stats strong,
 .score-badge__value {
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }

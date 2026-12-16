@@ -81,10 +81,10 @@
   background: var(--surface-2);
 }
 .compare-profile-summary.first {
-  --side-color: var(--blue);
+  --side-color: var(--side-a);
 }
 .compare-profile-summary.second {
-  --side-color: var(--green);
+  --side-color: var(--side-b);
 }
 .compare-profile-main {
   display: flex;
@@ -193,13 +193,13 @@
 }
 .compare-table-head span:first-child {
   text-align: right;
-  color: var(--blue);
+  color: var(--side-a);
 }
 .compare-table-head span:nth-child(2) {
   text-align: center;
 }
 .compare-table-head span:last-child {
-  color: var(--green);
+  color: var(--side-b);
 }
 .compare-row + .compare-row {
   border-top: 1px solid var(--border);
@@ -259,10 +259,10 @@
   transition: width 0.6s var(--ease);
 }
 .compare-bar--left span {
-  background: var(--blue);
+  background: var(--side-a);
 }
 .compare-bar--right span {
-  background: var(--green);
+  background: var(--side-b);
 }
 .compare-value:not(.is-leader) .compare-bar span {
   opacity: 0.45;
@@ -398,10 +398,10 @@
   border-radius: inherit;
 }
 .lang-overlap__bar--left span {
-  background: var(--blue);
+  background: var(--side-a);
 }
 .lang-overlap__bar--right span {
-  background: var(--green);
+  background: var(--side-b);
 }
 .lang-overlap__only {
   display: grid;

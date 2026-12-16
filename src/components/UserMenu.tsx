@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Award, ChevronsUpDown, LogOut, Settings, UserRoundSearch } from "lucide-react";
+import { Award, LogOut, Settings, UserRoundSearch } from "lucide-react";
 import { authClient, signOut } from "../lib/authClient";
 import { navigate } from "../lib/router";
 
-/** Signed-in user's avatar and name, with account actions. Sits in the sidebar footer. */
+/** Signed-in user's avatar in the top bar, with account actions in a dropdown. */
 export default function UserMenu({ onSettings, onNavigate }: { onSettings: () => void; onNavigate?: () => void }) {
   const { data } = authClient.useSession();
   const [open, setOpen] = useState(false);
@@ -35,6 +35,11 @@ export default function UserMenu({ onSettings, onNavigate }: { onSettings: () =>
     <div className="user-menu" ref={ref}>
       {open && (
         <div className="user-menu__pop" role="menu">
+          <div className="user-menu__who">
+            <strong>{user.name || login}</strong>
+            {login && <span>@{login}</span>}
+          </div>
+          <hr />
           {login && (
             <>
               <button type="button" role="menuitem" onClick={go(() => navigate({ name: "analyze", username: login }))}>
@@ -62,17 +67,19 @@ export default function UserMenu({ onSettings, onNavigate }: { onSettings: () =>
           </button>
         </div>
       )}
-      <button type="button" className="user-menu__button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <button
+        type="button"
+        className="user-menu__button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Account menu for ${user.name || login || "you"}`}
+        onClick={() => setOpen((v) => !v)}
+      >
         {user.image ? (
-          <img src={user.image} alt="" width={28} height={28} referrerPolicy="no-referrer" />
+          <img src={user.image} alt="" width={34} height={34} referrerPolicy="no-referrer" />
         ) : (
           <span className="user-menu__initial">{(user.name || login || "?").slice(0, 1).toUpperCase()}</span>
         )}
-        <span className="user-menu__who">
-          <strong>{user.name || login}</strong>
-          {login && <span>@{login}</span>}
-        </span>
-        <ChevronsUpDown size={14} aria-hidden />
       </button>
     </div>
   );

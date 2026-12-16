@@ -10,8 +10,8 @@ export default function ScoreBadge({ score }: { score: number }) {
   return (
     <div className="score-badge" style={{ color }}>
       <span className="score-badge__label">Developer score</span>
-      <h3>{formatNumber(score)}</h3>
-      <p>{tier.name}</p>
+      <h3 className="score-badge__value">{formatNumber(score)}</h3>
+      <p className="score-badge__tier">{tier.name}</p>
       {next && (
         <div className="score-badge__progress" title={`${Math.round(progress * 100)}% of the way to ${next.name}`}>
           <span style={{ width: `${progress * 100}%`, background: "currentColor" }} />

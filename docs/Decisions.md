@@ -1,5 +1,13 @@
 # Decisions
 
+## D-014 — Design v3 from the owner's mock-up
+- **Date:** 2026-12-16
+- **Status:** Accepted (supersedes the look of [D-012](#d-012--design-v2-zinc--emerald-sidebar-shell-geist-lucide); its structure stays)
+- **Context:** The owner wasn't satisfied with design v2 or with three alternative directions drawn on a canvas, and supplied a mock-up of all eight screens made with an image model.
+- **Decision:** Follow the mock-up: indigo-navy surfaces with violet glow, violet brand, cyan second colour, Inter + a Satoshi-like display face (Plus Jakarta Sans), a full-width top bar over an icon rail, a two-column landing hero with a black GitHub button, achievement hexagons, brand-palette charts.
+- **Alternatives considered:** Satoshi itself (not on npm; would mean vendoring font files from Fontshare); GitHub's logo as the brand mark, as drawn in the mock-up (implies an official GitHub product).
+- **Consequences:** Restyle through tokens plus targeted component changes; page structure, data and tests unchanged. Language charts no longer use GitHub's per-language colours.
+
 ## D-013 — Compulsory GitHub sign-in with Better Auth, no database
 - **Date:** 2026-12-15
 - **Status:** Accepted (replaces the optional personal token from T-006)
