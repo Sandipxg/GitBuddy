@@ -5,9 +5,9 @@ Thanks for helping out! This project welcomes first-time contributors, so you do
 ## 1. Pick an issue
 
 1. Browse the open issues. Good places to start:
-   - [`good first issue`](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22): small, well-scoped, with the files to look at
-   - [`difficulty: medium`](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22difficulty%3A+medium%22) once you've done one
-   - [`help wanted`](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) for bigger challenges
+   - [`good first issue`](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22): small, well-scoped, with the files to look at
+   - [`difficulty: medium`](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22difficulty%3A+medium%22) once you've done one
+   - [`help wanted`](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) for bigger challenges
 2. **Comment on the issue to ask for it**, and wait to be assigned before you start. This avoids two people doing the same work.
 3. Once assigned, you have **7 days** to open a pull request (a draft is fine). If you need more time, say so in the issue. Issues with no activity after 7 days may be reassigned.
 4. Work on **one issue at a time**.
@@ -21,8 +21,8 @@ Requires **Node 22** (see `.nvmrc`).
 
 ```bash
 # 1. Fork the repo on GitHub, then:
-git clone https://github.com/YOUR_USERNAME/Github_analyzer.git
-cd Github_analyzer
+git clone https://github.com/YOUR_USERNAME/GitBuddy.git
+cd GitBuddy
 npm install
 npm run dev
 ```

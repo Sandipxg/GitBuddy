@@ -22,7 +22,7 @@ import TiltedCard from "../components/reactbits/TiltedCard/TiltedCard";
 // WebGL background: loaded after first paint so it never blocks the page.
 const Aurora = lazy(() => import("../components/reactbits/Aurora/Aurora"));
 
-const REPO_URL = "https://github.com/Sandipxg/Github_analyzer";
+const REPO_URL = "https://github.com/Sandipxg/GitBuddy";
 const APP: Route = { name: "home" };
 const YEAR = new Date().getFullYear();
 const SHINY = { dark: { color: "#a6abcf", shineColor: "#ffffff" }, light: { color: "#565a78", shineColor: "#7c3aed" } };

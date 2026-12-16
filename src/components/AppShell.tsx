@@ -94,7 +94,7 @@ function Rail({ route, onNavigate, onSettings }: RailProps) {
       <div className="rail__footer">
         <a
           className="rail__link"
-          href="https://github.com/Sandipxg/Github_analyzer"
+          href="https://github.com/Sandipxg/GitBuddy"
           target="_blank"
           rel="noopener noreferrer"
         >
