@@ -20,14 +20,17 @@ Analyse any public GitHub profile, put two developers side by side, ask **Repo B
 
 ## Preview
 
-### Home
-![Home page](./public/screenshots/homepage.png)
+### Landing page
+![Landing page with sign-in](./public/screenshots/landing.png)
+
+### App home
+![App home: one search box for users or repositories, and every tool](./public/screenshots/homepage.png)
 
 ### Profile analysis
 <table width="100%">
   <tr>
     <td width="50%"><img src="./public/screenshots/profile_analysis_01.png" alt="Profile overview, score and stats" /></td>
-    <td width="50%"><img src="./public/screenshots/profile_analysis_02.png" alt="Highlights and top repositories" /></td>
+    <td width="50%"><img src="./public/screenshots/profile_analysis_02.png" alt="Languages, project timeline and repository quality audit" /></td>
   </tr>
 </table>
 
