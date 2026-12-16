@@ -63,4 +63,4 @@ Vercel deploys `main` automatically: the Vite build in `dist/` plus one serverle
 2. Add `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `BETTER_AUTH_SECRET` to the Vercel project (Production, and Preview if wanted), then redeploy.
 3. Open the site, click **Continue with GitHub**, and check you land in `/app`.
 
-`vercel.json` rewrites `/api/auth/*` to the function and everything else (except assets) to `index.html`. A static-only host (the old Netlify `public/_redirects`) can't run the function, so sign-in won't work there.
+`vercel.json` rewrites `/api/auth/*` to the function and everything else (except assets) to `index.html`. A static-only host can't run the function, so sign-in won't work there. The production site is https://github-analyzer-eight-lemon.vercel.app.
