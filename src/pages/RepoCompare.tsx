@@ -1,7 +1,7 @@
 import { GitCompareArrows } from "lucide-react";
 import EmptyState from "../components/EmptyState";
 import { useMemo } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import ComparisonSearch from "../components/ComparisonSearch";
 import ErrorState from "../components/ErrorState";
 import Skeleton from "../components/Skeleton";

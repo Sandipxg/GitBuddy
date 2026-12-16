@@ -1,4 +1,5 @@
 import { Award } from "lucide-react";
+import AnimatedValue from "../components/AnimatedValue";
 import EmptyState from "../components/EmptyState";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -108,11 +109,15 @@ function Report({ data }: { data: ContributionsData }) {
     <div className="contrib-report">
       <div className="contrib-stats">
         <div>
-          <strong>{formatNumber(data.totalMerged)}</strong>
+          <strong>
+            <AnimatedValue value={formatNumber(data.totalMerged)} />
+          </strong>
           <span>Merged PRs</span>
         </div>
         <div>
-          <strong>{formatNumber(data.openCount)}</strong>
+          <strong>
+            <AnimatedValue value={formatNumber(data.openCount)} />
+          </strong>
           <span>Open, in review</span>
         </div>
         <div>

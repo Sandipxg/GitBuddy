@@ -1,5 +1,5 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { motion } from "framer-motion";
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
+import { motion } from "motion/react";
 import { ArrowRight, Check, CircleCheck, FileDown, GitPullRequestArrow, Lock, Search, ShieldCheck, Star } from "lucide-react";
 import BrandMark from "../components/BrandMark";
 import GithubIcon from "../components/GithubIcon";
@@ -11,10 +11,22 @@ import { SCORE_WEIGHTS, TIERS } from "../lib/analytics";
 import { onNavClick } from "../lib/navClick";
 import { PROGRAMS } from "../lib/programs";
 import { buildPath, type Route } from "../lib/router";
+import { useDocumentTheme } from "../hooks/useDocumentTheme";
+import LogoLoop from "../components/reactbits/LogoLoop/LogoLoop";
+import RotatingText from "../components/reactbits/RotatingText/RotatingText";
+import ShinyText from "../components/reactbits/ShinyText/ShinyText";
+import SpotlightCard from "../components/reactbits/SpotlightCard/SpotlightCard";
+import StarBorder from "../components/reactbits/StarBorder/StarBorder";
+import TiltedCard from "../components/reactbits/TiltedCard/TiltedCard";
+
+// WebGL background: loaded after first paint so it never blocks the page.
+const Aurora = lazy(() => import("../components/reactbits/Aurora/Aurora"));
 
 const REPO_URL = "https://github.com/Sandipxg/Github_analyzer";
 const APP: Route = { name: "home" };
 const YEAR = new Date().getFullYear();
+const SHINY = { dark: { color: "#a6abcf", shineColor: "#ffffff" }, light: { color: "#565a78", shineColor: "#7c3aed" } };
+const AURORA = { dark: ["#5b21b6", "#22d3ee", "#8b5cf6"], light: ["#c4b5fd", "#a5f3fc", "#ddd6fe"] };
 
 /** Deterministic pseudo-random levels for the preview heatmap (mulberry32). */
 function heatmap(weeks: number, seed = 7): number[] {
@@ -243,7 +255,18 @@ function RepoBuddySpotlight() {
 
 export default function Landing() {
   useDocumentTitle(null);
-  const programs = PROGRAMS.map((p) => p.short);
+  const theme = useDocumentTheme();
+  const programLogos = [
+    ...PROGRAMS.map((p) => ({
+      node: (
+        <span className="lp-logo">
+          <span aria-hidden>{p.icon}</span> {p.short}
+        </span>
+      ),
+      title: p.name,
+    })),
+    { node: <span className="lp-logo">Any GitHub org</span>, title: "Any GitHub organization" },
+  ];
 
   return (
     <div className="lp">
@@ -254,6 +277,11 @@ export default function Landing() {
 
       <main id="top">
         <section className="lp-hero">
+          <div className="lp-aurora" aria-hidden>
+            <Suspense fallback={null}>
+              <Aurora colorStops={AURORA[theme]} amplitude={1.1} blend={0.55} speed={0.6} lightMode={theme === "light"} />
+            </Suspense>
+          </div>
           <div className="lp-grid-bg" aria-hidden />
           <div className="lp-container lp-hero__inner">
             <div className="lp-hero__copy">
@@ -265,10 +293,21 @@ export default function Landing() {
                 initial="hidden"
                 animate="visible"
               >
-                <span>New</span> Track your merged PRs and program credits <ArrowRight size={13} aria-hidden />
+                <span>New</span>
+                <ShinyText text="Track your merged PRs and program credits" speed={3} delay={1.5} {...SHINY[theme]} />
+                <ArrowRight size={13} aria-hidden />
               </motion.a>
               <motion.h1 variants={fade} initial="hidden" animate="visible" custom={1}>
-                Turn public GitHub activity into <span className="text-gradient">clear developer insights.</span>
+                Turn public GitHub activity into{" "}
+                <RotatingText
+                  texts={["clear developer insights.", "your first pull request.", "program credits.", "a stronger CV."]}
+                  mainClassName="lp-rotate"
+                  effect="slide"
+                  animatePresenceMode="wait"
+                  rotationInterval={3000}
+                  staggerDuration={0.012}
+                  splitBy="words"
+                />
               </motion.h1>
               <motion.p className="lp-hero__lead" variants={fade} initial="hidden" animate="visible" custom={2}>
                 Score GitHub profiles, check whether a repository is worth your first pull request, and find unclaimed beginner
@@ -293,7 +332,19 @@ export default function Landing() {
               </motion.ul>
             </div>
             <motion.div className="lp-hero__visual" variants={fade} initial="hidden" animate="visible" custom={3}>
-              <ProductPreview />
+              <TiltedCard
+                containerHeight="auto"
+                imageWidth="100%"
+                imageHeight="auto"
+                rotateAmplitude={6}
+                scaleOnHover={1.02}
+                showTooltip={false}
+                flipOnClick={false}
+                radius={22}
+                glare={0.25}
+              >
+                <ProductPreview />
+              </TiltedCard>
             </motion.div>
           </div>
         </section>
@@ -301,12 +352,16 @@ export default function Landing() {
         <section className="lp-strip" aria-label="Programs covered">
           <div className="lp-container">
             <p>Beginner issues and projects from</p>
-            <ul>
-              {programs.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-              <li>any GitHub org</li>
-            </ul>
+            <LogoLoop
+              logos={programLogos}
+              speed={40}
+              gap={18}
+              logoHeight={40}
+              pauseOnHover
+              fadeOut
+              fadeOutColor="var(--bg)"
+              ariaLabel="Programs and organizations covered"
+            />
           </div>
         </section>
 
@@ -321,19 +376,21 @@ export default function Landing() {
               {TOOLS.map((t) => {
                 const Icon = t.icon;
                 return (
-                  <a
+                  <SpotlightCard
                     key={t.id}
                     className="lp-feature"
-                    href={buildPath(t.to)}
-                    onClick={onNavClick(t.to)}
+                    theme={theme}
+                    spotlightColor="rgba(139, 92, 246, 0.22)"
                     style={{ "--tone": t.tone } as CSSProperties}
                   >
-                    <span className="lp-feature__icon" aria-hidden>
-                      <Icon size={18} strokeWidth={1.8} />
-                    </span>
-                    <h3>{t.title}</h3>
-                    <p>{t.text}</p>
-                  </a>
+                    <a className="lp-feature__link" href={buildPath(t.to)} onClick={onNavClick(t.to)}>
+                      <span className="lp-feature__icon" aria-hidden>
+                        <Icon size={18} strokeWidth={1.8} />
+                      </span>
+                      <h3>{t.title}</h3>
+                      <p>{t.text}</p>
+                    </a>
+                  </SpotlightCard>
                 );
               })}
             </div>
@@ -449,7 +506,9 @@ export default function Landing() {
           <div className="lp-container lp-cta__inner">
             <h2>Ready to find your next contribution?</h2>
             <p>Free and open source. Sign in with GitHub and you're in.</p>
-            <PrimaryCta label="Continue with GitHub" />
+            <StarBorder as="div" className="lp-cta__star" color="#a78bfa" theme={theme} radius={14} hover="brighten">
+              <PrimaryCta label="Continue with GitHub" />
+            </StarBorder>
           </div>
         </section>
       </main>

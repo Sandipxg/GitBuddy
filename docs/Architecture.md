@@ -12,7 +12,7 @@ A single-page app with one serverless function. The browser talks directly to th
 | Client state | Zustand (persisted to localStorage) | [D-004](./Decisions.md#d-004--tanstack-query-for-server-data-zustand-for-client-state) |
 | Routing | ~60-line History-API router (`src/lib/router.ts`) | [D-007](./Decisions.md#d-007--tiny-in-house-router) |
 | Charts | Recharts | |
-| Animation | Framer Motion | |
+| Animation | Motion (`motion/react`) + React Bits components | [D-015](./Decisions.md#d-015--react-bits-components-vendored-as-source) |
 | Icons & fonts | Lucide, Inter / Plus Jakarta Sans / Geist Mono (Fontsource, self-hosted) | [D-014](./Decisions.md#d-014--design-v3-from-the-owners-mock-up) |
 | PDF | html2canvas / html-to-image → jsPDF (lazy-loaded) | |
 | Tests | Vitest + Testing Library | [D-003](./Decisions.md#d-003--vitest--testing-library-github-actions-ci) |
@@ -45,8 +45,9 @@ src/
   main.tsx           # providers (Query persister), theme bootstrap
   pages/             # Landing (/), SignIn (/signin), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
   components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, charts, dialogs…)
+    reactbits/       #   vendored React Bits sources (TS + CSS): Aurora, CountUp, LogoLoop, RotatingText, ShinyText, SpotlightCard, StarBorder, TiltedCard, GradientText
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
-  hooks/             # useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
+  hooks/             # useDocumentTheme (live <html> theme), useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
   lib/               # framework-free, unit-tested logic
     github.ts        #   API client, pagination, typed errors, username parsing
     analytics.ts     #   totals, score, tiers, persona, languages, timeline, audit

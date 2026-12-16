@@ -1,5 +1,13 @@
 # Decisions
 
+## D-015 — React Bits components, vendored as source
+- **Date:** 2026-12-16
+- **Status:** Accepted
+- **Context:** The owner asked to use [React Bits](https://reactbits.dev) components wherever they fit. React Bits ships components as source through a shadcn registry (`/r/<Name>-<JS|TS>-<CSS|TW>.json`), not as an npm package.
+- **Decision:** Copy the TS + CSS variants into `src/components/reactbits/` unchanged, and wire them in through our tokens: Aurora (landing hero, sign-in), Rotating Text, Shiny Text, Logo Loop, Tilted Card, Spotlight Card, Star Border and Count Up. WebGL (Aurora) is lazy-loaded. Switch from `framer-motion` to `motion`, which React Bits needs, so only one copy ships.
+- **Alternatives considered:** Tailwind variants (the app uses plain CSS); rewriting the components to pass our strict lint rules (harder to update from upstream); purely decorative ones such as cursor effects (distracting in a data tool).
+- **Consequences:** Main bundle +~25 KB gzip; the motion chunk shrank (one copy instead of two). Lint exceptions are scoped to the vendored folder. React Bits' licence (MIT + Commons Clause) allows use in this free, open-source app but not reselling the components themselves.
+
 ## D-014 — Design v3 from the owner's mock-up
 - **Date:** 2026-12-16
 - **Status:** Accepted (supersedes the look of [D-012](#d-012--design-v2-zinc--emerald-sidebar-shell-geist-lucide); its structure stays)

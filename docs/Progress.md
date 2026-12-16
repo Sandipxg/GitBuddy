@@ -5,6 +5,7 @@
 - New tokens: indigo-navy + violet + cyan, Inter + Plus Jakarta Sans; violet glow backgrounds.
 - New shell: full-width top bar (breadcrumb, API requests left, theme, avatar menu) over a 68 px icon rail with tooltips; labelled drawer on mobile.
 - Landing: two-column hero with tilted product preview and black "Continue with GitHub"; brand-palette charts; hexagon achievement badges; score card with tier pill; violet-vs-cyan comparisons.
+- React Bits (T-023, D-015): Aurora hero and sign-in backgrounds, rotating hero phrase, shiny "New" pill, looping programs strip, tilting product preview, spotlight feature and tool cards, star-border CTA, count-up stat numbers. Switched `framer-motion` → `motion`.
 - Next: owner review, then refresh README screenshots (T-021).
 
 ## 2026-12-15 — Compulsory GitHub sign-in (PR 28)

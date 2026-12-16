@@ -35,6 +35,13 @@ Create one per environment (GitHub allows a single callback URL per app):
 
 Scopes are `read:user` and `user:email` (read-only); nothing to tick in the app settings.
 
+## React Bits components
+Components from [React Bits](https://reactbits.dev) live as source in `src/components/reactbits/<Name>/` (TypeScript + plain CSS variant). To add or update one, fetch its registry item and copy the `files[].content` into that folder:
+```bash
+curl -s https://reactbits.dev/r/<Name>-TS-CSS.json
+```
+(or `npx shadcn@latest add @react-bits/<Name>-TS-CSS` in a scratch project). Install any `dependencies` it lists. Keep the code as published; ESLint relaxes the React Compiler ref/purity rules for that folder only.
+
 ## Scripts
 | Command | What it does |
 |---|---|

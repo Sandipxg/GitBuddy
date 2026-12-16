@@ -125,7 +125,7 @@
   color: var(--text);
   border-color: var(--border-strong);
 }
-.lp-pill > span {
+.lp-pill > span:first-child {
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
   background: var(--accent-soft);
@@ -382,19 +382,52 @@
   font-size: 0.82rem;
   color: var(--text-subtle);
 }
-.lp-strip ul {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem 2.25rem;
-  list-style: none;
-}
-.lp-strip li {
-  font-size: 1.05rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+.lp-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+
+/* React Bits Aurora behind the hero. */
+.lp-aurora {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 520px;
+  z-index: -2;
+  opacity: 0.55;
+  pointer-events: none;
+  mask-image: linear-gradient(180deg, #000 40%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent);
+}
+html[data-theme="light"] .lp-aurora {
   opacity: 0.8;
+}
+/* Rotating phrase gets its own lines, with room for two so the layout doesn't jump. */
+.lp-rotate {
+  display: flex;
+  min-height: 2.2em;
+  align-content: flex-start;
+  overflow: hidden;
+  color: var(--brand-text);
+}
+/* Our preview has no image: let its content size the tilted card. */
+.lp-hero__visual .tilted-card__front {
+  position: relative;
+}
+.lp-hero__visual .tilted-card__body {
+  width: 100%;
+}
+.lp-cta__star {
+  margin-top: 0.5rem;
 }
 
 /* -------------------------------------------------------------- sections */
@@ -428,33 +461,29 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
-.lp-feature {
+/* Feature cards are React Bits SpotlightCards; keep them on our tokens. */
+.lp-feature.spotlight-card {
   --tone: var(--brand);
-  position: relative;
-  display: block;
-  padding: 1.5rem;
+  padding: 0;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  overflow: hidden;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  background-color: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease;
 }
-.lp-feature::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(400px 160px at 0% 0%, color-mix(in srgb, var(--tone) 10%, transparent), transparent 70%);
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-.lp-feature:hover {
-  text-decoration: none;
-  border-color: color-mix(in srgb, var(--tone) 40%, var(--border));
+.lp-feature.spotlight-card:hover {
   transform: translateY(-2px);
 }
-.lp-feature:hover::before {
-  opacity: 1;
+.lp-feature__link {
+  display: block;
+  height: 100%;
+  padding: 1.5rem;
+  color: var(--text);
+}
+.lp-feature__link:hover {
+  text-decoration: none;
+}
+.lp-feature__link p {
+  color: var(--text-muted);
 }
 .lp-feature__icon {
   position: relative;
@@ -846,13 +875,4 @@
 }
 .lp-hero__visual .lp-preview__side {
   display: none;
-}
-.lp-hero__visual .lp-preview {
-  transform: perspective(1600px) rotateY(-6deg) rotateX(2deg);
-  transform-origin: left center;
-}
-@media (max-width: 1020px) {
-  .lp-hero__visual .lp-preview {
-    transform: none;
-  }
 }

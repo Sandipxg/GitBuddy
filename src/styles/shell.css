@@ -558,12 +558,24 @@
 
 /* -------------------------------------------------------------- sign in */
 .signin {
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   background:
     radial-gradient(700px 360px at 50% 0%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 70%),
     var(--bg);
+}
+.signin__aurora {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 60vh;
+  z-index: -1;
+  opacity: 0.5;
+  pointer-events: none;
+  mask-image: linear-gradient(180deg, #000 35%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000 35%, transparent);
 }
 .signin__top {
   display: flex;

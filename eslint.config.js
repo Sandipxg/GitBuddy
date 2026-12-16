@@ -31,4 +31,16 @@ export default defineConfig([
     files: ["**/*.test.{ts,tsx}", "src/test/**"],
     rules: { "react-refresh/only-export-components": "off" },
   },
+  {
+    // Vendored React Bits sources (https://reactbits.dev), kept as published so
+    // they can be updated from the registry. They sync props into refs during
+    // render, which the React Compiler rules flag.
+    files: ["src/components/reactbits/**"],
+    rules: {
+      "react-hooks/refs": "off",
+      "react-hooks/purity": "off",
+      "react-refresh/only-export-components": "off",
+      "no-empty": "off",
+    },
+  },
 ]);

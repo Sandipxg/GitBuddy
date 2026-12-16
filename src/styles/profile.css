@@ -181,7 +181,7 @@
   background: color-mix(in srgb, var(--surface-2) 70%, transparent);
   text-align: left;
 }
-.analysis-stat span {
+.analysis-stat > span {
   font-size: 0.74rem;
   font-weight: 600;
   text-transform: uppercase;

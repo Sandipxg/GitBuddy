@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useGithubProfile } from "../hooks/useGithubProfile";
 import { useExportableAvatarSrc } from "../hooks/useExportableAvatarSrc";
 import ScoreBadge from "./ScoreBadge";
+import AnimatedValue from "./AnimatedValue";
 import LanguageChart from "./LanguageChart";
 import TimelineChart from "./TimelineChart";
 import RepoAuditPanel from "./RepoAuditPanel";
@@ -151,7 +152,9 @@ export default function ProfileCard({ username, onExportReady }: Props) {
           {stats.map((s) => (
             <div key={s.label} className="analysis-stat">
               <span>{s.label}</span>
-              <strong>{s.value}</strong>
+              <strong>
+                <AnimatedValue value={s.value} />
+              </strong>
             </div>
           ))}
         </div>

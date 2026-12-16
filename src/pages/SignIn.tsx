@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { AlertTriangle, Check, Loader2, ShieldCheck } from "lucide-react";
 import BrandMark from "../components/BrandMark";
 import GithubIcon from "../components/GithubIcon";
@@ -7,6 +7,10 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { signInWithGithub } from "../lib/authClient";
 import { onNavClick } from "../lib/navClick";
 import { safeNextPath } from "../lib/router";
+import { useDocumentTheme } from "../hooks/useDocumentTheme";
+
+const Aurora = lazy(() => import("../components/reactbits/Aurora/Aurora"));
+const AURORA = { dark: ["#5b21b6", "#22d3ee", "#8b5cf6"], light: ["#c4b5fd", "#a5f3fc", "#ddd6fe"] };
 import { useAuthStore } from "../stores/auth";
 
 const ERRORS: Record<string, string> = {
@@ -29,6 +33,7 @@ export default function SignIn({ next, unavailable = false, problem = null }: Pr
   const params = new URLSearchParams(window.location.search);
   const target = next ?? safeNextPath(params.get("next"));
   const errorCode = params.get("error");
+  const theme = useDocumentTheme();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const enableDevBypass = useAuthStore((s) => s.enableDevBypass);
@@ -48,6 +53,11 @@ export default function SignIn({ next, unavailable = false, problem = null }: Pr
 
   return (
     <div className="signin">
+      <div className="signin__aurora" aria-hidden>
+        <Suspense fallback={null}>
+          <Aurora colorStops={AURORA[theme]} amplitude={1} blend={0.6} speed={0.5} lightMode={theme === "light"} />
+        </Suspense>
+      </div>
       <header className="signin__top">
         <a href="/" className="lp-brand" onClick={onNavClick({ name: "landing" })}>
           <BrandMark />

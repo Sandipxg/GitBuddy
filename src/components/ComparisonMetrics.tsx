@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useGithubProfile } from "../hooks/useGithubProfile";
 import { useExportableAvatarSrc } from "../hooks/useExportableAvatarSrc";
 import { COMPARE_METRICS, compareValues, tally, winner, type Side } from "../lib/compare";

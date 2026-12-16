@@ -7,6 +7,8 @@ import { routeForQuery } from "../lib/search";
 import { onNavClick } from "../lib/navClick";
 import { buildPath, navigate, type Route } from "../lib/router";
 import { useRecents } from "../stores/recents";
+import { useDocumentTheme } from "../hooks/useDocumentTheme";
+import SpotlightCard from "../components/reactbits/SpotlightCard/SpotlightCard";
 
 const QUICK_STARTS: { label: string; to: Route }[] = [
   { label: "torvalds", to: { name: "analyze", username: "torvalds" } },
@@ -50,6 +52,7 @@ function UniversalSearch() {
 }
 
 export default function Home() {
+  const theme = useDocumentTheme();
   useDocumentTitle("Home");
   const hasRecents = useRecents((s) => s.profiles.length + s.repos.length + s.comparisons.length > 0);
 
@@ -78,16 +81,24 @@ export default function Home() {
           {TOOLS.map((t) => {
             const Icon = t.icon;
             return (
-              <a key={t.id} className="tool-card" href={buildPath(t.to)} onClick={onNavClick(t.to)} style={{ "--tone": t.tone } as CSSProperties}>
-                <span className="tool-card__icon" aria-hidden>
-                  <Icon size={18} strokeWidth={1.8} />
-                </span>
-                <strong>{t.title}</strong>
-                <span className="tool-card__text">{t.text}</span>
-                <span className="tool-card__go" aria-hidden>
-                  Open <ArrowRight size={14} />
-                </span>
-              </a>
+              <SpotlightCard
+                key={t.id}
+                className="tool-card-spot"
+                theme={theme}
+                spotlightColor="rgba(139, 92, 246, 0.2)"
+                style={{ "--tone": t.tone } as CSSProperties}
+              >
+                <a className="tool-card" href={buildPath(t.to)} onClick={onNavClick(t.to)}>
+                  <span className="tool-card__icon" aria-hidden>
+                    <Icon size={18} strokeWidth={1.8} />
+                  </span>
+                  <strong>{t.title}</strong>
+                  <span className="tool-card__text">{t.text}</span>
+                  <span className="tool-card__go" aria-hidden>
+                    Open <ArrowRight size={14} />
+                  </span>
+                </a>
+              </SpotlightCard>
             );
           })}
         </div>

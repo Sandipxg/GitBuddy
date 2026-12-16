@@ -111,7 +111,7 @@ Analyse any public GitHub profile, put two developers side by side, or ask **Rep
 | UI | React 19, TypeScript (strict), Vite (rolldown) |
 | Server data | TanStack Query (+ sessionStorage persister) |
 | Client state | Zustand (settings, recents, rate limit) |
-| Charts / motion | Recharts, Framer Motion |
+| Charts / motion | Recharts, Motion, [React Bits](https://reactbits.dev) components |
 | PDF | html2canvas, html-to-image, jsPDF |
 | Quality | Vitest + Testing Library, typescript-eslint, GitHub Actions CI |
 

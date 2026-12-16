@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
-import { motion } from "framer-motion";
+import AnimatedValue from "../AnimatedValue";
+import { motion } from "motion/react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ErrorState from "../ErrorState";
 import Skeleton from "../Skeleton";
@@ -33,7 +34,9 @@ export function ScoreRing({ score, verdict }: { score: number; verdict: string }
         />
       </svg>
       <span className="score-ring__label">
-        <strong>{score}</strong>
+        <strong>
+          <AnimatedValue value={score} />
+        </strong>
         <small>/ 100</small>
       </span>
     </div>
@@ -430,7 +433,9 @@ function RepoHeader({ data, a }: { data: RepoInsights; a: Assessment }) {
         {stats.map((s) => (
           <div key={s.label} className="analysis-stat">
             <span>{s.label}</span>
-            <strong>{s.value}</strong>
+            <strong>
+              <AnimatedValue value={s.value} />
+            </strong>
           </div>
         ))}
       </div>

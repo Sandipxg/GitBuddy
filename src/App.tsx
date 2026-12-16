@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import AppShell from "./components/AppShell";
 import AuthGate from "./components/AuthGate";
 import SignInRoute from "./pages/SignInRoute";

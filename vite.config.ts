@@ -50,7 +50,7 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined;
           if (id.includes("recharts") || id.includes("d3-")) return "charts";
-          if (id.includes("framer-motion") || id.includes("motion-")) return "motion";
+          if (id.includes("framer-motion") || id.includes("/motion/") || id.includes("motion-")) return "motion";
           if (id.includes("react-dom") || id.includes("/react/") || id.includes("scheduler")) return "react";
           return undefined;
         },

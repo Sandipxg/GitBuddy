@@ -4,6 +4,7 @@ _Last updated: 2026-12-15_
 
 ## 🟡 In progress
 - [ ] T-022 Design v3 from the owner's mock-up (awaiting owner review)
+- [ ] T-023 React Bits components across landing, sign-in and app (awaiting owner review)
 
 ## 🔜 Up next
 - [ ] T-021 Refresh README screenshots for design v2 and the sign-in screen
