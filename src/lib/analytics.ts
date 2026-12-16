@@ -8,7 +8,8 @@ export interface RepoTotals {
   stars: number;
   forks: number;
   watchers: number;
-  openIssues: number;
+  /** Open issues plus open pull requests: GitHub's open_issues_count counts both. */
+  openIssuesAndPulls: number;
   sizeKb: number;
   originalRepos: number;
   forkedRepos: number;
@@ -19,7 +20,7 @@ export function computeTotals(repos: readonly GitHubRepo[]): RepoTotals {
     stars: 0,
     forks: 0,
     watchers: 0,
-    openIssues: 0,
+    openIssuesAndPulls: 0,
     sizeKb: 0,
     originalRepos: 0,
     forkedRepos: 0,
@@ -28,7 +29,7 @@ export function computeTotals(repos: readonly GitHubRepo[]): RepoTotals {
     totals.stars += repo.stargazers_count || 0;
     totals.forks += repo.forks_count || 0;
     totals.watchers += repo.watchers_count || 0;
-    totals.openIssues += repo.open_issues_count || 0;
+    totals.openIssuesAndPulls += repo.open_issues_count || 0;
     totals.sizeKb += repo.size || 0;
     if (repo.fork) totals.forkedRepos++;
     else totals.originalRepos++;

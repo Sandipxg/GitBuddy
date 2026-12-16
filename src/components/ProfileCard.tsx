@@ -90,7 +90,7 @@ export default function ProfileCard({ username, onExportReady }: Props) {
     { label: "Total Stars", value: formatNumber(totals.stars) },
     { label: "Total Forks", value: formatNumber(totals.forks) },
     { label: "Following", value: formatNumber(user.following) },
-    { label: "Open Issues", value: formatNumber(totals.openIssues) },
+    { label: "Open issues + PRs", value: formatNumber(totals.openIssuesAndPulls) },
     { label: "Codebase Size", value: formatSizeKb(totals.sizeKb) },
     { label: "Active (90 days)", value: `${activeRecently} repo${activeRecently === 1 ? "" : "s"}` },
   ];

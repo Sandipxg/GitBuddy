@@ -25,7 +25,7 @@ describe("computeTotals", () => {
       stars: 5,
       forks: 1,
       watchers: 3,
-      openIssues: 4,
+      openIssuesAndPulls: 4,
       sizeKb: 100,
       originalRepos: 1,
       forkedRepos: 1,
