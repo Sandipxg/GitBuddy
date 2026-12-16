@@ -5,7 +5,7 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 ## [Unreleased]
 
 ### Changed
-- Renamed the project to **GitBuddy**.
+- Renamed the project to **GitBuddy**, now at https://gitbuddy-project.vercel.app.
 - Labelled sidebar: every page shows its name, grouped under Profiles and Open source.
 - The interface scales with screen size, so large monitors no longer look zoomed out.
 
@@ -13,7 +13,7 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 
 The first release of GitHub Analyzer as a full open-source toolkit. It grew from a profile analyzer into four tools for developers, recruiters and first-time contributors, with a completely new look.
 
-**Try it:** https://github-analyzer-eight-lemon.vercel.app
+**Try it:** https://gitbuddy-project.vercel.app
 
 ### ✨ Highlights
 
@@ -56,7 +56,7 @@ Thank you to our first contributor, **@Kadafimuamar**:
 - #63: page metadata moved from Netlify to Vercel
 
 ### 🙌 Want to contribute?
-There are open issues for every level, including [good first issues](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) with the exact files to change. You don't need any setup to run the app locally. Start with [CONTRIBUTING.md](https://github.com/Sandipxg/Github_analyzer/blob/main/CONTRIBUTING.md).
+There are open issues for every level, including [good first issues](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) with the exact files to change. You don't need any setup to run the app locally. Start with [CONTRIBUTING.md](https://github.com/Sandipxg/GitBuddy/blob/main/CONTRIBUTING.md).
 
 ## [1.0.0]
 

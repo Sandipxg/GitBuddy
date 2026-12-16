@@ -2,19 +2,19 @@
 
 Analyse any public GitHub profile, put two developers side by side, ask **Repo Buddy** whether a repository is a good first open-source contribution, and find unclaimed beginner issues from GSoC, GSSoC, CNCF and Hacktoberfest. Built with React 19, TypeScript, TanStack Query and Better Auth (sign in with GitHub).
 
-**[Live demo](https://github-analyzer-eight-lemon.vercel.app)** · **[Good first issues](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[Contributing guide](CONTRIBUTING.md)**
+**[Live demo](https://gitbuddy-project.vercel.app)** · **[Good first issues](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[Contributing guide](CONTRIBUTING.md)**
 
-[![CI](https://github.com/Sandipxg/Github_analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/Sandipxg/Github_analyzer/actions/workflows/ci.yml)
+[![CI](https://github.com/Sandipxg/GitBuddy/actions/workflows/ci.yml/badge.svg)](https://github.com/Sandipxg/GitBuddy/actions/workflows/ci.yml)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black&style=flat-square)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://www.typescriptlang.org)
 [![Vite](https://img.shields.io/badge/Vite-rolldown-646CFF?logo=vite&logoColor=white&style=flat-square)](https://vitejs.dev)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-[![Good first issues](https://img.shields.io/github/issues/Sandipxg/Github_analyzer/good%20first%20issue?label=good%20first%20issues&color=7057ff&style=flat-square)](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
-[![Hacktoberfest](https://img.shields.io/badge/Hacktoberfest-friendly-ff7518?style=flat-square)](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3Ahacktoberfest)
-[![GSSoC](https://img.shields.io/badge/GSSoC-open%20for%20contributors-e91e63?style=flat-square)](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3Agssoc)
+[![Good first issues](https://img.shields.io/github/issues/Sandipxg/GitBuddy/good%20first%20issue?label=good%20first%20issues&color=7057ff&style=flat-square)](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+[![Hacktoberfest](https://img.shields.io/badge/Hacktoberfest-friendly-ff7518?style=flat-square)](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3Ahacktoberfest)
+[![GSSoC](https://img.shields.io/badge/GSSoC-open%20for%20contributors-e91e63?style=flat-square)](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3Agssoc)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.md)
 
-> **New to open source? [Start here](https://github.com/Sandipxg/Github_analyzer/issues/67).** Every issue is labelled by difficulty (`difficulty: easy`, `medium`, `hard`) and area, with the files to look at and a checklist. Pick a [good first issue](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), comment to get it assigned, and follow [CONTRIBUTING.md](CONTRIBUTING.md). You can run the app without setting up GitHub sign-in.
+> **New to open source? [Start here](https://github.com/Sandipxg/GitBuddy/issues/67).** Every issue is labelled by difficulty (`difficulty: easy`, `medium`, `hard`) and area, with the files to look at and a checklist. Pick a [good first issue](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), comment to get it assigned, and follow [CONTRIBUTING.md](CONTRIBUTING.md). You can run the app without setting up GitHub sign-in.
 
 ---
 
@@ -144,8 +144,8 @@ More detail: [docs/Architecture.md](docs/Architecture.md).
 Requires Node 22 (see `.nvmrc`).
 
 ```bash
-git clone https://github.com/Sandipxg/Github_analyzer.git
-cd Github_analyzer
+git clone https://github.com/Sandipxg/GitBuddy.git
+cd GitBuddy
 npm install
 npm run dev        # http://localhost:5173
 ```
@@ -179,11 +179,11 @@ Contributions of every size are welcome: bug fixes, features, docs, tests and de
 
 | Start with | Link |
 |---|---|
-| Beginner-friendly | [good first issue](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) |
-| Moderate | [difficulty: medium](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22difficulty%3A+medium%22) |
-| Bigger challenges | [help wanted](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) |
-| Performance | [performance](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3Aperformance) |
-| Hacktoberfest / GSSoC | [hacktoberfest](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3Ahacktoberfest) · [gssoc](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3Agssoc) |
+| Beginner-friendly | [good first issue](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) |
+| Moderate | [difficulty: medium](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22difficulty%3A+medium%22) |
+| Bigger challenges | [help wanted](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) |
+| Performance | [performance](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3Aperformance) |
+| Hacktoberfest / GSSoC | [hacktoberfest](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3Ahacktoberfest) · [gssoc](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3Agssoc) |
 
 Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -191,8 +191,8 @@ Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 Thanks to everyone who has contributed!
 
-<a href="https://github.com/Sandipxg/Github_analyzer/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Sandipxg/Github_analyzer" alt="Contributors" />
+<a href="https://github.com/Sandipxg/GitBuddy/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Sandipxg/GitBuddy" alt="Contributors" />
 </a>
 
 ## Limitations

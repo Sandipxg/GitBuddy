@@ -1,6 +1,8 @@
 # Progress
 
 ## 2026-12-16 — Rebrand to GitBuddy
+- Repository renamed to `Sandipxg/GitBuddy`; links updated in the app, README, CONTRIBUTING, CHANGELOG and issue templates.
+- New production address: https://gitbuddy-project.vercel.app (page metadata, README, Setup, CHANGELOG; Vercel `BETTER_AUTH_URL` updated).
 - Product renamed to GitBuddy (D-016): top bar, landing, sign-in, page titles, PDF reports, OAuth app name, page metadata, README, CONTRIBUTING and docs. Wordmark "Git" + violet "Buddy".
 - Removed the sidebar's Collapse option: the labelled sidebar is the only desktop layout.
 
