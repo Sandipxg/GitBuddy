@@ -5,7 +5,6 @@ _Last updated: 2026-12-15_
 ## 🟡 In progress
 
 ## 🔜 Up next
-- [ ] T-021 Refresh README screenshots for design v2 and the sign-in screen
 
 ## 🧊 Backlog
 - [ ] Watchlist: save repos and get a summary of new beginner issues since last visit
@@ -15,6 +14,7 @@ _Last updated: 2026-12-15_
 - [ ] Playwright smoke tests
 
 ## ✅ Done (recent)
+- [x] T-021 README screenshots refreshed for design v3, plus a landing page shot (2026-12-16)
 - [x] Netlify leftovers removed: canonical/OG URLs point to Vercel, `public/_redirects` deleted (#63, community PR) (2026-12-16)
 - [x] T-023 React Bits components: Aurora, Rotating/Shiny Text, Logo Loop, Tilted/Spotlight Card, Star Border, Count Up (2026-12-16)
 - [x] T-022 Design v3 from the owner's mock-up: indigo/violet tokens, top bar + icon rail, two-column landing hero (2026-12-16)
