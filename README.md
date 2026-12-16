@@ -14,7 +14,7 @@ Analyse any public GitHub profile, put two developers side by side, ask **Repo B
 [![GSSoC](https://img.shields.io/badge/GSSoC-open%20for%20contributors-e91e63?style=flat-square)](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3Agssoc)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.md)
 
-> **New to open source? Start here.** Every issue is labelled by difficulty (`difficulty: easy`, `medium`, `hard`) and area, with the files to look at and a checklist. Pick a [good first issue](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), comment to get it assigned, and follow [CONTRIBUTING.md](CONTRIBUTING.md). You can run the app without setting up GitHub sign-in.
+> **New to open source? [Start here](https://github.com/Sandipxg/Github_analyzer/issues/67).** Every issue is labelled by difficulty (`difficulty: easy`, `medium`, `hard`) and area, with the files to look at and a checklist. Pick a [good first issue](https://github.com/Sandipxg/Github_analyzer/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), comment to get it assigned, and follow [CONTRIBUTING.md](CONTRIBUTING.md). You can run the app without setting up GitHub sign-in.
 
 ---
 
