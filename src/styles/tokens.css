@@ -91,6 +91,13 @@
   --shadow-md: var(--shadow);
   --repo-item-bg: var(--surface-2);
   --glass-bg: var(--surface-2);
+
+  /* contribution calendar */
+  --contrib-0: var(--surface-3);
+  --contrib-1: color-mix(in srgb, var(--brand) 30%, var(--surface-3));
+  --contrib-2: color-mix(in srgb, var(--brand) 55%, var(--surface-3));
+  --contrib-3: color-mix(in srgb, var(--brand) 80%, var(--surface-3));
+  --contrib-4: var(--brand);
 }
 
 html[data-theme="light"] {
