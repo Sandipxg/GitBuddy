@@ -1,4 +1,4 @@
-# GitHub Profile Analyzer & Comparer
+# GitBuddy
 
 Analyse any public GitHub profile, put two developers side by side, ask **Repo Buddy** whether a repository is a good first open-source contribution, and find unclaimed beginner issues from GSoC, GSSoC, CNCF and Hacktoberfest. Built with React 19, TypeScript, TanStack Query and Better Auth (sign in with GitHub).
 

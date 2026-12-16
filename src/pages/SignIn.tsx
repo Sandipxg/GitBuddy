@@ -62,7 +62,7 @@ export default function SignIn({ next, unavailable = false, problem = null }: Pr
         <a href="/" className="lp-brand" onClick={onNavClick({ name: "landing" })}>
           <BrandMark />
           <span>
-            GitHub <strong>Analyzer</strong>
+            Git<strong>Buddy</strong>
           </span>
         </a>
         <ThemeToggle />

@@ -54,7 +54,7 @@ const fade = {
 const FAQ = [
   {
     q: "Is it free?",
-    a: "Yes. GitHub Analyzer is free and open source under the MIT licence. You can read every line of it on GitHub.",
+    a: "Yes. GitBuddy is free and open source under the MIT licence. You can read every line of it on GitHub.",
   },
   {
     q: "Why do I need to sign in?",
@@ -112,7 +112,7 @@ function Nav() {
         <a href="/" className="lp-brand">
           <BrandMark />
           <span>
-            GitHub <strong>Analyzer</strong>
+            Git<strong>Buddy</strong>
           </span>
         </a>
         <nav className="lp-nav__links" aria-label="Sections">
@@ -141,7 +141,7 @@ function ProductPreview() {
         <span />
         <span />
         <div className="lp-preview__url">
-          <Lock size={11} /> github-analyzer.app/analyze/octocat
+          <Lock size={11} /> gitbuddy/analyze/octocat
         </div>
       </div>
       <div className="lp-preview__body">
@@ -519,7 +519,7 @@ export default function Landing() {
             <a href="/" className="lp-brand">
               <BrandMark />
               <span>
-                GitHub <strong>Analyzer</strong>
+                Git<strong>Buddy</strong>
               </span>
             </a>
             <p>Profile analytics and open-source discovery, built on the GitHub REST API.</p>
@@ -548,7 +548,7 @@ export default function Landing() {
           </div>
         </div>
         <div className="lp-container lp-footer__legal">
-          <span>© {YEAR} GitHub Analyzer · MIT licence</span>
+          <span>© {YEAR} GitBuddy · MIT licence</span>
           <span>Not affiliated with GitHub, Inc.</span>
         </div>
       </footer>

@@ -1,6 +1,6 @@
 # 🗺️ Product Roadmap
 
-This roadmap outlines the planned enhancements and future directions for the **GitHub Profile Analyzer & Comparer**.
+This roadmap outlines the planned enhancements and future directions for the **GitBuddy**.
 
 ---
 

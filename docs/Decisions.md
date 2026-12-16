@@ -1,5 +1,13 @@
 # Decisions
 
+## D-016 — Rename the product to GitBuddy
+- **Date:** 2026-12-16
+- **Status:** Accepted
+- **Context:** "GitHub Profile Analyzer" described only the first feature; the app now also checks repositories, lists program issues and tracks contributions. A name built on "GitHub" also reads like an official GitHub product.
+- **Decision:** Call the product **GitBuddy** in the UI, page titles, PDF reports, the OAuth app name, the README and docs. The wordmark is "Git" plus "Buddy" in the brand violet. Feature names stay (Repo Buddy, Programs, My contributions).
+- **Alternatives considered:** Keep the old name (too narrow); rename the GitHub repository and Vercel domain at the same time (owner's call; links and stars carry over, but it is a separate step).
+- **Consequences:** The repository slug (`Github_analyzer`), the Vercel URL and localStorage keys (`gpa-*`) are unchanged, so existing links and user settings keep working. Past changelog and progress entries keep the old name.
+
 ## D-015 — React Bits components, vendored as source
 - **Date:** 2026-12-16
 - **Status:** Accepted

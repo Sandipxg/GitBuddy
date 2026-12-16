@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-16 — Rebrand to GitBuddy
+- Product renamed to GitBuddy (D-016): top bar, landing, sign-in, page titles, PDF reports, OAuth app name, page metadata, README, CONTRIBUTING and docs. Wordmark "Git" + violet "Buddy".
+- Removed the sidebar's Collapse option: the labelled sidebar is the only desktop layout.
+
 ## 2026-12-16 — Labelled sidebar
 - Owner found the icon-only rail hard to use. The sidebar is now 15rem wide with a name next to every icon, grouped under Profiles and Open source; the breadcrumb lines up with the content.
 - A Collapse button at the bottom switches to the slim icon rail (with tooltips) and the choice is remembered. Mobile keeps the labelled drawer.

@@ -1,6 +1,6 @@
-# GitHub Profile Analyzer — Docs
+# GitBuddy — Docs
 
-A client-only React + Vite single-page app that analyzes any public GitHub profile (score, languages, activity, repository quality) and compares two developers side by side, with polished PDF export. Data comes straight from the public GitHub REST API; there is no backend.
+GitBuddy is a React + Vite app for developers, recruiters and first-time contributors: profile analysis and comparison, Repo Buddy (is this repo good for a first PR?), Programs (good first issues from GSoC, GSSoC, CNCF, Hacktoberfest…) and My contributions. Users sign in with GitHub (Better Auth on one Vercel function, no database); everything else calls the GitHub REST API from the browser.
 
 | File | Purpose |
 |---|---|

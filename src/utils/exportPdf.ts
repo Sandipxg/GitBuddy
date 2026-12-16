@@ -358,7 +358,7 @@ export async function saveCanvasAsPolishedPdf(
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(8);
     pdf.setTextColor(66, 74, 88);
-    pdf.text("GitHub Profile Analyzer", marginX, 12);
+    pdf.text("GitBuddy", marginX, 12);
     if (subtitle) {
       pdf.setFontSize(7.4);
       pdf.setTextColor(108, 116, 132);
@@ -373,7 +373,7 @@ export async function saveCanvasAsPolishedPdf(
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(36);
       pdf.setTextColor(233, 236, 242);
-      pdf.text("GitHub Profile Analyzer", pageW / 2, pageH / 2 + 6, {
+      pdf.text("GitBuddy", pageW / 2, pageH / 2 + 6, {
         align: "center",
         angle: 32,
       });
@@ -381,7 +381,7 @@ export async function saveCanvasAsPolishedPdf(
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(9);
       pdf.setTextColor(230, 232, 238);
-      pdf.text("GitHub Profile Analyzer", marginX, pageH - footerBand - 2);
+      pdf.text("GitBuddy", marginX, pageH - footerBand - 2);
     }
     pdf.setFont("helvetica", "normal");
   };

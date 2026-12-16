@@ -1,6 +1,7 @@
 # Context
 
 ## Product context
+- **Name:** GitBuddy (renamed from GitHub Profile Analyzer, D-016)
 - **Owner:** Sandip (open-source project)
 - **Domain:** developer analytics on top of the public GitHub REST API
 - **Key terms:**
@@ -40,7 +41,7 @@ Charts use `SERIES_COLORS` (`components/chartStyles.ts`): violet, cyan, pink, am
 - PDF export temporarily resets the root to 16px, so reports look the same on every screen.
 
 ### Spacing & layout
-- App shell: full-width 3.875rem top bar (logo, breadcrumb, "API requests left" pill, theme toggle, avatar menu) over a 15rem sidebar with an icon and a name for every page, grouped under Profiles and Open source, with Star on GitHub, Settings and Collapse at the bottom. Collapse shrinks it to a 4.5rem icon rail with tooltips (remembered in localStorage `gpa-sidebar-collapsed`). Below 960 px it becomes a labelled drawer.
+- App shell: full-width 3.875rem top bar (logo, breadcrumb, "API requests left" pill, theme toggle, avatar menu) over a 15rem sidebar with an icon and a name for every page, grouped under Profiles and Open source, with Star on GitHub and Settings at the bottom. Below 960 px it becomes a labelled drawer.
 - Every page opens with a left-aligned page header (`.hero`: eyebrow, title, description, input, actions) above a hairline.
 - Content max-width 80rem (1280–1440 px depending on screen); radii 8 / 12 / 16 / 22 px; cards are `--surface` with a 1 px border; `.card--glow` adds a violet corner glow.
 - Landing page (`/`, `lp-` classes): two-column hero (copy left, tilted product preview right) on a lavender gradient, black "Continue with GitHub" button (white in dark mode), 78rem sections.

@@ -2,6 +2,13 @@
 
 All notable changes to this project. Versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Changed
+- Renamed the project to **GitBuddy**.
+- Labelled sidebar: every page shows its name, grouped under Profiles and Open source.
+- The interface scales with screen size, so large monitors no longer look zoomed out.
+
 ## [2.0.0] - 2026-12-16
 
 The first release of GitHub Analyzer as a full open-source toolkit. It grew from a profile analyzer into four tools for developers, recruiters and first-time contributors, with a completely new look.
