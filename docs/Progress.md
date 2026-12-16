@@ -6,6 +6,7 @@
 - README: contributor call-to-action, issue links by difficulty, program badges, contributors image. CONTRIBUTING.md rewritten (assignment rule, run without OAuth, review times); CODE_OF_CONDUCT.md added.
 - Repository description, topics and Discussions must be set by the owner in GitHub settings (not possible from automation).
 - README screenshots refreshed for design v3, with a new landing page shot (T-021).
+- Version 2.0.0: `CHANGELOG.md` added; pinned "Start here" roadmap issue #67.
 
 ## 2026-12-16 — Design v3 (PR 29)
 - Owner rejected design v2 and three canvas directions, then supplied a mock-up; this implements it (T-022, D-014).
