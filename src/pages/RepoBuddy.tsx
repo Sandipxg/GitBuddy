@@ -100,11 +100,14 @@ export default function RepoBuddy({ owner, repo }: { owner: string | null; repo:
               <p>GSoC, GSSoC, CNCF, Hacktoberfest and more, or any GitHub organization.</p>
             </div>
             <div className="repo-presets">
-              {PROGRAMS.map((p) => (
-                <button key={p.id} type="button" className="chip" onClick={() => navigate({ name: "programs", id: p.id, org: null })}>
-                  {p.icon} {p.short}
-                </button>
-              ))}
+              {PROGRAMS.map((p) => {
+                const Icon = p.icon;
+                return (
+                  <button key={p.id} type="button" className="chip" onClick={() => navigate({ name: "programs", id: p.id, org: null })}>
+                    <Icon size={13} aria-hidden /> {p.short}
+                  </button>
+                );
+              })}
               <button type="button" className="chip chip--accent" onClick={() => navigate({ name: "programs", id: null, org: null })}>
                 Any organization <ArrowRight size={13} aria-hidden />
               </button>

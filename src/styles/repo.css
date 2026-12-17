@@ -799,7 +799,7 @@ a.badge:hover {
   width: 2.625rem;
   height: 2.625rem;
   border-radius: var(--radius);
-  font-size: 1.3rem;
+  color: var(--program);
   background: color-mix(in srgb, var(--program) 14%, transparent);
 }
 .program-card__body {
@@ -835,7 +835,10 @@ a.badge:hover {
 .program-grid--compact .program-card__icon {
   width: 2.125rem;
   height: 2.125rem;
-  font-size: 1.05rem;
+}
+.program-grid--compact .program-card__icon svg {
+  width: 1.05rem;
+  height: 1.05rem;
 }
 .programs-hint {
   text-align: center;
@@ -868,7 +871,7 @@ a.badge:hover {
   width: 3.5rem;
   height: 3.5rem;
   border-radius: var(--radius-lg);
-  font-size: 1.8rem;
+  color: var(--program);
   background: color-mix(in srgb, var(--program) 16%, transparent);
 }
 .program-header__avatar {
@@ -1386,7 +1389,7 @@ label.issue-filters__toggle {
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 10px;
-  font-size: 1.1rem;
+  color: var(--program);
   background: color-mix(in srgb, var(--program) 18%, transparent);
 }
 .credit-card__body {
@@ -1399,6 +1402,9 @@ label.issue-filters__toggle {
 }
 .credit-tag {
   --program: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
   font-size: 0.72rem;

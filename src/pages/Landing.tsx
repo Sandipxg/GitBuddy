@@ -258,14 +258,17 @@ export default function Landing() {
   useDocumentTitle(null);
   const theme = useDocumentTheme();
   const programLogos = [
-    ...PROGRAMS.map((p) => ({
-      node: (
-        <span className="lp-logo">
-          <span aria-hidden>{p.icon}</span> {p.short}
-        </span>
-      ),
-      title: p.name,
-    })),
+    ...PROGRAMS.map((p) => {
+      const Icon = p.icon;
+      return {
+        node: (
+          <span className="lp-logo">
+            <Icon size={15} aria-hidden /> {p.short}
+          </span>
+        ),
+        title: p.name,
+      };
+    }),
     { node: <span className="lp-logo">Any GitHub org</span>, title: "Any GitHub organization" },
   ];
 

@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import { findProgram, programsForRepo } from "./programs";
 import type { ContributionPR, ContributionRepoMeta, ContributionsData } from "./types";
 
@@ -7,7 +8,7 @@ export interface Credit {
   key: string;
   programId: string;
   label: string;
-  icon: string;
+  icon: LucideIcon;
   color: string;
 }
 

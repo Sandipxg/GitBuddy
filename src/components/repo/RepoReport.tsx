@@ -352,17 +352,20 @@ function ProgramBadges({ fullName, topics }: { fullName: string; topics: string[
   return (
     <div className="repo-programs">
       <span>Part of</span>
-      {programs.map((p) => (
-        <button
-          key={p.id}
-          type="button"
-          className="chip"
-          title={`More ${p.short} projects and issues`}
-          onClick={() => navigate({ name: "programs", id: p.id, org: null })}
-        >
-          {p.icon} {p.short}
-        </button>
-      ))}
+      {programs.map((p) => {
+        const Icon = p.icon;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            className="chip"
+            title={`More ${p.short} projects and issues`}
+            onClick={() => navigate({ name: "programs", id: p.id, org: null })}
+          >
+            <Icon size={13} aria-hidden /> {p.short}
+          </button>
+        );
+      })}
     </div>
   );
 }

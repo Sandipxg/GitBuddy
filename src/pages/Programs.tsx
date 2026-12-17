@@ -270,14 +270,15 @@ function ProgramDetail({ program, org }: { program?: Program; org?: string }) {
   // Freeze the date-dependent query per view so the cache key is stable across renders.
   const repoQuery = useMemo(() => programRepoQuery(scope.repoScope), [scope.repoScope]);
   const issueQuery = programIssueQuery(scope.issueScope);
+  const ProgramIcon = program?.icon;
 
   return (
     <div className="program-detail" style={program ? ({ "--program": program.color } as CSSProperties) : undefined}>
       <header className="card-vignette program-header">
-        {program ? (
+        {program && ProgramIcon ? (
           <>
             <span className="program-header__icon" aria-hidden>
-              {program.icon}
+              <ProgramIcon size={28} />
             </span>
             <div className="program-header__body">
               <span className="program-kind">{program.kind}</span>
@@ -361,29 +362,32 @@ export default function Programs({ id, org }: { id: string | null; org: string |
       <section className="content">
         {id && !program && <p className="empty-panel-message">Unknown program "{id}". Pick one below.</p>}
         <nav className={`program-grid${program || org ? " program-grid--compact" : ""}`} aria-label="Programs">
-          {PROGRAMS.map((p) => (
-            <a
-              key={p.id}
-              href={`/programs/${p.id}`}
-              className={`program-card${selected === p.id ? " is-active" : ""}`}
-              style={{ "--program": p.color } as CSSProperties}
-              aria-current={selected === p.id ? "page" : undefined}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                e.preventDefault();
-                navigate({ name: "programs", id: p.id, org: null });
-              }}
-            >
-              <span className="program-card__icon" aria-hidden>
-                {p.icon}
-              </span>
-              <span className="program-card__body">
-                <strong>{p.short}</strong>
-                <small>{p.kind}</small>
-                <span className="program-card__tagline">{p.tagline}</span>
-              </span>
-            </a>
-          ))}
+          {PROGRAMS.map((p) => {
+            const Icon = p.icon;
+            return (
+              <a
+                key={p.id}
+                href={`/programs/${p.id}`}
+                className={`program-card${selected === p.id ? " is-active" : ""}`}
+                style={{ "--program": p.color } as CSSProperties}
+                aria-current={selected === p.id ? "page" : undefined}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                  e.preventDefault();
+                  navigate({ name: "programs", id: p.id, org: null });
+                }}
+              >
+                <span className="program-card__icon" aria-hidden>
+                  <Icon size={20} />
+                </span>
+                <span className="program-card__body">
+                  <strong>{p.short}</strong>
+                  <small>{p.kind}</small>
+                  <span className="program-card__tagline">{p.tagline}</span>
+                </span>
+              </a>
+            );
+          })}
         </nav>
 
         {program ? (
