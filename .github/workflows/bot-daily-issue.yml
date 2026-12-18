@@ -18,6 +18,10 @@ on:
         type: choice
         options: [rotation, easy, medium, hard]
         default: rotation
+      debug:
+        description: Show Claude's full output in the log (the log is public)
+        type: boolean
+        default: false
 
 concurrency:
   group: bot-daily-issue
@@ -74,6 +78,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
+          show_full_output: ${{ inputs.debug == true }}
           claude_args: >-
             --max-turns 40
             --allowedTools "Read,Glob,Grep,Write,Bash(git log:*),Bash(git show:*)"
