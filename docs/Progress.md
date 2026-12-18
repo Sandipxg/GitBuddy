@@ -8,6 +8,13 @@
 - Landing nav and footer moved to `components/SiteChrome.tsx` so both public pages share them.
 - Fix: `api/` runs on Vercel as native ES modules, so relative imports in the leaderboard function graph use `.js` extensions (the first deploy failed with FUNCTION_INVOCATION_FAILED).
 - The check panel is now a username field and a "Check rank" button; signed-out users are sent to GitHub sign-in and the check runs on return. Signing in as a different account checks that account (you can only check your own rank).
+- Leaderboard mobile pass (checked on iPhone SE, iPhone 13 and Galaxy S9+):
+  - Nothing is cut off at 320 px wide.
+  - Long names are shortened with "…", and each row shows its league.
+  - Before a check, the board comes first and a compact "your card" note sits below it.
+  - Every button is at least 32 px tall.
+  - The username field uses 16 px text, so iOS Safari doesn't zoom in.
+  - The top bar says "Open app" on narrow phones.
 - Leaderboard page compacted to fit one screen: the intro and rules text are gone, the heading sits beside the form, rows are tighter, the board scrolls inside the frame on desktop, badges are small chips, and the README snippet is behind a "Add this card to your GitHub README" toggle.
 - Fix: "Check rank" now shows "Opening GitHub…" while sign-in starts, shows an error if sign-in can't start (it failed silently before), and confirms a finished check with your rank and a link to your card.
 - GitBuddy Pulse (D-018): own activity score out of 100 over the last 12 months, six leagues, levels and 11 badges. Stats from one GitHub GraphQL request with the user's own token. Migrations `002` and `003` applied.
