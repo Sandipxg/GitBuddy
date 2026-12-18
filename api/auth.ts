@@ -67,6 +67,21 @@ function createAuth() {
 let instance: ReturnType<typeof createAuth> | null = null;
 const getAuth = () => (instance ??= createAuth());
 
+/**
+ * The GitHub login of the signed-in user, read from the session cookie
+ * (cookie cache, no database). Null when signed out or sign-in isn't configured.
+ */
+export async function sessionLogin(request: Request): Promise<string | null> {
+  if (missingConfig().length > 0) return null;
+  try {
+    const session = await getAuth().api.getSession({ headers: request.headers });
+    const login = (session?.user as { login?: unknown } | undefined)?.login;
+    return typeof login === "string" && login ? login : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Undo the vercel.json rewrite: /api/auth?__path=a/b → /api/auth/a/b. */
 export function normalizeUrl(raw: string): string {
   const url = new URL(raw);

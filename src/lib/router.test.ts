@@ -65,3 +65,11 @@ describe("safeNextPath", () => {
     }
   });
 });
+
+describe("leaderboard route", () => {
+  it("parses and builds /leaderboard", () => {
+    expect(parseRoute("/leaderboard")).toEqual({ name: "leaderboard" });
+    expect(buildPath({ name: "leaderboard" })).toBe("/leaderboard");
+    expect(parseRoute("/leaderboard/extra")).toEqual({ name: "not_found" });
+  });
+});

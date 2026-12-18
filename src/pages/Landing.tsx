@@ -1,16 +1,15 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
+import { lazy, Suspense, type CSSProperties } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, Check, CircleCheck, FileDown, GitPullRequestArrow, Lock, Search, ShieldCheck, Star } from "lucide-react";
 import BrandMark from "../components/BrandMark";
+import { PrimaryCta, SiteFooter, SiteNav } from "../components/SiteChrome";
 import GithubIcon from "../components/GithubIcon";
-import ThemeToggle from "../components/ThemeToggle";
-import { authClient, signInWithGithub } from "../lib/authClient";
 import { TOOLS } from "../components/tools";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { SCORE_WEIGHTS, TIERS } from "../lib/analytics";
 import { onNavClick } from "../lib/navClick";
 import { PROGRAMS } from "../lib/programs";
-import { buildPath, type Route } from "../lib/router";
+import { buildPath } from "../lib/router";
 import { useDocumentTheme } from "../hooks/useDocumentTheme";
 import LogoLoop from "../components/reactbits/LogoLoop/LogoLoop";
 import RotatingText from "../components/reactbits/RotatingText/RotatingText";
@@ -23,8 +22,6 @@ import TiltedCard from "../components/reactbits/TiltedCard/TiltedCard";
 const Aurora = lazy(() => import("../components/reactbits/Aurora/Aurora"));
 
 const REPO_URL = "https://github.com/Sandipxg/GitBuddy";
-const APP: Route = { name: "home" };
-const YEAR = new Date().getFullYear();
 const SHINY = { dark: { color: "#a6abcf", shineColor: "#ffffff" }, light: { color: "#565a78", shineColor: "#7c3aed" } };
 const AURORA = { dark: ["#5b21b6", "#22d3ee", "#8b5cf6"], light: ["#c4b5fd", "#a5f3fc", "#ddd6fe"] };
 
@@ -77,62 +74,6 @@ const FAQ = [
     a: "It scores five things out of 100: recent activity, how maintainers handle pull requests, open beginner issues, contributor docs and community health. Archived repos are always flagged.",
   },
 ];
-
-/** Primary call to action: GitHub sign-in when signed out, the app when signed in. */
-function PrimaryCta({ size = "lg", label, github = false }: { size?: "sm" | "lg"; label?: string; github?: boolean }) {
-  const { data } = authClient.useSession();
-  const signedIn = !!data?.user;
-  const cls = `btn ${github ? "btn--github" : "btn--primary"} btn--${size}`;
-  if (signedIn) {
-    return (
-      <a className={cls} href="/app" onClick={onNavClick(APP)}>
-        Open the app <ArrowRight size={size === "lg" ? 16 : 14} aria-hidden />
-      </a>
-    );
-  }
-  return (
-    <button type="button" className={cls} onClick={() => void signInWithGithub("/app")}>
-      <GithubIcon size={size === "lg" ? 17 : 14} /> {label ?? "Sign in with GitHub"}
-    </button>
-  );
-}
-
-function Nav() {
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  return (
-    <header className={`lp-nav${scrolled ? " is-scrolled" : ""}`}>
-      <div className="lp-container lp-nav__inner">
-        <a href="/" className="lp-brand">
-          <BrandMark />
-          <span>
-            Git<strong>Buddy</strong>
-          </span>
-        </a>
-        <nav className="lp-nav__links" aria-label="Sections">
-          <a href="#demo">Demo</a>
-          <a href="#features">Features</a>
-          <a href="#repo-buddy">Repo Buddy</a>
-          <a href="#how">How it works</a>
-          <a href="#faq">FAQ</a>
-        </nav>
-        <div className="lp-nav__actions">
-          <a className="icon-button lp-nav__gh" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub">
-            <GithubIcon />
-          </a>
-          <ThemeToggle />
-          <PrimaryCta size="sm" label="Sign in" />
-        </div>
-      </div>
-    </header>
-  );
-}
 
 function ProductPreview() {
   return (
@@ -277,7 +218,7 @@ export default function Landing() {
       <a className="skip-link" href="#top">
         Skip to content
       </a>
-      <Nav />
+      <SiteNav current="landing" />
 
       <main id="top">
         <section className="lp-hero">
@@ -540,45 +481,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="lp-footer">
-        <div className="lp-container lp-footer__inner">
-          <div className="lp-footer__brand">
-            <a href="/" className="lp-brand">
-              <BrandMark />
-              <span>
-                Git<strong>Buddy</strong>
-              </span>
-            </a>
-            <p>Profile analytics and open-source discovery, built on the GitHub REST API.</p>
-          </div>
-          <div className="lp-footer__cols">
-            <div>
-              <strong>Product</strong>
-              {TOOLS.map((t) => (
-                <a key={t.id} href={buildPath(t.to)} onClick={onNavClick(t.to)}>
-                  {t.title}
-                </a>
-              ))}
-            </div>
-            <div>
-              <strong>Project</strong>
-              <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
-                Source code
-              </a>
-              <a href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer">
-                Report an issue
-              </a>
-              <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noopener noreferrer">
-                Contributing
-              </a>
-            </div>
-          </div>
-        </div>
-        <div className="lp-container lp-footer__legal">
-          <span>© {YEAR} GitBuddy · MIT licence</span>
-          <span>Not affiliated with GitHub, Inc.</span>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

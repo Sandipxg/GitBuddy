@@ -39,11 +39,15 @@ flowchart LR
 ## Folder structure
 ```
 api/
-  auth.ts            # Vercel function: Better Auth handler for /api/auth/* (GitHub OAuth, cookie sessions)
+  auth.ts            # Vercel function: Better Auth handler for /api/auth/* (GitHub OAuth, cookie sessions); sessionLogin()
+  leaderboard.ts     # Vercel function: GET board, POST rank check for the signed-in user
+db/
+  migrations/        # idempotent SQL for Neon Postgres (leaderboard tables)
 src/
   App.tsx            # landing, /signin, or AuthGate + AppShell + route switch
   main.tsx           # providers (Query persister), theme bootstrap
-  pages/             # Landing (/), SignIn (/signin), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
+  server/            # leaderboard rules (limits, blocks), DevTrack-style scoring, GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
+  pages/             # Landing (/), SignIn (/signin), Leaderboard (/leaderboard), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
   components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, charts, dialogs…)
     reactbits/       #   vendored React Bits sources (TS + CSS): Aurora, CountUp, LogoLoop, RotatingText, ShinyText, SpotlightCard, StarBorder, TiltedCard, GradientText
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
@@ -91,6 +95,26 @@ sequenceDiagram
 ```
 Every route except `/` and `/signin` renders inside `AuthGate`. Errors from GitHub send the user to `/signin?error=…`. Sign-out clears the cookies, the in-memory token, the query cache and sessionStorage.
 
+
+### Leaderboard
+```mermaid
+sequenceDiagram
+  participant B as Browser (/leaderboard)
+  participant F as api/leaderboard.ts
+  participant A as Better Auth (cookie)
+  participant DB as Neon Postgres
+  participant G as api.github.com
+  B->>F: GET /api/leaderboard?limit=50 (every 20 s, CDN-cached 10 s)
+  F->>DB: all entries (raw activity)
+  F->>F: score, tier, XP, rank (src/server/scoring.ts)
+  B->>F: POST /api/leaderboard (session cookie + Bearer GitHub token)
+  F->>A: sessionLogin(cookie) → login
+  F->>DB: IP blocked? IP 10-min/24-h counters, then per-login 24-h counter
+  F->>G: GraphQL contributions (user's token), then lifetime totals per year
+  F->>DB: upsert activity, read all, rank
+  F-->>B: { entry, total, previousRank, checksLeft }
+```
+Signed-out visitors press "Sign in with GitHub"; a session-storage flag makes the check run automatically after the redirect back to `/leaderboard`. Rules live in `src/server/leaderboard.ts` ([D-017](./Decisions.md#d-017--live-leaderboard-on-neon-postgres)); scoring and ranking are adapted from DevTrack in `src/server/scoring.ts` ([D-018](./Decisions.md#d-018--devtrack-ranking-rules-for-the-leaderboard)); schema in [Database](./Database.md); endpoints in [API](./API.md).
 
 ### Loading a profile
 ```mermaid
@@ -199,6 +223,7 @@ Average of four rates: original (not a fork), described, licensed, has a homepag
 | api.github.com | All profile, repository and search data | signed-in user's OAuth token (memory only) |
 | github.com OAuth | Sign-in | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
 | ghchart.rshah.org | Contribution calendar image | none |
+| Neon Postgres | Leaderboard entries, rate-limit counters, IP blocks | `DATABASE_URL` |
 
 ## Security notes
 - Sign-in is compulsory for the app (`/app` and every tool); the landing page and `/signin` are public.
@@ -207,6 +232,7 @@ Average of four rates: original (not a fork), described, licensed, has a homepag
 - In the browser the access token is held in memory only: never in localStorage, and excluded from the persisted query cache (`meta.persist: false`). It is sent only as an `Authorization` header to `api.github.com`.
 - The `?next=` redirect after sign-in only accepts same-site paths (`safeNextPath`).
 - Secrets are server-only env vars; `.env` is git-ignored and `.env.example` holds names only.
+- Leaderboard: reading is public; a rank check needs a GitHub session and always ranks the signed-in account (`sessionLogin`), never a typed username. The server reads activity from GitHub with the user's own token (Bearer header, checked against the session, never stored) and computes the score itself. Limits: 3 checks per account per 24 h; more than 10 checks in 10 min or 30 in 24 h from one IP blocks it for 24 h (blocked IPs can still read). IPs are stored only as `sha256(LEADERBOARD_SALT + ip)`. Organizations can't join (GraphQL `user` doesn't resolve them). All SQL is parameterised.
 
 ### My contributions
 `/contributions/:user` calls `fetchContributions`: a search for `is:pr author:X -user:X is:merged` (latest 100), a count of open PRs, and one repository search with `repo:` qualifiers for metadata (stars, language, topics) of the top 20 repos. `lib/contributions.ts` credits each PR to programs ([D-011](./Decisions.md#d-011--infer-program-credits-from-labels-topics-and-organizations)) and builds the summary and Markdown export.

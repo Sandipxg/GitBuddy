@@ -11,6 +11,7 @@ import "./styles/shell.css";
 import "./styles/search.css";
 import "./styles/home.css";
 import "./styles/landing.css";
+import "./styles/leaderboard.css";
 import "./styles/profile.css";
 import "./styles/compare.css";
 import "./styles/repo.css";

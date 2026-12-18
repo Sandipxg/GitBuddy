@@ -1,5 +1,28 @@
 # Decisions
 
+## D-018 — DevTrack ranking rules for the leaderboard
+- **Date:** 2026-12-18
+- **Status:** Accepted (replaces the scoring part of D-017)
+- **Context:** The owner asked to take the leaderboard's ranking logic from DevTrack (Priyanshu-byte-coder/devtrack, MIT), an open-source developer leaderboard. D-017 ranked by the profile popularity score (stars, forks, followers), which rewards fame rather than work.
+- **Decision:**
+  - Adapt DevTrack's score v2 (consistency, impact, volume, breadth; log-scaled plus cohort percentile; 0–1000), tie-break order, tiers (Bronze → Legend), XP/levels, current-streak rule and profile-README exclusion, keeping only its all-time board. Code in `src/server/scoring.ts` and `src/server/githubStats.ts`, with the MIT notice in file headers and in `THIRD_PARTY_NOTICES.md`.
+  - Stats come from GitHub's GraphQL `contributionsCollection` (two requests per check), using the **signed-in user's own token**, sent by the browser as a Bearer header and never stored. The server checks `viewer.login` matches the session, so users can still only rank themselves.
+  - Store raw activity per user; compute scores and ranks on read, since the percentile half depends on everyone on the board.
+- **Alternatives considered:** keep the popularity score (not what the owner asked for); store a score at check time (goes stale as the board grows, because scores are relative); call GraphQL with the OAuth app's credentials (GraphQL needs a user or installation token, and the user's token also counts private contributions they show on their profile).
+- **Consequences:** Migration 002 drops the old score columns and clears old entries. Scores move as others join, which is intended ("live"). Reading the board loads every row; fine for thousands of entries, precompute beyond that.
+
+## D-017 — Live leaderboard on Neon Postgres
+- **Date:** 2026-12-18
+- **Status:** Accepted
+- **Context:** The owner wants a public, live leaderboard on its own page (`/leaderboard`, in the top navbar): users check their rank, get placed on the board, re-checks update the rank, and rows link to GitHub profiles. Checking requires GitHub sign-in (so people rank themselves); each account may check 3 times a day; spammers' IPs are blocked for 24 h. The app had no server storage (D-013).
+- **Decision:**
+  - **Storage:** Neon Postgres (the owner's default database), project `gitbuddy` in `aws-us-east-1` next to the Vercel functions, accessed with `@neondatabase/serverless` over HTTP. Three tables: entries, fixed-window counters, IP blocks (see [Database](./Database.md)).
+  - **Server-side scoring:** the function reads the GitHub login from the Better Auth session cookie and computes the score itself, so the board can't be faked (scoring rules: D-018).
+  - **Spam:** blocks and per-IP limits run before any GitHub call; IPs are stored as salted hashes.
+  - **Live:** the page polls every 20 s; GET is CDN-cached for 10 s.
+- **Alternatives considered:** Upstash Redis (sorted sets fit leaderboards, but it adds a second vendor; Postgres handles this load with one index); Orchid ORM (the default ORM, but three small tables and five queries don't justify the setup in serverless functions; revisit if the schema grows); typed usernames without sign-in (anyone could add anyone; the owner chose sign-in); WebSockets for "live" (Vercel functions don't hold connections; 20 s polling is enough).
+- **Consequences:** The app now has a database and migrations (`db/migrations/`). Production needs `DATABASE_URL`; local dev works without it (in-memory).
+
 ## D-016 — Rename the product to GitBuddy
 - **Date:** 2026-12-16
 - **Status:** Accepted
