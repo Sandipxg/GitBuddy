@@ -1,113 +1,116 @@
 import { describe, expect, it } from "vitest";
 import {
-  absoluteProgress,
+  BADGE_RULES,
+  badgesFor,
   currentStreak,
-  levelFromXp,
-  percentile,
-  profileReadmeCommits,
-  rankCohort,
-  relativeWeight,
-  scoreCohort,
-  tierForScore,
-  xpForLevel,
-  xpFromTotals,
+  leagueFor,
+  levelFor,
+  longestStreak,
+  PULSE_PARTS,
+  pulse,
+  rankEntries,
+  saturate,
   type ActivityStats,
 } from "./scoring";
 
-const idle: ActivityStats = { activeDays: 0, streak: 0, commits: 0, prs: 0, reviews: 0, repos: 0 };
-const maxed: ActivityStats = { activeDays: 365, streak: 365, commits: 2000, prs: 300, reviews: 0, repos: 50 };
+const idle: ActivityStats = { activeWeeks: 0, currentStreak: 0, longestStreak: 0, contributions: 0, commits: 0, prs: 0, reviews: 0, repos: 0 };
+const busy: ActivityStats = { activeWeeks: 50, currentStreak: 9, longestStreak: 40, contributions: 1500, commits: 1200, prs: 80, reviews: 30, repos: 12 };
 
-describe("scoreCohort", () => {
-  it("gives idle users 0, whatever the cohort", () => {
-    expect(scoreCohort([idle])).toEqual([0]);
-    expect(scoreCohort([idle, idle, maxed])[0]).toBe(0);
+describe("pulse", () => {
+  it("has parts worth 100 points", () => {
+    expect(PULSE_PARTS.reduce((s, p) => s + p.points, 0)).toBe(100);
   });
 
-  it("scores a lone user on absolute progress only", () => {
-    expect(scoreCohort([maxed])).toEqual([1000]);
-    const half = { ...idle, commits: 44 }; // log1p(44)/log1p(2000) ≈ 0.5
-    expect(scoreCohort([half])[0]).toBe(Math.round(1000 * 0.25 * absoluteProgress(44, 2000)));
+  it("is 0 for no activity and stays under 100", () => {
+    expect(pulse(idle)).toBe(0);
+    const huge = pulse({ ...busy, activeWeeks: 52, commits: 1e6, prs: 1e5, reviews: 1e5, repos: 1e4, longestStreak: 365 });
+    expect(huge).toBeLessThan(100);
+    expect(huge).toBeGreaterThan(90);
   });
 
-  it("log-scales volume, so spam pays less and less", () => {
-    const [a, b, c] = [10, 100, 1000].map((commits) => scoreCohort([{ ...idle, commits }])[0]);
-    expect(b - a).toBeGreaterThan(0);
-    expect(c - b).toBeLessThan(b - a + 20);
+  it("gives half a part's points at its half value", () => {
+    expect(saturate(25, 25)).toBe(0.5);
+    expect(pulse({ ...idle, prs: 25 })).toBe(12.5);
   });
 
-  it("blends in percentile as the cohort grows", () => {
-    expect(relativeWeight(1)).toBe(0);
-    expect(relativeWeight(11)).toBeCloseTo(0.25);
-    expect(relativeWeight(21)).toBe(0.5);
-    expect(relativeWeight(500)).toBe(0.5);
-    expect(percentile(5, [1, 5, 9])).toBe(0.5);
-    expect(percentile(5, [5, 5])).toBe(0.5);
-  });
-});
-
-describe("tiers, XP and levels", () => {
-  it("maps scores to tiers", () => {
-    expect([0, 199, 200, 400, 600, 750, 899, 900, 1000].map(tierForScore)).toEqual([
-      "bronze",
-      "bronze",
-      "silver",
-      "gold",
-      "platinum",
-      "diamond",
-      "diamond",
-      "legend",
-      "legend",
-    ]);
+  it("rewards early progress more than piling on", () => {
+    const gain = (from: number, to: number) => pulse({ ...idle, commits: to }) - pulse({ ...idle, commits: from });
+    expect(gain(0, 100)).toBeGreaterThan(gain(1000, 1100) * 5);
   });
 
-  it("derives XP from lifetime totals and levels from XP", () => {
-    expect(xpFromTotals({ commits: 3, prs: 2, reviews: 1 })).toBe(30 + 80 + 15);
-    expect(xpForLevel(1)).toBe(0);
-    expect(xpForLevel(2)).toBe(100);
-    expect(levelFromXp(0)).toBe(1);
-    expect(levelFromXp(99)).toBe(1);
-    expect(levelFromXp(100)).toBe(2);
-    expect(levelFromXp(xpForLevel(10))).toBe(10);
-    expect(levelFromXp(xpForLevel(10) - 1)).toBe(9);
+  it("ignores negative and non-finite values", () => {
+    expect(pulse({ ...idle, prs: -5, commits: Number.NaN })).toBe(0);
   });
 });
 
-describe("rankCohort", () => {
-  it("sorts by score, then legacy score, then login", () => {
-    const ranked = rankCohort([
-      { login: "zed", ...idle },
-      { login: "amy", ...idle },
-      { login: "max", ...maxed },
+describe("leagues and levels", () => {
+  it("maps Pulse to leagues", () => {
+    expect([0, 14.9, 15, 30, 50, 65, 79.9, 80].map(leagueFor)).toEqual([
+      "spark",
+      "spark",
+      "flame",
+      "blaze",
+      "comet",
+      "nova",
+      "nova",
+      "supernova",
     ]);
-    expect(ranked.map((e) => [e.login, e.rank, e.tier])).toEqual([
-      ["max", 1, "legend"],
-      ["amy", 2, "bronze"],
-      ["zed", 3, "bronze"],
-    ]);
+  });
+
+  it("grows the level with the square root of contributions", () => {
+    expect([0, 9, 10, 40, 90, 1000].map(levelFor)).toEqual([1, 1, 2, 3, 4, 11]);
   });
 });
 
-describe("currentStreak", () => {
+describe("badges", () => {
+  it("awards nothing for no activity and no rank", () => {
+    expect(badgesFor(idle, null)).toEqual([]);
+  });
+
+  it("awards activity and rank badges in display order", () => {
+    const ids = badgesFor(busy, 2).map((b) => b.id);
+    expect(ids).toEqual(["podium", "marathon", "every-week", "commit-machine", "pr-pro", "reviewer", "explorer", "centurion", "on-fire", "first-pr"]);
+    expect(badgesFor(busy, 7).map((b) => b.id)).toContain("top10");
+    expect(badgesFor(busy, 11).map((b) => b.id)).not.toContain("top10");
+  });
+
+  it("has unique ids", () => {
+    expect(new Set(BADGE_RULES.map((b) => b.id)).size).toBe(BADGE_RULES.length);
+  });
+});
+
+describe("rankEntries", () => {
+  it("sorts by Pulse, then contributions, then join time, then login", () => {
+    const at = (m: number) => `2026-12-18T00:0${m}:00.000Z`;
+    const ranked = rankEntries([
+      { login: "late", firstCheckedAt: at(5), ...idle, contributions: 3 },
+      { login: "early", firstCheckedAt: at(1), ...idle, contributions: 3 },
+      { login: "more", firstCheckedAt: at(9), ...idle, contributions: 4 },
+      { login: "star", firstCheckedAt: at(9), ...busy },
+    ]);
+    expect(ranked.map((e) => [e.login, e.rank])).toEqual([
+      ["star", 1],
+      ["more", 2],
+      ["early", 3],
+      ["late", 4],
+    ]);
+    expect(ranked[0]).toMatchObject({ league: leagueFor(pulse(busy)), level: levelFor(1500) });
+    expect(ranked[0].badges.map((b) => b.id)).toContain("podium");
+  });
+});
+
+describe("streaks", () => {
+  const days = (list: [string, number][]) => list.map(([date, count]) => ({ date, count }));
   const now = new Date("2026-12-18T15:00:00Z");
-  it("counts the run ending today or yesterday", () => {
-    expect(currentStreak(["2026-12-16", "2026-12-17", "2026-12-18"], now)).toBe(3);
-    expect(currentStreak(["2026-12-14", "2026-12-16", "2026-12-17"], now)).toBe(2);
-  });
-  it("is 0 when the last active day is older", () => {
-    expect(currentStreak(["2026-12-15", "2026-12-16"], now)).toBe(0);
-    expect(currentStreak([], now)).toBe(0);
-  });
-});
 
-describe("profileReadmeCommits", () => {
-  it("sums commits to login/login per day, case-insensitively", () => {
-    const map = profileReadmeCommits("Octo", [
-      { repository: { nameWithOwner: "octo/OCTO" }, contributions: { nodes: [
-        { occurredAt: "2026-12-01T10:00:00Z", commitCount: 2 },
-        { occurredAt: "2026-12-01T18:00:00Z", commitCount: 1 },
-      ] } },
-      { repository: { nameWithOwner: "octo/app" }, contributions: { nodes: [{ occurredAt: "2026-12-01T10:00:00Z", commitCount: 9 }] } },
-    ]);
-    expect(map.get("2026-12-01")).toBe(3);
+  it("finds the longest run", () => {
+    expect(longestStreak(days([["2026-01-01", 1], ["2026-01-02", 3], ["2026-01-03", 0], ["2026-01-04", 1], ["2026-01-05", 1], ["2026-01-06", 2]]))).toBe(3);
+    expect(longestStreak([])).toBe(0);
+  });
+
+  it("counts the current streak back from today, or from yesterday if today is quiet", () => {
+    expect(currentStreak(days([["2026-12-16", 1], ["2026-12-17", 1], ["2026-12-18", 2]]), now)).toBe(3);
+    expect(currentStreak(days([["2026-12-16", 1], ["2026-12-17", 1], ["2026-12-18", 0]]), now)).toBe(2);
+    expect(currentStreak(days([["2026-12-15", 1], ["2026-12-16", 1]]), now)).toBe(0);
   });
 });

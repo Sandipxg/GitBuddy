@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ExternalLink, Flame, Loader2, Medal, Radio, ShieldCheck, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, Award, Check, Copy, ExternalLink, Flame, Loader2, Lock, Medal, Radio, ShieldCheck, Trophy } from "lucide-react";
 import GithubIcon from "../components/GithubIcon";
 import { SiteFooter, SiteNav } from "../components/SiteChrome";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -11,8 +11,10 @@ import {
   checkMyRank,
   fetchBoard,
   LeaderboardApiError,
-  TIER_COLORS,
-  TIER_LABELS,
+  BADGE_RULES,
+  LEAGUE_COLORS,
+  LEAGUE_LABELS,
+  readmeSnippet,
   type CheckResult,
   type RankedEntry,
 } from "../lib/leaderboard";
@@ -52,21 +54,27 @@ function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
           <span>
             @{entry.displayLogin}
             <span className="lb-meta">Lv {entry.level}</span>
-            {entry.streak > 0 && (
-              <span className="lb-meta" title={`${entry.streak}-day streak`}>
+            {entry.currentStreak > 0 && (
+              <span className="lb-meta" title={`${entry.currentStreak}-day streak`}>
                 <Flame size={12} aria-hidden />
-                {entry.streak}
+                {entry.currentStreak}
+              </span>
+            )}
+            {entry.badges.length > 0 && (
+              <span className="lb-meta" title={entry.badges.map((b) => b.label).join(", ")}>
+                <Award size={12} aria-hidden />
+                {entry.badges.length}
               </span>
             )}
             {me && <em className="lb-you">You</em>}
           </span>
         </span>
-        <span className="lb-tier" style={{ color: TIER_COLORS[entry.tier] }}>
-          {TIER_LABELS[entry.tier]}
+        <span className="lb-tier" style={{ color: LEAGUE_COLORS[entry.league] }}>
+          {LEAGUE_LABELS[entry.league]}
         </span>
-        <span className="lb-score">
-          {formatNumber(entry.score)}
-          <small>pts</small>
+        <span className="lb-score" title="Pulse, out of 100">
+          {entry.score.toFixed(1)}
+          <small>pulse</small>
         </span>
         <ExternalLink className="lb-out" size={15} aria-hidden />
       </a>
@@ -74,35 +82,148 @@ function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
   );
 }
 
-function ResultCard({ result }: { result: CheckResult }) {
-  const { entry, total, previousRank, checksLeft } = result;
-  const moved = previousRank === null ? null : previousRank - entry.rank;
+function Movement({ result }: { result: CheckResult }) {
+  const moved = result.previousRank === null ? null : result.previousRank - result.entry.rank;
   return (
-    <div className="lb-result" role="status">
-      <img src={avatar(entry.avatarUrl, 128)} alt="" width={56} height={56} referrerPolicy="no-referrer" />
-      <div className="lb-result__text">
-        <span className="lb-result__kicker">{previousRank === null ? "You're on the board" : "Rank updated"}</span>
-        <strong>
-          #{formatNumber(entry.rank)} <span>of {formatNumber(total)}</span>
-        </strong>
-        <span className="lb-result__meta">
-          {formatNumber(entry.score)} / 1000 · {TIER_LABELS[entry.tier]} · Level {entry.level}
-          {moved !== null && moved !== 0 && (
-            <span className={moved > 0 ? "lb-up" : "lb-down"}>
-              {moved > 0 ? <ArrowUp size={14} aria-hidden /> : <ArrowDown size={14} aria-hidden />}
-              {Math.abs(moved)} {Math.abs(moved) === 1 ? "place" : "places"}
-            </span>
-          )}
+    <p className="lb-me__status" role="status">
+      {result.previousRank === null ? "You're on the board!" : "Rank updated"}
+      {moved !== null && moved !== 0 && (
+        <span className={moved > 0 ? "lb-up" : "lb-down"}>
+          {moved > 0 ? <ArrowUp size={14} aria-hidden /> : <ArrowDown size={14} aria-hidden />}
+          {Math.abs(moved)} {Math.abs(moved) === 1 ? "place" : "places"}
         </span>
-        <span className="lb-result__stats">
-          {formatNumber(entry.activeDays)} active days · {formatNumber(entry.streak)}-day streak · {formatNumber(entry.commits)} commits ·{" "}
-          {formatNumber(entry.prs)} PRs · {formatNumber(entry.reviews)} reviews · {formatNumber(entry.repos)} repos
-        </span>
-      </div>
-      <span className="lb-result__left">
-        {checksLeft} {checksLeft === 1 ? "check" : "checks"} left today
+      )}
+      <span className="lb-me__left">
+        {result.checksLeft} {result.checksLeft === 1 ? "check" : "checks"} left today
       </span>
+    </p>
+  );
+}
+
+function ReadmeEmbed({ login }: { login: string }) {
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [copied, setCopied] = useState(false);
+  const snippet = readmeSnippet(login, theme);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard blocked: the text stays selectable */
+    }
+  };
+  return (
+    <div className="lb-embed">
+      <div className="lb-embed__head">
+        <h3>Add it to your GitHub README</h3>
+        <div className="lb-embed__theme" role="group" aria-label="Card theme">
+          {(["dark", "light"] as const).map((t) => (
+            <button key={t} type="button" className={theme === t ? "is-on" : ""} aria-pressed={theme === t} onClick={() => setTheme(t)}>
+              {t === "dark" ? "Dark" : "Light"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <img
+        className="lb-embed__preview"
+        src={`/api/card?user=${encodeURIComponent(login)}${theme === "light" ? "&theme=light" : ""}`}
+        alt={`GitBuddy rank card for @${login}`}
+        width={480}
+        loading="lazy"
+      />
+      <div className="lb-embed__code">
+        <code>{snippet}</code>
+        <button type="button" className="btn btn--sm" onClick={() => void copy()}>
+          {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <p className="lb-embed__hint">Paste it into your profile README (the repo named after your username). It updates every time you check your rank.</p>
     </div>
+  );
+}
+
+function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: number; result: CheckResult | null }) {
+  const earned = new Set(entry?.badges.map((b) => b.id));
+  return (
+    <aside className="lb-me" aria-label="Your rank card">
+      {entry ? (
+        <>
+          {result && <Movement result={result} />}
+          <div className="lb-me__head">
+            <img src={avatar(entry.avatarUrl, 128)} alt="" width={56} height={56} referrerPolicy="no-referrer" />
+            <div>
+              <strong>{entry.name || entry.displayLogin}</strong>
+              <span>
+                @{entry.displayLogin} · Level {entry.level}
+              </span>
+            </div>
+            <div className="lb-me__rank">
+              <strong>#{formatNumber(entry.rank)}</strong>
+              <span>of {formatNumber(total)}</span>
+            </div>
+          </div>
+          <div className="lb-me__pulse">
+            <div>
+              <span>Pulse</span>
+              <strong>
+                {entry.score.toFixed(1)}
+                <small> / 100</small>
+              </strong>
+            </div>
+            <span className="lb-tier" style={{ color: LEAGUE_COLORS[entry.league] }}>
+              {LEAGUE_LABELS[entry.league]} league
+            </span>
+          </div>
+          <dl className="lb-me__stats">
+            {(
+              [
+                ["Pull requests", entry.prs],
+                ["Commits", entry.commits],
+                ["Reviews", entry.reviews],
+                ["Repositories", entry.repos],
+                ["Active weeks", entry.activeWeeks],
+                ["Best streak", entry.longestStreak],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{formatNumber(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      ) : (
+        <div className="lb-me__empty">
+          <Trophy size={22} aria-hidden />
+          <strong>Your card appears here</strong>
+          <span>Check your rank to see your Pulse, league, level and badges, and get a card for your GitHub README.</span>
+        </div>
+      )}
+
+      <div className="lb-badges">
+        <h3>
+          Badges <span>{entry ? `${earned.size} of ${BADGE_RULES.length}` : `${BADGE_RULES.length} to earn`}</span>
+        </h3>
+        <ul>
+          {BADGE_RULES.map((b) => {
+            const has = earned.has(b.id);
+            return (
+              <li key={b.id} className={has ? "is-earned" : ""} title={b.description}>
+                {has ? <Award size={15} aria-hidden /> : <Lock size={13} aria-hidden />}
+                <span>
+                  <strong>{b.label}</strong>
+                  <small>{b.description}</small>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {entry && <ReadmeEmbed login={entry.displayLogin} />}
+    </aside>
   );
 }
 
@@ -122,9 +243,10 @@ export default function LeaderboardPage() {
     if (!username) setUsername(login);
   }
 
+  const meLogin = login?.toLowerCase() ?? null;
   const board = useQuery({
-    queryKey: ["leaderboard", LIMIT],
-    queryFn: ({ signal }) => fetchBoard(LIMIT, signal),
+    queryKey: ["leaderboard", LIMIT, meLogin],
+    queryFn: ({ signal }) => fetchBoard(LIMIT, meLogin, signal),
     refetchInterval: 20_000,
     refetchIntervalInBackground: false,
     meta: { persist: false },
@@ -158,6 +280,8 @@ export default function LeaderboardPage() {
   const me = result?.entry.login ?? login?.toLowerCase() ?? null;
   const top = board.data?.top ?? [];
   const meInTop = !!me && top.some((e) => e.login === me);
+  // Freshest first: the board (refreshes every 20 s), then the last check.
+  const myEntry = (me && top.find((e) => e.login === me)) || board.data?.me || result?.entry || null;
   const notConfigured = board.error instanceof LeaderboardApiError && board.error.status === 503;
   const err =
     localError ??
@@ -208,8 +332,8 @@ export default function LeaderboardPage() {
           </span>
           <h1>Where do you rank?</h1>
           <p>
-            Enter your GitHub username and GitBuddy scores your contribution activity, then puts you on the board. Check again any time
-            to update your rank.
+            Enter your GitHub username and GitBuddy scores the last 12 months of your contributions, then puts you on the board with a
+            league, a level and badges. Check again any time to update your rank.
           </p>
         </header>
 
@@ -237,7 +361,6 @@ export default function LeaderboardPage() {
             </button>
           </form>
 
-          {result && <ResultCard result={result} />}
           {notice && <p className="lb-notice">{notice}</p>}
           {err && (
             <p className="lb-error" role="alert">
@@ -254,6 +377,7 @@ export default function LeaderboardPage() {
           </p>
         </section>
 
+        <div className="lb-layout">
         <section className="lb-board" aria-labelledby="lb-board-title">
           <div className="lb-board__head">
             <h2 id="lb-board-title">Top {LIMIT}</h2>
@@ -283,18 +407,19 @@ export default function LeaderboardPage() {
               {top.map((e) => (
                 <Row key={e.login} entry={e} me={e.login === me} />
               ))}
-              {result && !meInTop && (
+              {myEntry && !meInTop && (
                 <>
                   <li className="lb-gap" aria-hidden>
                     ···
                   </li>
-                  <Row entry={result.entry} me />
+                  <Row entry={myEntry} me />
                 </>
               )}
             </ol>
           )}
-
         </section>
+        <MyCard entry={myEntry} total={board.data?.total ?? result?.total ?? 0} result={result} />
+        </div>
       </main>
 
       <SiteFooter />

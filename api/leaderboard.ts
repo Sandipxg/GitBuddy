@@ -2,7 +2,7 @@
 /**
  * Live leaderboard API, one Vercel function (D-017, D-018).
  *
- *   GET  /api/leaderboard?limit=10   -> { top, total }            (CDN-cached for 10 s)
+ *   GET  /api/leaderboard?limit=10[&user=login] -> { top, total, me? }  (CDN-cached for 10 s)
  *   POST /api/leaderboard            -> { entry, total, previousRank, checksLeft }
  *
  * Reading the board is public. Checking a rank requires GitHub sign-in: the
@@ -34,7 +34,7 @@ function isProduction(): boolean {
   return env.VERCEL_ENV === "production" || (env.NODE_ENV === "production" && !!env.VERCEL);
 }
 
-function getStore(): Store | null {
+export function getStore(): Store | null {
   if (store === undefined) {
     if (env.DATABASE_URL) store = new NeonStore(env.DATABASE_URL);
     else store = isProduction() ? null : new MemoryStore();
@@ -67,9 +67,11 @@ const notConfigured = () => json(503, { error: "not_configured", message: "The l
 export async function GET(req: Request): Promise<Response> {
   const s = getStore();
   if (!s) return notConfigured();
-  const limit = Number(new URL(req.url).searchParams.get("limit") ?? 10);
+  const params = new URL(req.url).searchParams;
+  const limit = Number(params.get("limit") ?? 10);
+  const user = (params.get("user") ?? "").trim().toLowerCase();
   try {
-    const board = await readBoard(s, limit);
+    const board = await readBoard(s, limit, user || undefined);
     return json(200, board, { "Cache-Control": "public, max-age=0, s-maxage=10, stale-while-revalidate=30" });
   } catch {
     return json(500, { error: "server_error", message: "Couldn't load the leaderboard." });

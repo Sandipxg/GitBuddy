@@ -3,38 +3,29 @@ import { fetchActivityStats } from "./githubStats";
 import { LeaderboardError } from "./leaderboard";
 
 const now = new Date("2026-12-18T12:00:00Z");
+const day = (date: string, contributionCount: number) => ({ date, contributionCount });
 
-function day(date: string, contributionCount: number) {
-  return { date, contributionCount };
-}
-
-const statsResponse = {
+const response = {
   data: {
     viewer: { login: "Octo" },
     user: {
       login: "Octo",
       name: "Octo Cat",
-      avatarUrl: "https://avatars.example/octo",
-      year: {
-        contributionYears: [2026, 2025],
+      avatarUrl: "https://avatars.githubusercontent.com/u/1",
+      contributionsCollection: {
+        totalCommitContributions: 300,
+        totalPullRequestContributions: 20,
+        totalPullRequestReviewContributions: 5,
         totalRepositoriesWithContributedCommits: 7,
         contributionCalendar: {
-          weeks: [{ contributionDays: [day("2026-12-15", 1), day("2026-12-16", 4), day("2026-12-17", 2), day("2026-12-18", 1)] }],
+          totalContributions: 330,
+          weeks: [
+            { contributionDays: [day("2026-12-01", 1), day("2026-12-02", 1), day("2026-12-03", 1), day("2026-12-04", 0)] },
+            { contributionDays: [day("2026-12-08", 0), day("2026-12-09", 0)] },
+            { contributionDays: [day("2026-12-16", 0), day("2026-12-17", 2), day("2026-12-18", 0)] },
+          ],
         },
-        commitContributionsByRepository: [
-          // 2026-12-15 is only a README commit, so it isn't an active day.
-          { repository: { nameWithOwner: "octo/octo" }, contributions: { nodes: [{ occurredAt: "2026-12-15T09:00:00Z", commitCount: 1 }] } },
-        ],
       },
-    },
-  },
-};
-
-const lifetimeResponse = {
-  data: {
-    user: {
-      y2026: { totalCommitContributions: 300, totalPullRequestContributions: 20, totalPullRequestReviewContributions: 5 },
-      y2025: { totalCommitContributions: 100, totalPullRequestContributions: 10, totalPullRequestReviewContributions: 1 },
     },
   },
 };
@@ -43,8 +34,7 @@ function mockFetch(responses: unknown[], seen: { body: string; auth: string | nu
   return (async (_url: string, init?: RequestInit) => {
     seen.push({ body: String(init?.body), auth: new Headers(init?.headers).get("Authorization") });
     const next = responses.shift();
-    if (next instanceof Response) return next;
-    return new Response(JSON.stringify(next), { status: 200 });
+    return next instanceof Response ? next : new Response(JSON.stringify(next), { status: 200 });
   }) as typeof fetch;
 }
 
@@ -59,34 +49,29 @@ async function rejects(p: Promise<unknown>): Promise<LeaderboardError> {
 }
 
 describe("fetchActivityStats", () => {
-  it("reads active days, streak, lifetime totals and repos", async () => {
+  it("reads the last 12 months in one request", async () => {
     const seen: { body: string; auth: string | null }[] = [];
-    const stats = await fetchActivityStats("octo", {
-      token: "tok",
-      requireOwnToken: true,
-      now,
-      fetchImpl: mockFetch([statsResponse, lifetimeResponse], seen),
-    });
+    const stats = await fetchActivityStats("octo", { token: "tok", requireOwnToken: true, now, fetchImpl: mockFetch([response], seen) });
     expect(stats).toEqual({
       login: "Octo",
       name: "Octo Cat",
-      avatarUrl: "https://avatars.example/octo",
-      activeDays: 3,
-      streak: 3,
-      commits: 400,
-      prs: 30,
-      reviews: 6,
+      avatarUrl: "https://avatars.githubusercontent.com/u/1",
+      activeWeeks: 2,
+      currentStreak: 1,
+      longestStreak: 3,
+      contributions: 330,
+      commits: 300,
+      prs: 20,
+      reviews: 5,
       repos: 7,
     });
-    expect(seen).toHaveLength(2);
+    expect(seen).toHaveLength(1);
     expect(seen[0].auth).toBe("Bearer tok");
-    expect(seen[1].body).toContain('y2025: contributionsCollection(from: \\"2025-01-01T00:00:00Z\\"');
+    expect(JSON.parse(seen[0].body).variables).toEqual({ login: "octo", since: "2025-12-18T12:00:00.000Z" });
   });
 
   it("refuses a token that belongs to someone else", async () => {
-    const err = await rejects(
-      fetchActivityStats("someone", { token: "tok", requireOwnToken: true, now, fetchImpl: mockFetch([statsResponse]) }),
-    );
+    const err = await rejects(fetchActivityStats("someone", { token: "tok", requireOwnToken: true, now, fetchImpl: mockFetch([response]) }));
     expect(err).toMatchObject({ status: 403, code: "token_mismatch" });
   });
 
@@ -102,22 +87,13 @@ describe("fetchActivityStats", () => {
     expect(err).toMatchObject({ status: 404, code: "not_found" });
   });
 
-  it("fails rather than saving partial lifetime totals", async () => {
-    const err = await rejects(
-      fetchActivityStats("octo", {
-        token: "tok",
-        requireOwnToken: true,
-        now,
-        fetchImpl: mockFetch([statsResponse, new Response("{}", { status: 502 })]),
-      }),
-    );
-    expect(err).toMatchObject({ status: 503, code: "github_unavailable" });
+  it("asks the user to sign in again when GitHub rejects the token", async () => {
+    const err = await rejects(fetchActivityStats("octo", { token: "old", requireOwnToken: true, now, fetchImpl: mockFetch([new Response("", { status: 401 })]) }));
+    expect(err).toMatchObject({ status: 401, code: "sign_in_required" });
   });
 
-  it("asks the user to sign in again when GitHub rejects the token", async () => {
-    const err = await rejects(
-      fetchActivityStats("octo", { token: "old", requireOwnToken: true, now, fetchImpl: mockFetch([new Response("", { status: 401 })]) }),
-    );
-    expect(err).toMatchObject({ status: 401, code: "sign_in_required" });
+  it("treats other GitHub failures as temporary", async () => {
+    const err = await rejects(fetchActivityStats("octo", { token: "t", requireOwnToken: true, now, fetchImpl: mockFetch([new Response("{}", { status: 502 })]) }));
+    expect(err).toMatchObject({ status: 503, code: "github_unavailable" });
   });
 });

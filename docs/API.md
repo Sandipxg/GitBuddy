@@ -1,29 +1,40 @@
 # API
 
-Two Vercel functions under `api/`. Everything else is the SPA calling the GitHub REST API from the browser.
+Three Vercel functions under `api/`. Everything else is the SPA calling the GitHub REST API from the browser.
 
 ## `/api/auth/*` (Better Auth)
 GitHub sign-in, session and access token. See [Architecture → Sign-in](./Architecture.md#sign-in).
 
-## `GET /api/leaderboard?limit=10`
-Public. Returns the top entries and the total number of ranked accounts.
+## `GET /api/leaderboard?limit=10[&user=login]`
+Public. Returns the top entries and the total number of ranked accounts. With `user`, also that account's entry as `me` (`null` if it isn't ranked).
 
 - `limit`: 1–50 (default 10).
 - Cached at the CDN for 10 s (`s-maxage=10, stale-while-revalidate=30`).
 
 ```json
 { "top": [{ "rank": 1, "login": "octocat", "displayLogin": "octocat", "name": "The Octocat", "avatarUrl": "…",
-            "score": 812, "tier": "diamond", "xp": 25400, "level": 19,
-            "activeDays": 240, "streak": 12, "commits": 1900, "prs": 120, "reviews": 40, "repos": 18,
+            "score": 77.1, "league": "nova", "level": 12,
+            "badges": [{ "id": "podium", "label": "Podium", "description": "Top 3 on the GitBuddy board" }],
+            "activeWeeks": 44, "currentStreak": 9, "longestStreak": 44, "contributions": 1320,
+            "commits": 1100, "prs": 88, "reviews": 44, "repos": 15,
             "checks": 2, "firstCheckedAt": "…", "lastCheckedAt": "…" }],
-  "total": 128 }
+  "total": 128, "me": null }
+```
+
+## `GET /api/card?user=login[&theme=light]`
+Public. The user's rank card as `image/svg+xml` (480 px wide) for a GitHub profile README: rank, Pulse, league, level, four stats and earned badges. The avatar is embedded as a `data:` URI because GitHub's image proxy won't load images nested in an SVG. Unranked users get an "isn't on the board yet" card. Cached at the CDN for 30 minutes (5 minutes when unranked).
+
+README snippet (the page offers it with a Copy button):
+
+```markdown
+[![GitBuddy rank](https://gitbuddy-project.vercel.app/api/card?user=octocat)](https://gitbuddy-project.vercel.app/leaderboard)
 ```
 
 ## `POST /api/leaderboard`
-Ranks **the signed-in account** (GitHub session cookie). Send the user's GitHub access token as `Authorization: Bearer <token>` (the app gets it from Better Auth's `getAccessToken`). The server reads the user's contribution activity from GitHub's GraphQL API with that token, checks the token belongs to the signed-in account, and never stores it. A typed username is ignored on Vercel, so nobody can add or refresh someone else. Scores, tiers and ranks are explained in ([Database → Ranking](./Database.md#ranking)).
+Ranks **the signed-in account** (GitHub session cookie). Send the user's GitHub access token as `Authorization: Bearer <token>` (the app gets it from Better Auth's `getAccessToken`). The server reads the user's contribution activity from GitHub's GraphQL API with that token, checks the token belongs to the signed-in account, and never stores it. A typed username is ignored on Vercel, so nobody can add or refresh someone else. Pulse, leagues, levels, badges and ranks are explained in ([Database → Ranking](./Database.md#ranking)).
 
 ```json
-{ "entry": { "rank": 3, "score": 640, "tier": "platinum", "…": "…" }, "total": 128, "previousRank": 7, "checksLeft": 2 }
+{ "entry": { "rank": 3, "score": 64.2, "league": "comet", "…": "…" }, "total": 128, "previousRank": 7, "checksLeft": 2 }
 ```
 
 | Status | `error` | When |

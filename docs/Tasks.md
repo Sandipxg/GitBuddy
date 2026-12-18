@@ -14,7 +14,7 @@ _Last updated: 2026-12-18_
 - [ ] Playwright smoke tests
 
 ## ✅ Done (recent)
-- [x] T-024 Live leaderboard at /leaderboard: GitHub sign-in to check, 3 checks/day, 24 h IP blocks, Neon Postgres, activity ranking (2026-12-18)
+- [x] T-024 Live leaderboard at /leaderboard: GitHub sign-in to check, 3 checks/day, 24 h IP blocks, Neon Postgres, Pulse ranking, badges, README rank card (2026-12-18)
 - [x] T-021 README screenshots refreshed for design v3, plus a landing page shot (2026-12-16)
 - [x] Netlify leftovers removed: canonical/OG URLs point to Vercel, `public/_redirects` deleted (#63, community PR) (2026-12-16)
 - [x] T-023 React Bits components: Aurora, Rotating/Shiny Text, Logo Loop, Tilted/Spotlight Card, Star Border, Count Up (2026-12-16)
