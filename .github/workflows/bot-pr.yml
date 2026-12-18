@@ -3,14 +3,16 @@
 #  - review:  Claude reviews the diff; a script posts its inline suggestions, verdict and labels,
 #             then tries to merge (see .github/bot/automerge.cjs for the rules)
 #
-# Security: pull_request_target runs with this repo's secrets, so PR code is NEVER executed here.
-# The workflow checks out main; the PR is fetched only as git objects that Claude reads.
+# Security: a pull_request workflow (bot-pr-trigger.yml, no secrets) starts this one through
+# workflow_run, so this runs from main with secrets and PR code is NEVER executed here.
+# The PR is fetched only as git objects that Claude reads.
 # Claude gets read-only tools and no GitHub token: it writes review.json and the script posts it.
 name: GitBuddy Bot · PR
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+  workflow_run:
+    workflows: ["GitBuddy Bot · PR trigger"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -19,12 +21,34 @@ on:
         type: string
 
 concurrency:
-  group: bot-pr-${{ github.event.pull_request.number || inputs.pr_number }}-${{ github.event.action == 'edited' && 'edit' || 'code' }}
+  group: bot-pr-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch || inputs.pr_number }}
   cancel-in-progress: true
 
 jobs:
+  find:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    outputs:
+      found: ${{ steps.find.outputs.found }}
+      number: ${{ steps.find.outputs.number }}
+      review: ${{ steps.find.outputs.review }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: find
+        uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ inputs.pr_number }}
+        with:
+          script: await require("./.github/bot/find-pr.cjs")({ github, context, core });
+
   hygiene:
-    if: github.event_name == 'pull_request_target'
+    needs: find
+    if: needs.find.outputs.found == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -35,19 +59,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/labeler@v5
-        if: github.event.action != 'edited'
         with:
+          pr-number: ${{ needs.find.outputs.number }}
           sync-labels: false
       - uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ needs.find.outputs.number }}
         with:
           script: await require("./.github/bot/pr-hygiene.cjs")({ github, context, core });
 
   review:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.action != 'edited' && !github.event.pull_request.draft &&
-       github.event.pull_request.user.login != 'dependabot[bot]' &&
-       github.event.pull_request.user.login != 'renovate[bot]')
+    needs: find
+    if: needs.find.outputs.review == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -67,7 +90,7 @@ jobs:
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number || inputs.pr_number }}
+          PR: ${{ needs.find.outputs.number }}
         run: |
           set -euo pipefail
           [[ "$PR" =~ ^[0-9]+$ ]] || { echo "Bad PR number"; exit 1; }

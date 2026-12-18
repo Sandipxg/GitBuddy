@@ -6,7 +6,7 @@ GitBuddy Bot is the repository's maintainer assistant. It runs on GitHub Actions
 
 | When | What | Workflow |
 |---|---|---|
-| A PR is opened or updated | Adds area labels from the changed paths, posts a checklist if the PR misses CONTRIBUTING rules (title, `Closes #`, screenshots, tests, assignment), welcomes first-time contributors | `bot-pr.yml` |
+| A PR is opened or updated | Adds area labels from the changed paths, posts a checklist if the PR misses CONTRIBUTING rules (title, `Closes #`, screenshots, tests, assignment), welcomes first-time contributors | `bot-pr-trigger.yml` → `bot-pr.yml` |
 | A PR is opened or updated | Claude reviews the diff and leaves **inline comments with one-click suggestions**, a summary with a verdict and risk level, and labels (`bot: lgtm` / `bot: changes requested`) | `bot-pr.yml` |
 | CI finishes, a maintainer approves or comments `/merge`, or every hour | **Merges** PRs that are approved and green (rules below), thanks the author, deletes the branch | `bot-automerge.yml` |
 | An issue is opened | Claude labels it, points to the relevant files or answers it from the code, asks for missing details, flags duplicates | `bot-issues.yml` |
@@ -67,7 +67,7 @@ Everything tunable is in [`.github/bot/config.json`](../.github/bot/config.json)
 
 ## Safety
 
-- PR workflows use `pull_request_target` (needed for secrets on fork PRs) but **never run PR code**: they check out `main`, and the PR is only read as git objects.
+- PR events only fire a tiny `pull_request` workflow with no secrets (`bot-pr-trigger.yml`). The real work runs from `main` through `workflow_run`, finds the PR by its commit through the API, and **never runs PR code**: the PR is only read as git objects.
 - Claude has read-only tools in the review, triage and issue jobs: no GitHub token, no network, no shell beyond `git show/diff/log`. It writes a JSON file; a script validates it (existing labels only, inline comments only on changed files, no hidden HTML) and posts it.
 - PR text, issues and code comments are treated as data. A PR that tries to instruct the reviewer gets "changes requested".
 - Bot approval alone never merges risky areas (CI config, server code, database, dependencies) or large PRs.
