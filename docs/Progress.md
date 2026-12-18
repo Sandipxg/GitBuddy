@@ -13,6 +13,7 @@
 - Landing nav and footer moved to `components/SiteChrome.tsx` so both public pages share them.
 - Fix: `api/` runs on Vercel as native ES modules, so relative imports in the leaderboard function graph use `.js` extensions (the first deploy failed with FUNCTION_INVOCATION_FAILED).
 - The check panel is now a username field and a "Check rank" button; signed-out users are sent to GitHub sign-in and the check runs on return. Signing in as a different account checks that account (you can only check your own rank).
+- Fix (D-019): signed-in users had no GitHub login in their session, so "Check rank" bounced through GitHub and did nothing. The login is now kept at sign-in, the rank check verifies identity from the GitHub token, and signing in after sign-out shows GitHub's account picker. Tested end to end locally with GitHub faked: sign in from the leaderboard, automatic check, second check, sign out.
 - Leaderboard mobile pass (checked on iPhone SE, iPhone 13 and Galaxy S9+):
   - Nothing is cut off at 320 px wide.
   - Long names are shortened with "…", and each row shows its league.

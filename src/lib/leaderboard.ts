@@ -53,11 +53,12 @@ export async function fetchBoard(limit = 50, user?: string | null, signal?: Abor
 /**
  * Ranks the signed-in account. The server reads the user's activity from
  * GitHub with their own access token, sent as a Bearer header and never
- * stored. `devUsername` is only honoured by the local dev server.
+ * stored, and checks the token belongs to `username`. With `dev`, the local
+ * dev server ranks any username with its own token.
  */
-export async function checkMyRank(devUsername?: string): Promise<CheckResult> {
+export async function checkMyRank(username: string, dev = false): Promise<CheckResult> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (!devUsername) {
+  if (!dev) {
     const { data, error } = await authClient.getAccessToken({ useAccountCookie: true });
     if (error || !data?.accessToken) {
       throw new LeaderboardApiError(401, "sign_in_required", "Your GitHub sign-in has expired. Sign in again to check your rank.");
@@ -69,7 +70,7 @@ export async function checkMyRank(devUsername?: string): Promise<CheckResult> {
       method: "POST",
       credentials: "same-origin",
       headers,
-      body: JSON.stringify(devUsername ? { username: devUsername } : {}),
+      body: JSON.stringify({ username }),
     }),
   );
 }

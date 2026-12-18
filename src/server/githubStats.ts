@@ -82,7 +82,7 @@ export async function fetchActivityStats(login: string, opts: StatsOptions): Pro
   if (!body?.data && !notFound) throw githubDown();
 
   if (opts.requireOwnToken && body?.data?.viewer?.login.toLowerCase() !== login.toLowerCase()) {
-    throw new LeaderboardError(403, "token_mismatch", "That GitHub token isn't yours. Sign out and sign in again.");
+    throw new LeaderboardError(403, "token_mismatch", `You're signed in to GitHub as @${body?.data?.viewer?.login ?? "another account"}. You can only check your own rank.`);
   }
   const user = body?.data?.user;
   if (!user) {

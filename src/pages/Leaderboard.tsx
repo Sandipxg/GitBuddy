@@ -231,7 +231,9 @@ export default function LeaderboardPage() {
   useDocumentTitle("Leaderboard");
   const qc = useQueryClient();
   const { data: session, error: sessionError } = authClient.useSession();
-  const login = (session?.user as { login?: string } | undefined)?.login ?? null;
+  // Sessions from before the login fix carry no GitHub login; they still count as signed in.
+  const signedIn = !!session?.user;
+  const login = (session?.user as { login?: string | null } | undefined)?.login || null;
   const [result, setResult] = useState<CheckResult | null>(null);
   const [username, setUsername] = useState("");
   const [localError, setLocalError] = useState<LeaderboardApiError | null>(null);
@@ -256,7 +258,7 @@ export default function LeaderboardPage() {
   });
 
   const check = useMutation({
-    mutationFn: (devUsername?: string) => checkMyRank(devUsername),
+    mutationFn: ({ username, dev = false }: { username: string; dev?: boolean }) => checkMyRank(username, dev),
     onSuccess: (r) => {
       setResult(r);
       void qc.invalidateQueries({ queryKey: ["leaderboard"] });
@@ -268,18 +270,20 @@ export default function LeaderboardPage() {
   // Back from GitHub sign-in: run the check the user asked for, once.
   const autoRan = useRef(false);
   useEffect(() => {
-    if (!login || autoRan.current) return;
+    if (!signedIn || autoRan.current) return;
     const typed = sessionStorage.getItem(CHECK_AFTER_SIGN_IN);
     if (typed === null) return;
     autoRan.current = true;
     sessionStorage.removeItem(CHECK_AFTER_SIGN_IN);
-    const mismatch = !!typed && typed.toLowerCase() !== login.toLowerCase();
-    check.mutate(undefined, {
+    const mismatch = !!login && !!typed && typed.toLowerCase() !== login.toLowerCase();
+    const who = login ?? typed;
+    if (!who) return;
+    check.mutate({ username: who }, {
       onSettled: () => {
         if (mismatch) setNotice(`You signed in as @${login}, so we checked @${login}'s rank. You can only check your own.`);
       },
     });
-  }, [login, check]);
+  }, [signedIn, login, check]);
 
   const me = result?.entry.login ?? login?.toLowerCase() ?? null;
   const top = board.data?.top ?? [];
@@ -305,17 +309,17 @@ export default function LeaderboardPage() {
       setLocalError(new LeaderboardApiError(0, "empty", "Enter your GitHub username."));
       return;
     }
-    if (login) {
-      if (typed.toLowerCase() !== login.toLowerCase()) {
+    if (signedIn) {
+      if (login && typed.toLowerCase() !== login.toLowerCase()) {
         setLocalError(new LeaderboardApiError(0, "not_you", `You're signed in as @${login}. You can only check your own rank.`));
         return;
       }
-      check.mutate(undefined);
+      check.mutate({ username: login ?? typed });
       return;
     }
     if (import.meta.env.DEV && sessionError) {
       // Local development without GitHub sign-in configured: rank any username.
-      check.mutate(typed);
+      check.mutate({ username: typed, dev: true });
       return;
     }
     // Not signed in: sign in with GitHub, then come back and run the check.

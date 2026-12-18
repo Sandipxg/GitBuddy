@@ -31,7 +31,7 @@ README snippet (the page offers it with a Copy button):
 ```
 
 ## `POST /api/leaderboard`
-Ranks **the signed-in account** (GitHub session cookie). Send the user's GitHub access token as `Authorization: Bearer <token>` (the app gets it from Better Auth's `getAccessToken`). The server reads the user's contribution activity from GitHub's GraphQL API with that token, checks the token belongs to the signed-in account, and never stores it. A typed username is ignored on Vercel, so nobody can add or refresh someone else. Pulse, leagues, levels, badges and ranks are explained in ([Database → Ranking](./Database.md#ranking)).
+Ranks **the signed-in user**. Body: `{ "username": "<their GitHub login>" }`. Header: `Authorization: Bearer <GitHub access token>` (the app gets it from Better Auth's `getAccessToken`). The server uses the session's login when there is one, else `username`, reads that user's activity from GitHub's GraphQL API with the token, and refuses with `403 token_mismatch` unless the token's owner (`viewer`) is that user. The token is never stored. So nobody can add or refresh someone else.
 
 ```json
 { "entry": { "rank": 3, "score": 64.2, "league": "comet", "…": "…" }, "total": 128, "previousRank": 7, "checksLeft": 2 }
@@ -39,8 +39,8 @@ Ranks **the signed-in account** (GitHub session cookie). Send the user's GitHub 
 
 | Status | `error` | When |
 |---|---|---|
-| 401 | `sign_in_required` | Not signed in, no Bearer token, or GitHub rejected the token |
-| 403 | `token_mismatch` | The token belongs to a different GitHub account |
+| 401 | `sign_in_required` | No Bearer token, or GitHub rejected the token |
+| 403 | `token_mismatch` | The token belongs to a different GitHub account than `username` |
 | 400 | `invalid_username` | Bad login |
 | 404 | `not_found` | GitHub has no such user (organizations included) |
 | 429 | `user_limit` | This account already checked 3 times in 24 h (`Retry-After`) |

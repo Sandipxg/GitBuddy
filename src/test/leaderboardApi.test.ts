@@ -33,6 +33,41 @@ describe("leaderboard API", () => {
     expect(await res.json()).toMatchObject({ error: "sign_in_required" });
   });
 
+  it("ranks a typed username only with that user's own GitHub token", async () => {
+    const api = await load({ VERCEL: "1", VERCEL_ENV: "preview" });
+    const graphql = vi.fn(async () =>
+      Response.json({
+        data: {
+          viewer: { login: "Sandipxg" },
+          user: {
+            login: "Sandipxg",
+            name: null,
+            avatarUrl: "https://avatars.githubusercontent.com/u/1",
+            contributionsCollection: {
+              totalCommitContributions: 5,
+              totalPullRequestContributions: 1,
+              totalPullRequestReviewContributions: 0,
+              totalRepositoriesWithContributedCommits: 1,
+              contributionCalendar: { totalContributions: 6, weeks: [] },
+            },
+          },
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", graphql);
+    try {
+      const auth = { authorization: "Bearer gho_test", "x-forwarded-for": "9.9.9.9" };
+      const other = await api.POST(post({ username: "torvalds" }, auth));
+      expect(other.status).toBe(403);
+      expect(await other.json()).toMatchObject({ error: "token_mismatch" });
+      const own = await api.POST(post({ username: "sandipxg" }, auth));
+      expect(own.status).toBe(200);
+      expect(await own.json()).toMatchObject({ entry: { login: "sandipxg", rank: 1 } });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("answers 503 in production without a database", async () => {
     const api = await load({ VERCEL: "1", VERCEL_ENV: "production" });
     const get = await api.GET(new Request("https://gitbuddy.test/api/leaderboard"));
