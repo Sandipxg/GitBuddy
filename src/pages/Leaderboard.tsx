@@ -52,7 +52,10 @@ function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
         <span className="lb-who">
           <strong>{entry.name || entry.displayLogin}</strong>
           <span>
-            @{entry.displayLogin}
+            <span className="lb-login">@{entry.displayLogin}</span>
+            <span className="lb-league-m" style={{ color: LEAGUE_COLORS[entry.league] }}>
+              {LEAGUE_LABELS[entry.league]}
+            </span>
             <span className="lb-meta">Lv {entry.level}</span>
             {entry.currentStreak > 0 && (
               <span className="lb-meta" title={`${entry.currentStreak}-day streak`}>
@@ -179,10 +182,10 @@ function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: nu
           <dl className="lb-me__stats">
             {(
               [
-                ["Pull requests", entry.prs],
+                ["PRs", entry.prs],
                 ["Commits", entry.commits],
                 ["Reviews", entry.reviews],
-                ["Repositories", entry.repos],
+                ["Repos", entry.repos],
                 ["Active weeks", entry.activeWeeks],
                 ["Best streak", entry.longestStreak],
               ] as const
@@ -448,7 +451,7 @@ export default function LeaderboardPage() {
             </ol>
           )}
         </section>
-        <div ref={cardRef} className="lb-me-wrap">
+        <div ref={cardRef} className={`lb-me-wrap${myEntry ? " has-entry" : ""}`}>
           <MyCard entry={myEntry} total={board.data?.total ?? result?.total ?? 0} result={result} />
         </div>
         </div>

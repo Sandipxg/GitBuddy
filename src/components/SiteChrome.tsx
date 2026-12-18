@@ -19,7 +19,9 @@ export function PrimaryCta({ size = "lg", label, github = false }: { size?: "sm"
   if (signedIn) {
     return (
       <a className={cls} href="/app" onClick={onNavClick({ name: "home" })}>
-        Open the app <ArrowRight size={size === "lg" ? 16 : 14} aria-hidden />
+        <span className="lp-hide-xs">Open the app</span>
+        <span className="lp-show-xs">Open app</span>
+        <ArrowRight className="lp-hide-xs" size={size === "lg" ? 16 : 14} aria-hidden />
       </a>
     );
   }
@@ -76,7 +78,7 @@ export function SiteNav({ current }: { current: "landing" | "leaderboard" }) {
         </nav>
         <div className="lp-nav__actions">
           <a
-            className="icon-button lp-nav__lb-mobile"
+            className={`icon-button lp-nav__lb-mobile${current === "leaderboard" ? " is-current" : ""}`}
             href="/leaderboard"
             aria-label="Leaderboard"
             aria-current={current === "leaderboard" ? "page" : undefined}
