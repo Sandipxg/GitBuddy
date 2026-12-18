@@ -32,7 +32,7 @@ jobs:
         with:
           script: await require("./.github/bot/assignments.cjs")({ github, context, core });
       - name: Stale pull requests
-        uses: actions/stale@v9
+        uses: actions/stale@v11
         with:
           days-before-issue-stale: -1
           days-before-issue-close: -1
