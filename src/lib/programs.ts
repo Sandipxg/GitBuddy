@@ -8,6 +8,8 @@
  * eligibility, the current list of participating organizations).
  */
 
+import { Cloud, Code2, Feather, Flame, Flower2, Globe, Sprout, Sun, type LucideIcon } from "lucide-react";
+
 export interface ProgramLink {
   label: string;
   url: string;
@@ -17,7 +19,7 @@ export interface Program {
   id: string;
   name: string;
   short: string;
-  icon: string;
+  icon: LucideIcon;
   /** CSS colour (token) for the card accent. */
   color: string;
   kind: "Program" | "Foundation" | "Event" | "Community";
@@ -87,7 +89,7 @@ export const PROGRAMS: Program[] = [
     id: "gsoc",
     name: "Google Summer of Code",
     short: "GSoC",
-    icon: "☀️",
+    icon: Sun,
     color: "var(--amber)",
     kind: "Program",
     tagline: "Paid, mentored summer projects with open-source organizations.",
@@ -109,7 +111,7 @@ export const PROGRAMS: Program[] = [
     id: "gssoc",
     name: "GirlScript Summer of Code",
     short: "GSSoC",
-    icon: "🌸",
+    icon: Flower2,
     color: "var(--pink)",
     kind: "Program",
     tagline: "A beginner-focused, three-month open-source program from GirlScript.",
@@ -127,7 +129,7 @@ export const PROGRAMS: Program[] = [
     id: "cncf",
     name: "Cloud Native Computing Foundation",
     short: "CNCF",
-    icon: "☁️",
+    icon: Cloud,
     color: "var(--blue)",
     kind: "Foundation",
     tagline: "Kubernetes, Prometheus, Envoy and the rest of the cloud-native ecosystem.",
@@ -149,7 +151,7 @@ export const PROGRAMS: Program[] = [
     id: "hacktoberfest",
     name: "Hacktoberfest",
     short: "Hacktoberfest",
-    icon: "🎃",
+    icon: Flame,
     color: "var(--orange)",
     kind: "Event",
     tagline: "A month-long celebration of open source every October.",
@@ -164,7 +166,7 @@ export const PROGRAMS: Program[] = [
     id: "apache",
     name: "Apache Software Foundation",
     short: "Apache",
-    icon: "🪶",
+    icon: Feather,
     color: "var(--red)",
     kind: "Foundation",
     tagline: "Airflow, Kafka, Spark and hundreds of other community-led projects.",
@@ -181,7 +183,7 @@ export const PROGRAMS: Program[] = [
     id: "first-timers",
     name: "First-timers only",
     short: "First-timers",
-    icon: "🐣",
+    icon: Sprout,
     color: "var(--green)",
     kind: "Community",
     tagline: "Issues reserved for people who have never contributed before.",
@@ -199,7 +201,7 @@ export const PROGRAMS: Program[] = [
     id: "mozilla",
     name: "Mozilla",
     short: "Mozilla",
-    icon: "🦊",
+    icon: Globe,
     color: "var(--orange)",
     kind: "Foundation",
     tagline: "Firefox tooling, web docs and privacy-focused open source.",
@@ -216,7 +218,7 @@ export const PROGRAMS: Program[] = [
     id: "python",
     name: "Python",
     short: "Python",
-    icon: "🐍",
+    icon: Code2,
     color: "var(--blue)",
     kind: "Foundation",
     tagline: "CPython, pip and the Python packaging toolchain.",

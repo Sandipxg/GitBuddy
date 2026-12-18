@@ -50,26 +50,29 @@ function CreditCards({ groups, active, onSelect }: { groups: CreditGroup[]; acti
   }
   return (
     <div className="credit-grid" role="group" aria-label="Filter by program">
-      {groups.map((g) => (
-        <button
-          key={g.key}
-          type="button"
-          className={`credit-card${active === g.key ? " is-active" : ""}`}
-          style={{ "--program": g.color } as CSSProperties}
-          aria-pressed={active === g.key}
-          onClick={() => onSelect(active === g.key ? null : g.key)}
-        >
-          <span className="credit-card__icon" aria-hidden>
-            {g.icon}
-          </span>
-          <span className="credit-card__body">
-            <strong>{g.label}</strong>
-            <span>
-              {g.count} merged PR{g.count === 1 ? "" : "s"}
+      {groups.map((g) => {
+        const Icon = g.icon;
+        return (
+          <button
+            key={g.key}
+            type="button"
+            className={`credit-card${active === g.key ? " is-active" : ""}`}
+            style={{ "--program": g.color } as CSSProperties}
+            aria-pressed={active === g.key}
+            onClick={() => onSelect(active === g.key ? null : g.key)}
+          >
+            <span className="credit-card__icon" aria-hidden>
+              <Icon size={18} />
             </span>
-          </span>
-        </button>
-      ))}
+            <span className="credit-card__body">
+              <strong>{g.label}</strong>
+              <span>
+                {g.count} merged PR{g.count === 1 ? "" : "s"}
+              </span>
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -238,11 +241,14 @@ function Report({ data }: { data: ContributionsData }) {
                   {p.repo}#{p.number}
                 </span>
                 <span>merged {formatRelative(p.merged_at)}</span>
-                {prCredits(p, data.repos[p.repo.toLowerCase()]).map((c) => (
-                  <span key={c.key} className="credit-tag" style={{ "--program": c.color } as CSSProperties}>
-                    {c.icon} {c.label}
-                  </span>
-                ))}
+                {prCredits(p, data.repos[p.repo.toLowerCase()]).map((c) => {
+                  const Icon = c.icon;
+                  return (
+                    <span key={c.key} className="credit-tag" style={{ "--program": c.color } as CSSProperties}>
+                      <Icon size={12} aria-hidden /> {c.label}
+                    </span>
+                  );
+                })}
               </div>
             </li>
           ))}
