@@ -3,6 +3,7 @@ import AppShell from "./components/AppShell";
 import AuthGate from "./components/AuthGate";
 import SignInRoute from "./pages/SignInRoute";
 import Landing from "./pages/Landing";
+import LeaderboardPage from "./pages/Leaderboard";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import ComparisonView from "./pages/ComparisonView";
@@ -18,6 +19,7 @@ export default function App() {
 
   if (route.name === "landing") return <Landing />;
   if (route.name === "signin") return <SignInRoute />;
+  if (route.name === "leaderboard") return <LeaderboardPage />;
 
   return (
     <AuthGate>

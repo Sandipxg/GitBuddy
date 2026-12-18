@@ -9,6 +9,7 @@ import {
   Settings,
   Sparkles,
   Star,
+  Trophy,
   UserRoundSearch,
   X,
   type LucideIcon,
@@ -30,7 +31,13 @@ interface NavItem {
 
 /** Rail groups; a divider separates them. */
 const NAV: { title: string; items: NavItem[] }[] = [
-  { title: "Home", items: [{ label: "Home", icon: House, to: { name: "home" }, match: ["home"] }] },
+  {
+    title: "Home",
+    items: [
+      { label: "Home", icon: House, to: { name: "home" }, match: ["home"] },
+      { label: "Leaderboard", icon: Trophy, to: { name: "leaderboard" }, match: ["leaderboard"] },
+    ],
+  },
   {
     title: "Profiles",
     items: [

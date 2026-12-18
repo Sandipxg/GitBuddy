@@ -25,6 +25,19 @@ Server-side only (read by `api/auth.ts`, never bundled into the browser). Names 
 
 If any of the first three is missing, `/api/auth/*` answers `503 AUTH_NOT_CONFIGURED` and the app shows a setup notice instead of the sign-in button.
 
+Leaderboard (`api/leaderboard.ts`):
+
+| Name | Purpose | Where to get it |
+|---|---|---|
+| `DATABASE_URL` | Neon Postgres pooled connection string | Neon console → project `gitbuddy` → Connect (already set on Vercel → Production) |
+| `LEADERBOARD_SALT` | Optional. Salt for hashing visitor IPs (falls back to `BETTER_AUTH_SECRET`) | `openssl rand -base64 32` |
+| `GITHUB_TOKEN` | Development only. Lets `npm run dev` rank a typed username without sign-in (production uses each user's own token) | GitHub → Settings → Developer settings → fine-grained token, no permissions |
+
+Without `DATABASE_URL`, `npm run dev` keeps the board in memory (and, with `GITHUB_TOKEN`, accepts a typed username without sign-in, for testing); production answers `503 not_configured`.
+
+### Database migrations
+SQL files in `db/migrations/` are idempotent; apply new ones in order to the Neon database (Neon console SQL editor, `psql "$DATABASE_URL" -f db/migrations/00X_*.sql`, or the Neon MCP `run_sql`). See [Database](./Database.md).
+
 ## GitHub OAuth App
 Create one per environment (GitHub allows a single callback URL per app):
 

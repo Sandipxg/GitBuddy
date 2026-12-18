@@ -1,6 +1,6 @@
 # GitBuddy — Docs
 
-GitBuddy is a React + Vite app for developers, recruiters and first-time contributors: profile analysis and comparison, Repo Buddy (is this repo good for a first PR?), Programs (good first issues from GSoC, GSSoC, CNCF, Hacktoberfest…) and My contributions. Users sign in with GitHub (Better Auth on one Vercel function, no database); everything else calls the GitHub REST API from the browser.
+GitBuddy is a React + Vite app for developers, recruiters and first-time contributors: profile analysis and comparison, Repo Buddy (is this repo good for a first PR?), Programs (good first issues from GSoC, GSSoC, CNCF, Hacktoberfest…) and My contributions. Users sign in with GitHub (Better Auth, cookie sessions); a public live leaderboard ranks signed-in users (Neon Postgres). Everything else calls the GitHub REST API from the browser.
 
 | File | Purpose |
 |---|---|
@@ -11,6 +11,8 @@ GitBuddy is a React + Vite app for developers, recruiters and first-time contrib
 | [Decisions](./Decisions.md) | Why things are the way they are |
 | [Progress](./Progress.md) | Session-by-session log |
 | [Setup](./Setup.md) | Run, test, configure, deploy |
+| [Database](./Database.md) | Leaderboard schema and migrations |
+| [API](./API.md) | Server endpoints (sign-in, leaderboard) |
 | [Roadmap](./Roadmap.md) | Longer-term product ideas |
 
-**Status:** In development · **Last updated:** 2026-12-15
+**Status:** In development · **Last updated:** 2026-12-18

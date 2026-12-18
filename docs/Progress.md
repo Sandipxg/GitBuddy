@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-18 — Live leaderboard
+- New public page `/leaderboard` with a "Leaderboard" link in the top navbar (trophy button on mobile) and the app sidebar; the landing page is unchanged (T-024, D-017).
+- Checking a rank needs GitHub sign-in and always ranks the signed-in account; after sign-in the check runs automatically on return. Rows link to each GitHub profile; the board refreshes every 20 s.
+- Server: `api/leaderboard.ts` + `src/server/` (rules, Neon and in-memory stores). Limits: 3 checks per account per 24 h; >10 checks in 10 min or >30 in 24 h from one IP blocks it for 24 h.
+- Database: new Neon project `gitbuddy` (Postgres 17, us-east-1), migration `001_leaderboard.sql` applied; `DATABASE_URL` and `LEADERBOARD_SALT` set on Vercel (Production).
+- Landing nav and footer moved to `components/SiteChrome.tsx` so both public pages share them.
+- Ranking adapted from DevTrack (MIT, D-018): activity score out of 1000, tiers Bronze → Legend, XP levels, streaks. Stats come from GitHub GraphQL with the user's own token; migration `002_leaderboard_activity.sql` applied. Credit in file headers, `THIRD_PARTY_NOTICES.md`, README and on the page.
+
 ## 2026-12-16 — Launch video
 - 20-second launch video made from the real app (Repo Buddy verdict, Programs, profile score), with an original soundtrack.
 - Added to the landing page as a "Demo" section (`/media/gitbuddy-demo.mp4`, 3.3 MB, poster image, loads only on play) and to the README (poster linking to the demo).
