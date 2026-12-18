@@ -341,12 +341,6 @@
   text-align: center;
   color: var(--text-muted);
 }
-.lb-formula {
-  margin-top: 1.25rem;
-  color: var(--text-subtle);
-  font-size: 0.8rem;
-  text-align: center;
-}
 
 /* skeletons */
 .lb-skel {
@@ -402,7 +396,4 @@
 .lb-result__stats {
   color: var(--text-muted);
   font-size: 0.82rem;
-}
-.lb-formula a {
-  color: var(--accent-blue);
 }
