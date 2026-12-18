@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { motion } from "motion/react";
 import { useGithubProfile } from "../hooks/useGithubProfile";
 import { useExportableAvatarSrc } from "../hooks/useExportableAvatarSrc";
@@ -35,9 +36,32 @@ export default function ProfileCard({ username, onExportReady }: Props) {
   const repos = useMemo(() => data?.repos ?? [], [data]);
   const { src: avatarSrc, exportReady: avatarExportReady } = useExportableAvatarSrc(user?.avatar_url ?? "");
 
+  const [copiedLogin, setCopiedLogin] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
     onExportReady?.(!!username && !!user && !error && avatarExportReady);
   }, [username, user, error, onExportReady, avatarExportReady]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const copied = !!user && copiedLogin === user.login;
+
+  const handleCopyUsername = async () => {
+    if (!user) return;
+    try {
+      await navigator.clipboard.writeText(user.login);
+      setCopiedLogin(user.login);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedLogin(null), 1500);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
 
   const derived = useMemo(() => {
     if (!user) return null;
@@ -121,9 +145,21 @@ export default function ProfileCard({ username, onExportReady }: Props) {
               {lastActive && <> · last push {formatRelative(lastActive)}</>}
             </span>
             <h2>{user.name || user.login}</h2>
-            <a href={user.html_url} target="_blank" rel="noreferrer" className="profile-handle">
-              @{user.login}
-            </a>
+            <div className="profile-handle-row">
+              <a href={user.html_url} target="_blank" rel="noreferrer" className="profile-handle">
+                @{user.login}
+              </a>
+              <button
+                type="button"
+                className={`profile-copy-btn${copied ? " is-copied" : ""}`}
+                onClick={() => void handleCopyUsername()}
+                aria-label="Copy username"
+                title={copied ? "Copied" : "Copy username"}
+                data-pdf-hide
+              >
+                {copied ? <Check size={14} strokeWidth={2} aria-hidden /> : <Copy size={14} strokeWidth={2} aria-hidden />}
+              </button>
+            </div>
             <p className="profile-bio">{user.bio || "No bio available"}</p>
 
             <div className="profile-badges-row">

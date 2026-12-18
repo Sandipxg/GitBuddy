@@ -55,9 +55,37 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+.profile-handle-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+}
 .profile-handle {
   font-weight: 600;
   width: fit-content;
+}
+.profile-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.profile-copy-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-3);
+  color: var(--text);
+}
+.profile-copy-btn.is-copied {
+  border-color: color-mix(in srgb, var(--green) 50%, var(--border));
+  background: var(--green-soft);
+  color: var(--green);
 }
 .profile-bio {
   max-width: 62ch;
