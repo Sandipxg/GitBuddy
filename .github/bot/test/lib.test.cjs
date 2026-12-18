@@ -1,0 +1,79 @@
+// Run with: node --test .github/bot/test/
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const L = require("../lib.cjs");
+
+test("markers round-trip", () => {
+  const m = L.marker("review", { sha: "abc123", verdict: "request_changes", risk: "low" });
+  assert.deepEqual(L.parseMarker(`hello\n${m}\nbody`, "review"), { sha: "abc123", verdict: "request_changes", risk: "low" });
+  assert.equal(L.parseMarker("no marker", "review"), null);
+  assert.equal(L.parseMarker(m, "hygiene"), null);
+  assert.deepEqual(L.parseMarker(L.marker("welcome"), "welcome"), {});
+});
+
+test("marker values cannot break out of the comment", () => {
+  const m = L.marker("x", { user: "a --> b" });
+  assert.equal((m.match(/-->/g) || []).length, 1);
+});
+
+test("conventional titles", () => {
+  for (const t of ["feat: add x", "fix(profile): label PRs", "docs!: rewrite", "chore(deps): bump vite"]) assert.ok(L.isConventionalTitle(t), t);
+  for (const t of ["Add x", "feat:missing space", "feature: x", ""]) assert.ok(!L.isConventionalTitle(t), t);
+});
+
+test("linked issues", () => {
+  assert.deepEqual(L.linkedIssues("Closes #12 and fixes #3\nResolved: #40"), [12, 3, 40]);
+  assert.deepEqual(L.linkedIssues("Related to #5"), []);
+  assert.deepEqual(L.linkedIssues(null), []);
+});
+
+test("mentionsIssue does not match longer numbers", () => {
+  assert.ok(L.mentionsIssue("Closes #12", 12));
+  assert.ok(!L.mentionsIssue("Closes #123", 12));
+});
+
+test("assign requests", () => {
+  for (const t of ["/assign", "Can I work on this?", "I'd like to work on this issue", "please assign me", "Hi! assign this to me"]) assert.ok(L.isAssignRequest(t), t);
+  for (const t of ["This bug happens to me too", "/assign @bob", "who is assigned?"]) assert.ok(!L.isAssignRequest(t), t);
+});
+
+test("commands", () => {
+  assert.deepEqual(L.parseCommand("/merge"), { name: "merge", args: "" });
+  assert.deepEqual(L.parseCommand("Looks great!\n/label bug, ui/ux"), { name: "label", args: "bug, ui/ux" });
+  assert.equal(L.parseCommand("see /merge docs"), null);
+  assert.equal(L.parseCommand("/merged"), null);
+  assert.deepEqual(L.splitList('bug, "area: profile" ,'), ["bug", "area: profile"]);
+});
+
+test("protected paths", () => {
+  const prot = [".github/", "api/", "package.json"];
+  assert.deepEqual(L.touchedProtected(["src/a.ts", "api/auth.ts", "package.json", "src/package.json"], prot), ["api/auth.ts", "package.json"]);
+});
+
+test("dependabot update types", () => {
+  assert.equal(L.dependabotUpdateType("Bump vite from 7.2.4 to 7.2.5"), "patch");
+  assert.equal(L.dependabotUpdateType("chore(deps): bump zustand from 5.1.0 to 5.2.0"), "minor");
+  assert.equal(L.dependabotUpdateType("ci: bump actions/checkout from 4 to 5"), "major");
+  assert.equal(L.dependabotUpdateType("chore(deps): bump the minor-and-patch group with 4 updates"), "minor");
+  assert.equal(L.dependabotUpdateType("feat: something"), null);
+});
+
+test("title similarity catches near-duplicates only", () => {
+  assert.ok(L.titleSimilarity("feat: back-to-top button on long pages", "feat: add a back-to-top button on long pages") >= 0.6);
+  assert.ok(L.titleSimilarity("feat: back-to-top button on long pages", "perf: lazy-load route pages") < 0.6);
+});
+
+test("every other day schedule and difficulty rotation", () => {
+  const d0 = new Date(Date.UTC(2026, 11, 18, 5, 41));
+  const d1 = new Date(d0.getTime() + 86400000);
+  const d2 = new Date(d0.getTime() + 2 * 86400000);
+  assert.notEqual(L.shouldRunToday(d0, 2), L.shouldRunToday(d1, 2));
+  assert.equal(L.shouldRunToday(d0, 2), L.shouldRunToday(d2, 2));
+  // Month boundary (31 -> 1) still alternates.
+  const jan31 = new Date(Date.UTC(2027, 0, 31, 5));
+  const feb1 = new Date(Date.UTC(2027, 1, 1, 5));
+  assert.notEqual(L.shouldRunToday(jan31, 2), L.shouldRunToday(feb1, 2));
+  const cycle = ["easy", "medium", "hard"];
+  const seen = new Set([0, 2, 4].map((k) => L.difficultyForDate(new Date(d0.getTime() + k * 86400000), cycle, 2)));
+  assert.equal(seen.size, 3);
+});

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "preview": "vite preview",
-    "check": "npm run lint && npm run typecheck && npm test && vite build"
+    "test:bot": "node --test .github/bot/test/*.test.cjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run test:bot && vite build"
   },
   "dependencies": {
     "@fontsource-variable/geist-mono": "^5.3.1",

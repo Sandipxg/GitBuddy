@@ -1,0 +1,93 @@
+// Checks every pull request against CONTRIBUTING.md and keeps one checklist comment up to date.
+// Welcomes first-time contributors. Runs on pull_request_target, so it never executes PR code.
+const L = require("./lib.cjs");
+
+module.exports = async ({ github, context, core }) => {
+  const config = L.loadConfig();
+  const repo = context.repo;
+  const pr = context.payload.pull_request;
+  if (!pr) return;
+  const author = pr.user.login;
+  if (pr.user.type === "Bot") return;
+
+  // Welcome first-time contributors once.
+  if (context.payload.action === "opened" && ["FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"].includes(pr.author_association)) {
+    await L.comment(
+      github,
+      repo,
+      pr.number,
+      [
+        `👋 Thanks for your first pull request to GitBuddy, @${author}!`,
+        "",
+        "Here's what happens next:",
+        "1. CI runs lint, typecheck, tests and a production build (a maintainer may need to approve the run for first-time contributors).",
+        "2. GitBuddy Bot reviews the change and leaves suggestions inline.",
+        "3. A maintainer takes a final look, usually within 48 hours.",
+        "",
+        "You can ignore the failing Vercel check on forks (\"Authorization required to deploy\"). Run `npm run check` locally before pushing more commits.",
+      ].join("\n"),
+      "welcome",
+    );
+  }
+
+  if (author === config.owner) return;
+
+  const problems = [];
+  if (!L.isConventionalTitle(pr.title)) {
+    problems.push("**Title**: use [Conventional Commits](https://www.conventionalcommits.org), e.g. `fix(profile): label open issues and PRs` (`feat`, `fix`, `docs`, `test`, `perf`, `refactor`, `style`, `chore`, `ci`).");
+  }
+
+  const issues = L.linkedIssues(pr.body);
+  if (!issues.length) {
+    problems.push("**Linked issue**: add `Closes #123` to the description so the issue closes when this merges.");
+  } else {
+    for (const n of issues) {
+      try {
+        const { data: issue } = await github.rest.issues.get({ ...repo, issue_number: n });
+        const assignees = (issue.assignees || []).map((a) => a.login);
+        if (issue.pull_request) continue;
+        if (issue.state === "closed") problems.push(`**#${n}** is already closed. Is this PR still needed?`);
+        else if (assignees.length && !assignees.includes(author)) {
+          problems.push(`**#${n}** is assigned to @${assignees.join(", @")}. Please ask on the issue before working on it (see CONTRIBUTING.md).`);
+        } else if (!assignees.length) {
+          problems.push(`**#${n}** isn't assigned to you yet. Comment \`/assign\` on the issue.`);
+        }
+      } catch (e) {
+        if (e.status === 404) problems.push(`**#${n}** doesn't exist in this repository.`);
+        else throw e;
+      }
+    }
+  }
+
+  const body = pr.body || "";
+  if (body.trim().length < 30) problems.push("**Description**: say what changed and why, and fill in the PR template.");
+
+  const files = await github.paginate(github.rest.pulls.listFiles, { ...repo, pull_number: pr.number, per_page: 100 });
+  const names = files.map((f) => f.filename);
+  const visual = names.some((f) => /^src\/(components|pages|styles)\//.test(f));
+  if (visual && !/!\[|<img|\.png|\.jpg|\.gif|\.mp4|user-attachments/i.test(body)) {
+    problems.push("**Screenshots**: this changes the UI, so please add before/after screenshots.");
+  }
+  if (names.some((f) => /(^|\/)\.env($|\.)/.test(f) && !f.endsWith(".env.example"))) {
+    problems.push("**Secrets**: remove the `.env` file from this PR.");
+  }
+  const libNoTest = names.filter((f) => /^src\/lib\/[^/]+\.ts$/.test(f) && !f.endsWith(".test.ts"));
+  for (const f of libNoTest) {
+    const test = f.replace(/\.ts$/, ".test.ts");
+    if (!names.includes(test)) problems.push(`**Tests**: \`${f}\` changed without \`${test}\`. Logic in \`src/lib\` ships with a test.`);
+  }
+
+  const list = problems.filter(Boolean);
+  if (!list.length) {
+    await L.deleteComment(github, repo, pr.number, "hygiene");
+    core.info("PR hygiene: all good");
+    return;
+  }
+  await L.upsertComment(
+    github,
+    repo,
+    pr.number,
+    "hygiene",
+    ["### Pull request checklist", "", "A few things to fix before this can be merged:", "", ...list.map((p) => `- [ ] ${p}`), "", "_This comment updates itself when you edit the PR._"].join("\n"),
+  );
+};

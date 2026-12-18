@@ -1,0 +1,115 @@
+# GitBuddy Bot · new issue every other day
+# Claude studies the codebase, the roadmap and the existing issues, and drafts ONE new, well-scoped
+# contributor issue in the house style (Summary / Why / Where to look / Acceptance criteria).
+# The difficulty rotates (see dailyIssue.difficultyCycle in .github/bot/config.json).
+name: GitBuddy Bot · Issue of the day
+
+on:
+  schedule:
+    - cron: "41 5 * * *" # daily at 05:41 UTC; the script only opens an issue every other day
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Open an issue now, even on an "off" day
+        type: boolean
+        default: true
+      difficulty:
+        description: Difficulty ("rotation" follows the schedule)
+        type: choice
+        options: [rotation, easy, medium, hard]
+        default: rotation
+
+concurrency:
+  group: bot-daily-issue
+  cancel-in-progress: false
+
+jobs:
+  issue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Is today an issue day?
+        id: plan
+        uses: actions/github-script@v7
+        env:
+          FORCE: ${{ inputs.force }}
+          DIFFICULTY: ${{ inputs.difficulty }}
+        with:
+          script: |
+            const L = require("./.github/bot/lib.cjs");
+            const c = L.loadConfig().dailyIssue;
+            const now = new Date();
+            const go = c.enabled && (process.env.FORCE === "true" || L.shouldRunToday(now, c.everyNDays, c.dayOffset));
+            const difficulty = ["easy", "medium", "hard"].includes(process.env.DIFFICULTY) ? process.env.DIFFICULTY : L.difficultyForDate(now, c.difficultyCycle, c.everyNDays);
+            core.setOutput("go", String(go));
+            core.setOutput("difficulty", difficulty);
+            core.info(go ? `Opening a ${difficulty} issue today` : "Not an issue day");
+
+      - name: Collect context
+        if: steps.plan.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p .bot-work
+          gh api "repos/$GITHUB_REPOSITORY/labels?per_page=100" --jq '.[].name' > .bot-work/labels.txt
+          for page in 1 2 3; do
+            gh api "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100&page=$page" \
+              --jq '.[] | "#\(.number) [\(.state)\(if .pull_request then " PR" else "" end)] \(.title)"'
+          done > .bot-work/issues.txt
+          git log --oneline -40 > .bot-work/recent-commits.txt || true
+          gh api "repos/$GITHUB_REPOSITORY/issues/40" --jq .body > .bot-work/example-issue.md
+
+      - name: Claude drafts the issue
+        if: steps.plan.outputs.go == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Read,Glob,Grep,Write,Bash(git log:*),Bash(git show:*)"
+            --disallowedTools "WebFetch,WebSearch,Bash(gh:*),Bash(curl:*)"
+          prompt: |
+            You are GitBuddy Bot. Find ONE new, genuinely useful task for an open-source contributor in this
+            repository and draft an issue for it. Target difficulty: ${{ steps.plan.outputs.difficulty }}
+            (easy = under ~50 lines, one or two files, clear where to start; medium = a feature or fix across
+            a few files with tests; hard = a larger feature, performance or infrastructure work).
+
+            Inputs: the code in this workspace; README.md, CONTRIBUTING.md, docs/Roadmap.md, docs/Tasks.md,
+            docs/Architecture.md; .bot-work/issues.txt (every existing issue and PR: do NOT repeat any of them,
+            open or closed); .bot-work/labels.txt; .bot-work/recent-commits.txt; .bot-work/example-issue.md
+            (the house style to copy).
+
+            Look for real gaps you can point to in the code: a bug or edge case, missing tests for logic in
+            src/lib, accessibility problems, missing loading/error/empty states, performance, docs that no
+            longer match the code, or a small feature that fits the roadmap. Verify it by reading the code:
+            cite real file paths. Don't invent problems; prefer small, concrete and valuable.
+
+            Write exactly one file, .bot-work/issue.json:
+            {
+              "title": "Conventional style, e.g. 'fix(profile): ...' or 'feat: ...' or 'test: ...'",
+              "difficulty": "easy|medium|hard",
+              "labels": ["type and area labels from labels.txt, e.g. enhancement, ui/ux, area: profile"],
+              "body": "Markdown with sections: ## Summary, ## Why, ## Where to look (file paths), ## Acceptance criteria (- [ ] checklist)"
+            }
+            If you truly cannot find anything worthwhile that isn't already an issue, write
+            {"skip": true, "reason": "...", "title": "", "body": ""}.
+
+      - name: Open the issue
+        if: steps.plan.outputs.go == 'true'
+        uses: actions/github-script@v7
+        env:
+          ISSUE_FILE: .bot-work/issue.json
+          DIFFICULTY: ${{ steps.plan.outputs.difficulty }}
+        with:
+          script: await require("./.github/bot/create-issue.cjs")({ github, context, core });

@@ -78,5 +78,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     css: false,
+    // GitBuddy Bot scripts have their own `node --test` suite (npm run test:bot).
+    exclude: ["**/node_modules/**", "**/dist/**", ".github/**"],
   },
 });

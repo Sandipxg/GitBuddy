@@ -23,4 +23,6 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: GitBuddy Bot tests
+        run: node --test .github/bot/test/*.test.cjs
       - run: npx vite build
