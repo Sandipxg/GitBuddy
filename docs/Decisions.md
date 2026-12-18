@@ -20,6 +20,17 @@
 - **Alternatives considered:** keep the popularity score (rewards fame); lifetime totals (favour old accounts and need a request per year); percentile-based scores (a score that moves when strangers join is confusing on a README card); a PNG card (needs a rendering library in the function; SVG is text and sharp at any size).
 - **Consequences:** Migrations 002 and 003 changed the stored columns and cleared the board. Reading the board loads every row; fine for thousands of entries, precompute beyond that.
 
+## D-019 — Keep the GitHub login in the session; account picker on sign-in
+- **Date:** 2026-12-18
+- **Status:** Accepted
+- **Context:** Users reported "Check rank does nothing" and "sign-out doesn't work". The `login` user field had `input: false`; Better Auth 1.7 then drops the value mapped from the GitHub profile, so every session had no login. The leaderboard treated signed-in users as signed out: GitHub bounced them straight back, so nothing seemed to happen. And after signing out, GitHub silently signed the same account back in.
+- **Decision:**
+  - Drop `input: false` from `login` and disable `/update-user` instead, so the login is kept from the GitHub profile and nobody can edit it.
+  - Ask GitHub for `prompt=select_account`, so signing in after signing out shows GitHub's account picker.
+  - The leaderboard trusts the GitHub token, not the session, for identity: the client sends the username, and the server checks it against the token's `viewer`. Sessions created before the fix (no login) still work.
+- **Alternatives considered:** keep `input: false` and look the login up from GitHub on every request (an extra API call per check); force everyone to sign in again (the token check makes that unnecessary).
+- **Consequences:** Regression test in `src/test/authSession.test.ts` runs the real sign-in flow with GitHub faked. The app's menu shows "Analyze my profile" again once users sign in afresh.
+
 ## D-017 — Live leaderboard on Neon Postgres
 - **Date:** 2026-12-18
 - **Status:** Accepted

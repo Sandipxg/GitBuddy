@@ -5,13 +5,13 @@
  *   GET  /api/leaderboard?limit=10[&user=login] -> { top, total, me? }  (CDN-cached for 10 s)
  *   POST /api/leaderboard            -> { entry, total, previousRank, checksLeft }
  *
- * Reading the board is public. Checking a rank requires GitHub sign-in: the
- * server ranks the signed-in account (from the session cookie), never a typed
- * username. The browser sends the user's GitHub access token as a Bearer
- * header; the server reads their activity from GitHub's GraphQL API with it,
- * checks the token belongs to the signed-in account, and never stores it.
- * Only `vite dev` (no VERCEL env) accepts {username} in the body, using
- * GITHUB_TOKEN from the server's environment.
+ * Reading the board is public. Checking a rank requires GitHub sign-in. The
+ * browser sends the user's GitHub access token as a Bearer header (and the
+ * username it expects, for sessions that carry none); the server reads the
+ * activity from GitHub's GraphQL API with that token, checks the token's owner
+ * (`viewer`) is that user, and never stores the token. So nobody can rank
+ * someone else. Only `vite dev` (no VERCEL env, no token) ranks any username,
+ * using GITHUB_TOKEN from the server's environment.
  *
  * Score, tiers, XP and rank are computed in src/server/scoring.ts.
  * Limits: 3 checks per account per 24 h; an IP with more than 10 checks in
@@ -81,17 +81,22 @@ export async function GET(req: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   const s = getStore();
   if (!s) return notConfigured();
-  let username = await sessionLogin(req);
+  let body: { username?: unknown } = {};
+  try {
+    body = (await req.json()) as { username?: unknown };
+  } catch {
+    /* no body */
+  }
+  const typed = typeof body.username === "string" ? body.username.slice(0, 100) : null;
+  // Who is checking: the session's login, else the typed username. Either way
+  // the GitHub token must belong to that account (checked against `viewer`),
+  // so nobody can rank someone else.
+  let username = (await sessionLogin(req)) ?? typed;
   let token = bearer(req);
   let requireOwnToken = true;
-  if (!username && !env.VERCEL) {
+  if (!token && !env.VERCEL) {
     // Local development only: rank any username with the server's token.
-    try {
-      const body = (await req.json()) as { username?: unknown };
-      username = typeof body.username === "string" ? body.username.slice(0, 100) : null;
-    } catch {
-      username = null;
-    }
+    username = typed ?? username;
     token = env.GITHUB_TOKEN ?? null;
     requireOwnToken = false;
     if (username && !token) {

@@ -44,13 +44,21 @@ function createAuth() {
         // Better Auth's default scopes (read:user, user:email): public profile and
         // email only. The app never asks for repository access.
         mapProfileToUser: (profile) => ({ login: profile.login }),
+        // After signing out, GitHub asks which account to use instead of
+        // silently signing the same account back in.
+        prompt: "select_account",
       },
     },
     user: {
       additionalFields: {
-        login: { type: "string", required: false, input: false },
+        // Not `input: false`: Better Auth 1.7 then drops the value mapped from
+        // the GitHub profile, and sessions end up without a login. Users can't
+        // edit it either way: /update-user is disabled below.
+        login: { type: "string", required: false },
       },
     },
+    // Nothing in the app edits the user; keep `login` exactly as GitHub reported it.
+    disabledPaths: ["/update-user"],
     session: {
       expiresIn: WEEK,
       cookieCache: { enabled: true, maxAge: WEEK, strategy: "jwe", refreshCache: true },
