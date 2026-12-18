@@ -1,0 +1,104 @@
+// Exercises the merge decision against a fake GitHub API.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const L = require("../lib.cjs");
+const { tryMerge } = require("../automerge.cjs");
+
+const SHA = "a".repeat(40);
+const repo = { owner: "Sandipxg", repo: "GitBuddy" };
+const core = { info() {}, warning() {} };
+
+function fakeGithub({ pr = {}, comments = [], reviews = [], files = ["src/lib/format.ts"], checks = [["Lint · Typecheck · Test · Build", "success"]], statuses = [] } = {}) {
+  const calls = { merged: false, comments: [] };
+  const basePr = {
+    number: 7, state: "open", draft: false, mergeable: true, mergeable_state: "clean", title: "fix: thing", labels: [],
+    additions: 10, deletions: 2, created_at: "2026-01-01T00:00:00Z", author_association: "CONTRIBUTOR",
+    user: { login: "alice", type: "User" }, head: { sha: SHA, ref: "fix", repo: { full_name: "alice/GitBuddy" } },
+    base: { ref: "main", repo: { default_branch: "main" } }, ...pr,
+  };
+  const lists = {
+    comments: comments.map((body) => ({ user: { login: L.BOT_LOGIN }, body })),
+    reviews,
+    files: files.map((filename) => ({ filename })),
+    checks: checks.map(([name, conclusion], i) => ({ name, status: conclusion ? "completed" : "in_progress", conclusion, started_at: `2026-01-01T00:0${i}:00Z` })),
+  };
+  const rest = {
+    pulls: {
+      get: async () => ({ data: basePr }),
+      listReviews: "reviews", listFiles: "files",
+      merge: async () => { calls.merged = true; return { data: {} }; },
+    },
+    issues: {
+      listComments: "comments",
+      createComment: async ({ body }) => { calls.comments.push(body); return { data: { id: 1 } }; },
+    },
+    checks: { listForRef: "checks" },
+    repos: { getCombinedStatusForRef: async () => ({ data: { statuses } }) },
+    git: { deleteRef: async () => ({}) },
+  };
+  return { calls, github: { rest, paginate: async (key) => lists[key] } };
+}
+
+const approve = L.marker("review", { sha: SHA, verdict: "approve", risk: "low" });
+
+test("merges when the bot approved the latest commit and checks are green", async () => {
+  const { github, calls } = fakeGithub({ comments: [approve] });
+  const r = await tryMerge(github, core, repo, 7);
+  assert.equal(r.merged, true, r.why);
+  assert.ok(calls.comments.some((c) => c.includes("Merged")));
+});
+
+test("does not merge when the approval is for an older commit", async () => {
+  const { github, calls } = fakeGithub({ comments: [L.marker("review", { sha: "b".repeat(40), verdict: "approve", risk: "low" })] });
+  assert.equal((await tryMerge(github, core, repo, 7)).merged, false);
+  assert.equal(calls.merged, false);
+});
+
+test("protected paths need a maintainer", async () => {
+  const { github } = fakeGithub({ comments: [approve], files: ["api/auth.ts"] });
+  const r = await tryMerge(github, core, repo, 7);
+  assert.equal(r.merged, false);
+  assert.match(r.why, /protected/);
+});
+
+test("maintainer label merges protected changes", async () => {
+  const { github } = fakeGithub({ files: ["api/auth.ts"], pr: { labels: [{ name: "ready to merge" }] } });
+  assert.equal((await tryMerge(github, core, repo, 7)).merged, true);
+});
+
+test("maintainer changes-requested blocks", async () => {
+  const { github } = fakeGithub({ reviews: [{ author_association: "OWNER", user: { login: "Sandipxg" }, state: "CHANGES_REQUESTED" }] });
+  assert.equal((await tryMerge(github, core, repo, 7)).merged, false);
+});
+
+test("waits for pending or failing checks; ignores Vercel", async () => {
+  let g = fakeGithub({ comments: [approve], checks: [["Lint · Typecheck · Test · Build", null]] });
+  assert.match((await tryMerge(g.github, core, repo, 7)).why, /waiting/);
+  g = fakeGithub({ comments: [approve], checks: [["Lint · Typecheck · Test · Build", "failure"]] });
+  assert.match((await tryMerge(g.github, core, repo, 7)).why, /failing/);
+  g = fakeGithub({ comments: [approve], checks: [["Lint · Typecheck · Test · Build", "success"]], statuses: [{ context: "Vercel", state: "failure" }] });
+  assert.equal((await tryMerge(g.github, core, repo, 7)).merged, true);
+  g = fakeGithub({ comments: [approve], checks: [] });
+  assert.match((await tryMerge(g.github, core, repo, 7)).why, /not run yet/);
+});
+
+test("drafts, holds and conflicts are never merged", async () => {
+  for (const pr of [{ draft: true }, { labels: [{ name: "do-not-merge" }] }, { title: "WIP: thing" }, { mergeable: false, mergeable_state: "dirty" }]) {
+    const { github, calls } = fakeGithub({ comments: [approve], pr: { ...pr, labels: pr.labels || [{ name: "ready to merge" }] } });
+    assert.equal((await tryMerge(github, core, repo, 7)).merged, false, JSON.stringify(pr));
+    assert.equal(calls.merged, false);
+  }
+});
+
+test("dependabot patch merges, major does not", async () => {
+  const dep = { user: { login: "dependabot[bot]", type: "Bot" }, files: undefined };
+  let g = fakeGithub({ files: ["package.json"], pr: { ...dep, title: "chore(deps): bump vite from 7.2.4 to 7.2.5" } });
+  assert.equal((await tryMerge(g.github, core, repo, 7)).merged, true);
+  g = fakeGithub({ files: ["package.json"], pr: { ...dep, title: "chore(deps): bump vite from 7.2.4 to 8.0.0" } });
+  assert.equal((await tryMerge(g.github, core, repo, 7)).merged, false);
+});
+
+test("PRs younger than minAgeHours wait", async () => {
+  const { github } = fakeGithub({ comments: [approve], pr: { created_at: new Date().toISOString() } });
+  assert.match((await tryMerge(github, core, repo, 7)).why, /younger/);
+});

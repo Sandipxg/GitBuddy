@@ -8,7 +8,7 @@ Thanks for helping out! This project welcomes first-time contributors, so you do
    - [`good first issue`](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22): small, well-scoped, with the files to look at
    - [`difficulty: medium`](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22difficulty%3A+medium%22) once you've done one
    - [`help wanted`](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) for bigger challenges
-2. **Comment on the issue to ask for it**, and wait to be assigned before you start. This avoids two people doing the same work.
+2. **Comment `/assign` on the issue** (or just ask to work on it). [GitBuddy Bot](docs/Bot.md) assigns you automatically if it's free. This avoids two people doing the same work.
 3. Once assigned, you have **7 days** to open a pull request (a draft is fine). If you need more time, say so in the issue. Issues with no activity after 7 days may be reassigned.
 4. Work on **one issue at a time**.
 5. Have an idea that isn't an issue yet? Open a feature request first, so we can agree on it before you write code.
@@ -74,7 +74,8 @@ Then:
 
 ## 6. Review
 
-- A maintainer aims to review within **48 hours**.
+- [GitBuddy Bot](docs/Bot.md) reviews every pull request within minutes and leaves suggestions inline. You can apply a suggestion with one click.
+- A maintainer aims to review within **48 hours**. Small, approved PRs with passing checks are merged automatically.
 - You may be asked for changes; that's normal and part of the process. Push more commits to the same branch.
 - Pull requests from forks show a failing Vercel check ("Authorization required to deploy") until a maintainer approves the preview. You don't need to fix that.
 - Once merged, you'll appear in the README's contributor list. 🎉

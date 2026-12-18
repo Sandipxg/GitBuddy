@@ -1,5 +1,13 @@
 # Decisions
 
+## D-019 — GitBuddy Bot on GitHub Actions
+- **Date:** 2026-12-18
+- **Status:** Accepted
+- **Context:** The owner wants the repository maintained automatically: PR reviews with suggestions, merging, triage, assignments, and a new contributor issue every other day.
+- **Decision:** A set of GitHub Actions workflows (`bot-*.yml`) instead of a hosted GitHub App. Claude (`anthropics/claude-code-action`) does the judgement work with read-only tools and writes JSON; small tested scripts in `.github/bot/` validate it and act. Auto-merge needs green checks plus a maintainer approval, or a bot approval of the latest commit on a small PR that touches no protected paths.
+- **Alternatives considered:** A hosted GitHub App (needs a server and keys); letting Claude call the GitHub API directly (larger prompt-injection surface on `pull_request_target`).
+- **Consequences:** No infrastructure; uses the existing `CLAUDE_CODE_OAUTH_TOKEN` secret. Rules are tuned in `.github/bot/config.json`. See docs/Bot.md.
+
 ## D-018 — GitBuddy Pulse, leagues and badges
 - **Date:** 2026-12-18
 - **Status:** Accepted (replaces the scoring part of D-017)

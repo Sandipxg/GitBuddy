@@ -30,3 +30,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# GitBuddy Bot scratch files (CI only)
+.bot-work

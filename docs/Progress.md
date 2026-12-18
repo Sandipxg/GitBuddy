@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-18 — GitBuddy Bot
+- New maintainer bot on GitHub Actions (D-019, docs/Bot.md): Claude reviews every PR with inline suggestions and a verdict; PRs that are approved and green are squash-merged automatically; new issues are labelled and answered; `/assign` self-assignment with 7-day reminders and 10-day unassign; one new contributor issue every other day with rotating difficulty; stale PR cleanup; Dependabot with patch/minor auto-merge; owner-only `@claude` for real work.
+- Maintainer commands: `/merge`, `/lgtm`, `/hold`, `/review`, `/close`, `/label`, `/assign`.
+- Scripts in `.github/bot/` with `node --test` unit tests, run in CI and `npm run check`.
+
 ## 2026-12-18 — Live leaderboard
 - New public page `/leaderboard` with a "Leaderboard" link in the top navbar (trophy button on mobile) and the app sidebar; the landing page is unchanged (T-024, D-017).
 - Checking a rank needs GitHub sign-in and always ranks the signed-in account; after sign-in the check runs automatically on return. Rows link to each GitHub profile; the board refreshes every 20 s.

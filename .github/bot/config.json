@@ -1,0 +1,45 @@
+{
+  "owner": "Sandipxg",
+  "botName": "GitBuddy Bot",
+  "labels": {
+    "lgtm": "bot: lgtm",
+    "changesRequested": "bot: changes requested",
+    "readyToMerge": "ready to merge",
+    "doNotMerge": "do-not-merge",
+    "needsInfo": "needs info",
+    "botIssue": "bot: suggested"
+  },
+  "review": {
+    "maxDiffBytes": 200000,
+    "skipAuthors": ["dependabot[bot]", "renovate[bot]"]
+  },
+  "autoMerge": {
+    "enabled": true,
+    "mergeMethod": "squash",
+    "requiredChecks": ["Lint · Typecheck · Test · Build"],
+    "ignoreChecks": ["Vercel", "Vercel Preview Comments"],
+    "botApproved": {
+      "enabled": true,
+      "maxChangedLines": 300,
+      "minAgeHours": 6,
+      "protectedPaths": [".github/", "api/", "db/", "src/server/", "package.json", "package-lock.json", "vercel.json", "vite.config.ts", ".env.example"]
+    },
+    "dependabot": {
+      "enabled": true,
+      "allowedUpdates": ["patch", "minor"]
+    },
+    "deleteBranchAfterMerge": true
+  },
+  "dailyIssue": {
+    "enabled": true,
+    "everyNDays": 2,
+    "dayOffset": 0,
+    "difficultyCycle": ["easy", "easy", "medium", "easy", "medium", "hard"],
+    "extraLabels": ["hacktoberfest", "gssoc"]
+  },
+  "assignment": {
+    "maxOpenPerUser": 2,
+    "reminderDays": 7,
+    "unassignDays": 10
+  }
+}

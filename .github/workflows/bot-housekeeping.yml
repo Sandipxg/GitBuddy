@@ -1,0 +1,54 @@
+# GitBuddy Bot · housekeeping (daily)
+#  - assignments: remind assignees without a PR after 7 days, unassign after 10 (CONTRIBUTING.md rule)
+#  - stale PRs:   nudge PRs idle for 14 days, close them 7 days later (maintainer-held PRs are exempt)
+#  - merge sweep: one more pass over open PRs
+name: GitBuddy Bot · Housekeeping
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: bot-housekeeping
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  checks: read
+  statuses: read
+
+jobs:
+  housekeeping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Assignment reminders
+        uses: actions/github-script@v7
+        with:
+          script: await require("./.github/bot/assignments.cjs")({ github, context, core });
+      - name: Stale pull requests
+        uses: actions/stale@v9
+        with:
+          days-before-issue-stale: -1
+          days-before-issue-close: -1
+          days-before-pr-stale: 14
+          days-before-pr-close: 7
+          stale-pr-label: stale
+          exempt-pr-labels: "ready to merge,do-not-merge,pinned"
+          exempt-draft-pr: false
+          stale-pr-message: >-
+            This pull request has had no activity for 14 days. Are you still working on it?
+            Push a commit or leave a comment to keep it open; otherwise it will be closed in 7 days
+            (you can always reopen it). 🤖 GitBuddy Bot
+          close-pr-message: >-
+            Closing this pull request after 3 weeks without activity. Thanks for the effort!
+            Feel free to reopen it or start a new one when you have time. 🤖 GitBuddy Bot
+      - name: Merge sweep
+        uses: actions/github-script@v7
+        with:
+          script: await require("./.github/bot/automerge.cjs")({ github, context, core });

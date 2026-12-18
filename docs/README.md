@@ -14,5 +14,6 @@ GitBuddy is a React + Vite app for developers, recruiters and first-time contrib
 | [Database](./Database.md) | Leaderboard schema and migrations |
 | [API](./API.md) | Server endpoints (sign-in, leaderboard) |
 | [Roadmap](./Roadmap.md) | Longer-term product ideas |
+| [Bot](./Bot.md) | GitBuddy Bot: PR reviews, auto-merge, triage, issue every other day |
 
 **Status:** In development · **Last updated:** 2026-12-18

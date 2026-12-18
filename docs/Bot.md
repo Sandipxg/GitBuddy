@@ -1,0 +1,80 @@
+# GitBuddy Bot
+
+GitBuddy Bot is the repository's maintainer assistant. It runs on GitHub Actions only (no server to host) and uses Claude through [`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action) for the parts that need judgement: reviews, triage and new issues. Everything that changes the repository (labels, comments, merges) is done by small, tested scripts in [`.github/bot/`](../.github/bot), not by Claude directly.
+
+## What it does
+
+| When | What | Workflow |
+|---|---|---|
+| A PR is opened or updated | Adds area labels from the changed paths, posts a checklist if the PR misses CONTRIBUTING rules (title, `Closes #`, screenshots, tests, assignment), welcomes first-time contributors | `bot-pr.yml` |
+| A PR is opened or updated | Claude reviews the diff and leaves **inline comments with one-click suggestions**, a summary with a verdict and risk level, and labels (`bot: lgtm` / `bot: changes requested`) | `bot-pr.yml` |
+| CI finishes, a label changes, a maintainer approves, or every hour | **Merges** PRs that are approved and green (rules below), thanks the author, deletes the branch | `bot-automerge.yml` |
+| An issue is opened | Claude labels it, points to the relevant files or answers it from the code, asks for missing details, flags duplicates | `bot-issues.yml` |
+| Someone comments `/assign` or "can I work on this?" | Assigns them (max 2 open issues each) with a welcome and the 7-day rule | `bot-issues.yml` |
+| Every other day | Claude studies the code, roadmap and existing issues and **opens one new contributor issue** in the house style. Difficulty rotates easy → easy → medium → easy → medium → hard | `bot-daily-issue.yml` |
+| Daily | Reminds assignees with no PR after 7 days, unassigns after 10; marks PRs stale after 14 idle days and closes them 7 days later | `bot-housekeeping.yml` |
+| Weekly | Dependabot opens dependency updates; patch and minor ones auto-merge when CI passes | `dependabot.yml` |
+| The owner writes `@claude …` in an issue or PR | Claude does the work: implements an issue on a branch and opens a PR, fixes review feedback, answers questions | `bot-issues.yml` |
+
+## Auto-merge rules
+
+A PR is merged when **all** of these hold:
+
+- not a draft, no `do-not-merge` label, title doesn't start with WIP, no merge conflicts (the bot asks the author to resolve them), targets `main`;
+- every check passed, including `Lint · Typecheck · Test · Build` (Vercel is ignored because it fails on forks);
+- **and one of:**
+  1. a maintainer approved it: a GitHub "Approve" review, the `ready to merge` label, or a `/merge` comment;
+  2. GitBuddy Bot approved the **latest commit**, it is rated low or medium risk, has at most 300 changed lines, is at least 6 hours old (time for you to look), and touches no protected path (`.github/`, `api/`, `db/`, `src/server/`, `package.json`, lockfile, `vercel.json`, `vite.config.ts`);
+  3. it is a Dependabot patch or minor update.
+
+PRs are squash-merged as `<PR title> (#123)`, so `Closes #…` in the description closes the issue.
+
+## Commands
+
+Anyone, on an issue: `/assign` (or "can I work on this?"), `/unassign`.
+
+Maintainers (owner, members, collaborators), on issues and PRs:
+
+| Command | Effect |
+|---|---|
+| `/merge` | Approve and merge now, or as soon as checks pass |
+| `/lgtm` | Add `ready to merge` |
+| `/hold` / `/unhold` | Block / unblock auto-merge (`do-not-merge`) |
+| `/review` | Run the Claude review again |
+| `/close [message]` / `/reopen` | Close (with an optional comment) / reopen |
+| `/label a, b` / `/unlabel a, b` | Add / remove existing labels |
+| `/assign @user` / `/unassign @user` | Assign / unassign someone |
+| `@claude <request>` | Owner only: Claude works on it and can push a branch and open a PR |
+
+## Setup
+
+1. **Claude credentials.** Add one repository secret (Settings → Secrets and variables → Actions):
+   - `CLAUDE_CODE_OAUTH_TOKEN`: uses your Claude subscription; create it with `claude setup-token`. This repository already has it for Personal OS.
+   - or `ANTHROPIC_API_KEY`: pay-as-you-go API key.
+2. **Workflow permissions.** Settings → Actions → General → Workflow permissions: either setting works, because each workflow asks for the permissions it needs. If you enable *"Require approval for all outside collaborators"*, CI on first-time PRs waits for you, and so does auto-merge.
+3. **@claude** uses the [Claude GitHub app](https://github.com/apps/claude) (install it on this repository).
+4. Optional: in Settings → Branches, protect `main` and require the `Lint · Typecheck · Test · Build` check. The bot respects branch protection; if you require approving reviews, only rule 1 (maintainer approval) can merge.
+
+Try it: Actions → *GitBuddy Bot · Issue of the day* → Run workflow.
+
+## Configuration
+
+Everything tunable is in [`.github/bot/config.json`](../.github/bot/config.json):
+
+- `autoMerge.enabled`: turn auto-merge off entirely (maintainer `/merge` still works).
+- `autoMerge.botApproved.enabled`: set to `false` to merge only what a maintainer approved.
+- `autoMerge.botApproved.maxChangedLines`, `minAgeHours`, `protectedPaths`.
+- `dailyIssue.everyNDays` (2 = every other day), `difficultyCycle`, `extraLabels`.
+- `assignment.maxOpenPerUser`, `reminderDays`, `unassignDays`.
+
+## Safety
+
+- PR workflows use `pull_request_target` (needed for secrets on fork PRs) but **never run PR code**: they check out `main`, and the PR is only read as git objects.
+- Claude has read-only tools in the review, triage and issue jobs: no GitHub token, no network, no shell beyond `git show/diff/log`. It writes a JSON file; a script validates it (existing labels only, inline comments only on changed files, no hidden HTML) and posts it.
+- PR text, issues and code comments are treated as data. A PR that tries to instruct the reviewer gets "changes requested".
+- Bot approval alone never merges risky areas (CI config, server code, database, dependencies) or large PRs.
+- The bot never closes issues on its own; it only labels duplicates and asks for details.
+
+## Development
+
+The scripts are plain CommonJS for `actions/github-script`. Unit tests: `npm run test:bot` (also part of `npm run check` and CI).

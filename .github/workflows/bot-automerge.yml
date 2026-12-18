@@ -1,0 +1,50 @@
+# GitBuddy Bot · auto-merge
+# Re-checks open pull requests when CI finishes, when labels change, and hourly, and merges the ones
+# that are approved and green. The rules live in .github/bot/automerge.cjs and .github/bot/config.json.
+name: GitBuddy Bot · Auto-merge
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  pull_request_target:
+    types: [labeled, unlabeled]
+  pull_request_review:
+    types: [submitted]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Only this pull request (empty = all open PRs)
+        required: false
+        type: string
+
+concurrency:
+  group: bot-automerge
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  checks: read
+  statuses: read
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    # pull_request_review from a fork gets a read-only token, so the hourly run picks those up instead.
+    if: >-
+      github.event_name != 'pull_request_review' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ inputs.pr_number || github.event.pull_request.number || '' }}
+        with:
+          script: await require("./.github/bot/automerge.cjs")({ github, context, core });

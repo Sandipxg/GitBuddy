@@ -32,6 +32,16 @@ export default defineConfig([
     rules: { "react-refresh/only-export-components": "off" },
   },
   {
+    // GitBuddy Bot scripts, run by actions/github-script and `node --test` (CommonJS, Node globals).
+    files: [".github/bot/**/*.cjs"],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "commonjs",
+      globals: globals.node,
+    },
+  },
+  {
     // Vendored React Bits sources (https://reactbits.dev), kept as published so
     // they can be updated from the registry. They sync props into refs during
     // render, which the React Compiler rules flag.

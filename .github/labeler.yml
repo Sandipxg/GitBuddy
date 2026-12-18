@@ -1,0 +1,36 @@
+# Area labels for pull requests, applied by .github/workflows/bot-pr.yml (actions/labeler v5).
+"area: landing":
+  - changed-files:
+      - any-glob-to-any-file: ["src/pages/Landing.tsx", "src/styles/landing.css", "src/components/SiteChrome.tsx", "index.html"]
+"area: profile":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/pages/Dashboard.tsx"
+          - "src/pages/ComparisonView.tsx"
+          - "src/components/{ProfileCard,Highlights,RepoList,RepoAuditPanel,LanguageChart,TimelineChart,ScoreBadge,Comparison*}.tsx"
+          - "src/lib/{analytics,compare,insights}*.ts"
+          - "src/styles/{profile,compare}.css"
+"area: repo-buddy":
+  - changed-files:
+      - any-glob-to-any-file: ["src/pages/{RepoBuddy,RepoCompare}.tsx", "src/components/repo/**", "src/lib/{repoBuddy,repoCompare}*.ts", "src/styles/repo.css"]
+"area: programs":
+  - changed-files:
+      - any-glob-to-any-file: ["src/pages/Programs.tsx", "src/lib/{programs,issueFilters}*.ts"]
+"area: contributions":
+  - changed-files:
+      - any-glob-to-any-file: ["src/pages/Contributions.tsx", "src/components/ContributionGraph*", "src/lib/contributions*"]
+"area: app-shell":
+  - changed-files:
+      - any-glob-to-any-file: ["src/App.tsx", "src/components/{AppShell,UserMenu,ThemeToggle,SettingsDialog,SearchBar,RecentSearches}*", "src/lib/router*", "src/styles/shell.css"]
+"area: infra":
+  - changed-files:
+      - any-glob-to-any-file: [".github/**", "vite.config.ts", "vercel.json", "package.json", "package-lock.json", "tsconfig*.json", "eslint.config.js", "api/**", "db/**", "src/server/**"]
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: ["docs/**", "*.md"]
+testing:
+  - changed-files:
+      - any-glob-to-any-file: ["**/*.test.ts", "**/*.test.tsx", "src/test/**"]
+pdf:
+  - changed-files:
+      - any-glob-to-any-file: ["src/components/{ExportPdfButton,PdfPreviewModal,PdfIcons}.tsx", "src/styles/export.css"]
