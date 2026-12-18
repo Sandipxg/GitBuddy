@@ -1,4 +1,4 @@
-# Installed by Personal OS (workflow v5). Claude Code runs here on your Claude
+# Installed by Personal OS (workflow v6). Claude Code runs here on your Claude
 # subscription via the CLAUDE_CODE_OAUTH_TOKEN secret (create one with: claude setup-token).
 #  - task "ci":      diagnose failing CI and, in fix mode, push a fix (can write code)
 #  - task "lookout": review new PRs, triage and assign issues, open issues for real problems
@@ -196,7 +196,8 @@ jobs:
                (file:line). Search for duplicates first (gh issue list --search "...").
             4. Requests for the owner — do NOT do these yourself; the owner decides from a notification:
                - merge_pr: a PR you reviewed has no blocking problems, is not a draft, is mergeable and its checks
-                 pass (gh pr checks <n>). Include its head commit (gh pr view <n> --json headRefOid) as "sha" and
+                 pass (gh pr checks <n>; ignore Vercel checks, which fail on fork PRs until a team member
+                 authorizes them). Include its head commit (gh pr view <n> --json headRefOid) as "sha" and
                  one or two lines on why it's ready as "reason".
                - close_issue / close_pr: an issue that is a duplicate, already fixed or invalid, or a PR that is
                  stale or superseded. "reason" is posted as the closing comment, so write it for the author.
