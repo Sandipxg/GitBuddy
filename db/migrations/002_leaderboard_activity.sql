@@ -1,4 +1,4 @@
--- 002: rank by GitHub activity, DevTrack-style (D-018).
+-- 002: rank by GitHub activity (D-018).
 -- Scores are relative to the whole board, so they're computed when the board
 -- is read; the table keeps only the raw activity per user. Earlier entries
 -- were scored by profile popularity and can't be compared, so they're cleared

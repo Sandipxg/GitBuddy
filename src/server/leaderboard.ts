@@ -10,7 +10,7 @@
  *  - An IP that sends more than 10 checks in 10 minutes or 30 in 24 h is
  *    treated as spam and blocked for 24 h. Blocked IPs can still read the board.
  *  - Only personal accounts join the board.
- *  - Score, tiers, XP and rank follow DevTrack's rules (src/server/scoring.ts,
+ *  - Score, tiers, XP and rank are computed in src/server/scoring.ts (
  *    D-018). Scores are partly relative to everyone on the board, so they are
  *    computed when the board is read, from the raw activity stored per user.
  */
@@ -168,7 +168,7 @@ export async function checkRank(
   };
 }
 
-/** Scores and ranks every entry (DevTrack score v2 order). */
+/** Scores and ranks every entry (score, then tie-breaks). */
 export function rankAll(entries: Entry[]): RankedEntry[] {
   return rankCohort(entries);
 }

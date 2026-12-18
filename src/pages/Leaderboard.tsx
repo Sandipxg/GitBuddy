@@ -109,10 +109,18 @@ function ResultCard({ result }: { result: CheckResult }) {
 export default function LeaderboardPage() {
   useDocumentTitle("Leaderboard");
   const qc = useQueryClient();
-  const { data: session, isPending: sessionPending, error: sessionError } = authClient.useSession();
+  const { data: session, error: sessionError } = authClient.useSession();
   const login = (session?.user as { login?: string } | undefined)?.login ?? null;
   const [result, setResult] = useState<CheckResult | null>(null);
-  const [devName, setDevName] = useState("");
+  const [username, setUsername] = useState("");
+  const [localError, setLocalError] = useState<LeaderboardApiError | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  // Signed-in users see their own username in the field.
+  const [prefilled, setPrefilled] = useState<string | null>(null);
+  if (login && prefilled !== login) {
+    setPrefilled(login);
+    if (!username) setUsername(login);
+  }
 
   const board = useQuery({
     queryKey: ["leaderboard", LIMIT],
@@ -135,28 +143,55 @@ export default function LeaderboardPage() {
   const autoRan = useRef(false);
   useEffect(() => {
     if (!login || autoRan.current) return;
-    if (sessionStorage.getItem(CHECK_AFTER_SIGN_IN)) {
-      autoRan.current = true;
-      sessionStorage.removeItem(CHECK_AFTER_SIGN_IN);
-      check.mutate(undefined);
-    }
+    const typed = sessionStorage.getItem(CHECK_AFTER_SIGN_IN);
+    if (typed === null) return;
+    autoRan.current = true;
+    sessionStorage.removeItem(CHECK_AFTER_SIGN_IN);
+    const mismatch = !!typed && typed.toLowerCase() !== login.toLowerCase();
+    check.mutate(undefined, {
+      onSettled: () => {
+        if (mismatch) setNotice(`You signed in as @${login}, so we checked @${login}'s rank. You can only check your own.`);
+      },
+    });
   }, [login, check]);
-
-  const startSignIn = () => {
-    sessionStorage.setItem(CHECK_AFTER_SIGN_IN, "1");
-    void signInWithGithub("/leaderboard");
-  };
 
   const me = result?.entry.login ?? login?.toLowerCase() ?? null;
   const top = board.data?.top ?? [];
   const meInTop = !!me && top.some((e) => e.login === me);
-  const err = check.error instanceof LeaderboardApiError ? check.error : check.error ? new LeaderboardApiError(0, "unknown", "Something went wrong. Please try again.") : null;
   const notConfigured = board.error instanceof LeaderboardApiError && board.error.status === 503;
-  const signInUnavailable = !!sessionError;
+  const err =
+    localError ??
+    (check.error instanceof LeaderboardApiError
+      ? check.error
+      : check.error
+        ? new LeaderboardApiError(0, "unknown", "Something went wrong. Please try again.")
+        : null);
 
-  const submitDev = (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (devName.trim()) check.mutate(devName.trim());
+    setLocalError(null);
+    setNotice(null);
+    const typed = username.trim().replace(/^@/, "");
+    if (!typed) {
+      setLocalError(new LeaderboardApiError(0, "empty", "Enter your GitHub username."));
+      return;
+    }
+    if (login) {
+      if (typed.toLowerCase() !== login.toLowerCase()) {
+        setLocalError(new LeaderboardApiError(0, "not_you", `You're signed in as @${login}. You can only check your own rank.`));
+        return;
+      }
+      check.mutate(undefined);
+      return;
+    }
+    if (import.meta.env.DEV && sessionError) {
+      // Local development without GitHub sign-in configured: rank any username.
+      check.mutate(typed);
+      return;
+    }
+    // Not signed in: sign in with GitHub, then come back and run the check.
+    sessionStorage.setItem(CHECK_AFTER_SIGN_IN, typed);
+    void signInWithGithub("/leaderboard");
   };
 
   return (
@@ -173,65 +208,49 @@ export default function LeaderboardPage() {
           </span>
           <h1>Where do you rank?</h1>
           <p>
-            Sign in with GitHub and GitBuddy scores your contribution activity, then puts you on the board. Check again any time to
-            update your rank.
+            Enter your GitHub username and GitBuddy scores your contribution activity, then puts you on the board. Check again any time
+            to update your rank.
           </p>
         </header>
 
         <section className="lb-check" aria-label="Check your rank">
-          {sessionPending ? (
-            <div className="lb-check__row">
-              <span className="lb-skel lb-skel--btn" />
+          <form className="lb-form" onSubmit={submit} noValidate>
+            <label htmlFor="lb-username" className="sr-only">
+              GitHub username
+            </label>
+            <div className="lb-form__field">
+              <GithubIcon size={18} aria-hidden />
+              <input
+                id="lb-username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="Your GitHub username"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={39}
+              />
             </div>
-          ) : login ? (
-            <div className="lb-check__row">
-              <img className="lb-check__avatar" src={avatar(session?.user.image ?? `https://github.com/${login}.png`, 80)} alt="" width={40} height={40} referrerPolicy="no-referrer" />
-              <div className="lb-check__who">
-                <span>Signed in as</span>
-                <strong>@{login}</strong>
-              </div>
-              <button type="button" className="btn btn--primary btn--lg" onClick={() => check.mutate(undefined)} disabled={check.isPending}>
-                {check.isPending ? <Loader2 className="spin" size={17} aria-hidden /> : <Trophy size={17} aria-hidden />}
-                {check.isPending ? "Scoring your activity…" : result ? "Check again" : "Check my rank"}
-              </button>
-            </div>
-          ) : (
-            <div className="lb-check__row lb-check__row--signin">
-              <div className="lb-check__who">
-                <strong>Check your rank</strong>
-                <span>Sign in with GitHub so we can score your own activity. Read-only: no repository access.</span>
-              </div>
-              <button type="button" className="btn btn--github btn--lg" onClick={startSignIn} disabled={signInUnavailable}>
-                <GithubIcon size={17} /> Sign in with GitHub
-              </button>
-            </div>
-          )}
-
-          {import.meta.env.DEV && !login && (
-            <form className="lb-dev" onSubmit={submitDev}>
-              <label htmlFor="lb-dev-name">Development only: rank any username</label>
-              <div>
-                <input id="lb-dev-name" value={devName} onChange={(e) => setDevName(e.target.value)} placeholder="octocat" autoComplete="off" />
-                <button type="submit" className="btn" disabled={check.isPending || !devName.trim()}>
-                  Check
-                </button>
-              </div>
-            </form>
-          )}
+            <button type="submit" className="btn btn--primary btn--lg" disabled={check.isPending}>
+              {check.isPending ? <Loader2 className="spin" size={17} aria-hidden /> : <Trophy size={17} aria-hidden />}
+              {check.isPending ? "Checking…" : "Check rank"}
+            </button>
+          </form>
 
           {result && <ResultCard result={result} />}
+          {notice && <p className="lb-notice">{notice}</p>}
           {err && (
             <p className="lb-error" role="alert">
               {err.message}
               {err.code === "sign_in_required" && (
-                <button type="button" className="btn btn--sm" onClick={startSignIn}>
+                <button type="button" className="btn btn--sm" onClick={() => void signInWithGithub("/leaderboard")}>
                   Sign in
                 </button>
               )}
             </p>
           )}
           <p className="lb-rules">
-            <ShieldCheck size={14} aria-hidden /> 3 checks per account per day. Too many checks from one network blocks it for 24 hours.
+            <ShieldCheck size={14} aria-hidden /> You'll sign in with GitHub to confirm it's you (read-only). 3 checks per account per day. Too many checks from one network blocks it for 24 hours.
           </p>
         </section>
 
@@ -258,7 +277,7 @@ export default function LeaderboardPage() {
           ) : board.isError ? (
             <p className="lb-empty">Couldn't load the leaderboard. It'll retry in a few seconds.</p>
           ) : top.length === 0 ? (
-            <p className="lb-empty">No one is on the board yet. Sign in and be the first.</p>
+            <p className="lb-empty">No one is on the board yet. Check your rank and be the first.</p>
           ) : (
             <ol className="lb-list">
               {top.map((e) => (

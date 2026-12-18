@@ -1,10 +1,6 @@
 /**
  * Activity stats for the leaderboard from GitHub's GraphQL API (D-018).
  *
- * Query shape and the rules below are adapted from DevTrack
- * (https://github.com/Priyanshu-byte-coder/devtrack, src/lib/leaderboard.ts).
- * MIT License, Copyright (c) 2025 Priyanshu Doshi. See THIRD_PARTY_NOTICES.md.
- *
  *  - Active days: days in the last 365 with more contributions than commits
  *    to the profile-README repo (`login/login`), so README bots don't count.
  *  - Streak: the current run of active days (see currentStreak).
@@ -15,6 +11,30 @@
  *
  * Runs with the signed-in user's own GitHub token, so private contributions
  * they've chosen to show on their profile count, and the quota is theirs.
+ *
+ * Portions of this file are adapted from code under the following licence:
+ *
+ * MIT License
+ *
+ * Copyright (c) 2025 Priyanshu Doshi
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
  */
 import { LeaderboardError, type FetchedProfile } from "./leaderboard.js";
 import { currentStreak, profileReadmeCommits, type RepoCommitContributions } from "./scoring.js";

@@ -45,10 +45,10 @@ erDiagram
 
 ## Ranking
 
-Adapted from DevTrack ([D-018](./Decisions.md#d-018--devtrack-ranking-rules-for-the-leaderboard)), in `src/server/scoring.ts`. On every read the server loads all entries and:
+In `src/server/scoring.ts` ([D-018](./Decisions.md#d-018--activity-ranking-for-the-leaderboard)). On every read the server loads all entries and:
 
 1. Scores each from 0 to 1000: consistency 30% (`0.7 × active days + 0.3 × streak`), impact 30% (`PRs + 0.5 × reviews`), volume 25% (commits), breadth 15% (repos). Each signal is `log1p(value) / log1p(target)` (targets 365 / 300 / 2000 / 50), blended with the user's percentile on the board. The percentile share grows from 0 (one user) to half (21+ users). No activity at all scores 0.
-2. Ranks by score desc, then DevTrack's legacy score (`streak × 5 + commits + PRs × 3`) desc, then login asc, so every rank is unique.
+2. Ranks by score desc, then a simple activity total (`streak × 5 + commits + PRs × 3`) desc, then login asc, so every rank is unique.
 3. Adds tier (Bronze 0, Silver 200, Gold 400, Platinum 600, Diamond 750, Legend 900), XP (`commits × 10 + PRs × 40 + reviews × 15`) and level (`XP for level n = ⌈100 × (n − 1)^1.5⌉`).
 
 Reading all rows is fine for thousands of entries; past that, cache the ranked board or precompute it on a schedule.

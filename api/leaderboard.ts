@@ -13,7 +13,7 @@
  * Only `vite dev` (no VERCEL env) accepts {username} in the body, using
  * GITHUB_TOKEN from the server's environment.
  *
- * Score, tiers, XP and rank follow DevTrack's rules (src/server/scoring.ts).
+ * Score, tiers, XP and rank are computed in src/server/scoring.ts.
  * Limits: 3 checks per account per 24 h; an IP with more than 10 checks in
  * 10 minutes or 30 in 24 h is blocked for 24 h (see src/server/leaderboard.ts).
  *

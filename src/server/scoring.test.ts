@@ -46,7 +46,7 @@ describe("scoreCohort", () => {
 });
 
 describe("tiers, XP and levels", () => {
-  it("maps scores to DevTrack's tiers", () => {
+  it("maps scores to tiers", () => {
     expect([0, 199, 200, 400, 600, 750, 899, 900, 1000].map(tierForScore)).toEqual([
       "bronze",
       "bronze",

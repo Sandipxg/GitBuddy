@@ -20,7 +20,7 @@ Public. Returns the top entries and the total number of ranked accounts.
 ```
 
 ## `POST /api/leaderboard`
-Ranks **the signed-in account** (GitHub session cookie). Send the user's GitHub access token as `Authorization: Bearer <token>` (the app gets it from Better Auth's `getAccessToken`). The server reads the user's contribution activity from GitHub's GraphQL API with that token, checks the token belongs to the signed-in account, and never stores it. A typed username is ignored on Vercel, so nobody can add or refresh someone else. Scores, tiers and ranks follow DevTrack's rules ([Database → Ranking](./Database.md#ranking)).
+Ranks **the signed-in account** (GitHub session cookie). Send the user's GitHub access token as `Authorization: Bearer <token>` (the app gets it from Better Auth's `getAccessToken`). The server reads the user's contribution activity from GitHub's GraphQL API with that token, checks the token belongs to the signed-in account, and never stores it. A typed username is ignored on Vercel, so nobody can add or refresh someone else. Scores, tiers and ranks are explained in ([Database → Ranking](./Database.md#ranking)).
 
 ```json
 { "entry": { "rank": 3, "score": 640, "tier": "platinum", "…": "…" }, "total": 128, "previousRank": 7, "checksLeft": 2 }

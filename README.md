@@ -104,7 +104,6 @@ Analyse any public GitHub profile, put two developers side by side, ask **Repo B
 
 **Live leaderboard** (`/leaderboard`, no app sign-up needed to view)
 - **Where do you rank?** Sign in with GitHub and GitBuddy scores your contribution activity (consistency, pull requests and reviews, commits, repositories) out of 1000, then places you on the board with a tier from Bronze to Legend and an XP level. Check again to update your rank.
-- **Ranking rules** adapted from [DevTrack](https://github.com/Priyanshu-byte-coder/devtrack) (MIT, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 - **Live:** refreshes every 20 seconds; every row links to that developer's GitHub profile.
 - **Fair:** the server computes every score, each account can check 3 times a day, and spamming networks are blocked for 24 hours.
 
