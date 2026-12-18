@@ -275,15 +275,6 @@ export default function LeaderboardPage() {
             </ol>
           )}
 
-          <p className="lb-formula">
-            Score out of 1000: consistency 30% (active days in the last year and your current streak), impact 30% (pull requests,
-            plus half credit for reviews), volume 25% (commits) and breadth 15% (repositories in the last year). Each is log-scaled,
-            then blended with your percentile on the board. Ranking rules adapted from{" "}
-            <a href="https://github.com/Priyanshu-byte-coder/devtrack" target="_blank" rel="noopener noreferrer">
-              DevTrack
-            </a>{" "}
-            (MIT).
-          </p>
         </section>
       </main>
 
