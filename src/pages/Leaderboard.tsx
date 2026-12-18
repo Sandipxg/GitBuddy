@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Award, Check, Copy, ExternalLink, Flame, Loader2, Lock, Medal, Radio, ShieldCheck, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, Award, Check, Copy, ExternalLink, Flame, Loader2, Lock, Medal, Radio, Trophy } from "lucide-react";
 import GithubIcon from "../components/GithubIcon";
 import { SiteFooter, SiteNav } from "../components/SiteChrome";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -114,9 +114,9 @@ function ReadmeEmbed({ login }: { login: string }) {
     }
   };
   return (
-    <div className="lb-embed">
+    <details className="lb-embed">
+      <summary>Add this card to your GitHub README</summary>
       <div className="lb-embed__head">
-        <h3>Add it to your GitHub README</h3>
         <div className="lb-embed__theme" role="group" aria-label="Card theme">
           {(["dark", "light"] as const).map((t) => (
             <button key={t} type="button" className={theme === t ? "is-on" : ""} aria-pressed={theme === t} onClick={() => setTheme(t)}>
@@ -140,7 +140,7 @@ function ReadmeEmbed({ login }: { login: string }) {
         </button>
       </div>
       <p className="lb-embed__hint">Paste it into your profile README (the repo named after your username). It updates every time you check your rank.</p>
-    </div>
+    </details>
   );
 }
 
@@ -198,7 +198,7 @@ function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: nu
         <div className="lb-me__empty">
           <Trophy size={22} aria-hidden />
           <strong>Your card appears here</strong>
-          <span>Check your rank to see your Pulse, league, level and badges, and get a card for your GitHub README.</span>
+          <span>Check your rank to see your Pulse, league, badges and README card.</span>
         </div>
       )}
 
@@ -210,12 +210,9 @@ function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: nu
           {BADGE_RULES.map((b) => {
             const has = earned.has(b.id);
             return (
-              <li key={b.id} className={has ? "is-earned" : ""} title={b.description}>
-                {has ? <Award size={15} aria-hidden /> : <Lock size={13} aria-hidden />}
-                <span>
-                  <strong>{b.label}</strong>
-                  <small>{b.description}</small>
-                </span>
+              <li key={b.id} className={has ? "is-earned" : ""} title={`${b.description}${has ? "" : " (locked)"}`}>
+                {has ? <Award size={13} aria-hidden /> : <Lock size={12} aria-hidden />}
+                {b.label}
               </li>
             );
           })}
@@ -351,15 +348,12 @@ export default function LeaderboardPage() {
       <SiteNav current="leaderboard" />
 
       <main id="main" className="lp-container lb">
+        <div className="lb-top">
         <header className="lb-head">
           <span className="eyebrow">
             <Trophy size={14} aria-hidden /> Live leaderboard
           </span>
           <h1>Where do you rank?</h1>
-          <p>
-            Enter your GitHub username and GitBuddy scores the last 12 months of your contributions, then puts you on the board with a
-            league, a level and badges. Check again any time to update your rank.
-          </p>
         </header>
 
         <section className="lb-check" aria-label="Check your rank">
@@ -389,8 +383,10 @@ export default function LeaderboardPage() {
           {result && !check.isPending && (
             <p className="lb-success" role="status">
               <Trophy size={15} aria-hidden />
-              You're <strong>#{formatNumber(result.entry.rank)}</strong> of {formatNumber(result.total)} with a Pulse of{" "}
-              <strong>{result.entry.score.toFixed(1)}</strong>.
+              <span>
+                You're <strong>#{formatNumber(result.entry.rank)}</strong> of {formatNumber(result.total)} with a Pulse of{" "}
+                <strong>{result.entry.score.toFixed(1)}</strong>.
+              </span>
               <button type="button" className="lb-link" onClick={() => cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
                 See your card and badges
               </button>
@@ -407,10 +403,9 @@ export default function LeaderboardPage() {
               )}
             </p>
           )}
-          <p className="lb-rules">
-            <ShieldCheck size={14} aria-hidden /> You'll sign in with GitHub to confirm it's you (read-only). 3 checks per account per day. Too many checks from one network blocks it for 24 hours.
-          </p>
         </section>
+
+        </div>
 
         <div className="lb-layout">
         <section className="lb-board" aria-labelledby="lb-board-title">
