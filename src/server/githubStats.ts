@@ -16,8 +16,8 @@
  * Runs with the signed-in user's own GitHub token, so private contributions
  * they've chosen to show on their profile count, and the quota is theirs.
  */
-import { LeaderboardError, type FetchedProfile } from "./leaderboard";
-import { currentStreak, profileReadmeCommits, type RepoCommitContributions } from "./scoring";
+import { LeaderboardError, type FetchedProfile } from "./leaderboard.js";
+import { currentStreak, profileReadmeCommits, type RepoCommitContributions } from "./scoring.js";
 
 const STATS_QUERY = `
 query GitBuddyLeaderboard($login: String!, $yearAgo: DateTime!) {

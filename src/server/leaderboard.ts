@@ -14,8 +14,17 @@
  *    D-018). Scores are partly relative to everyone on the board, so they are
  *    computed when the board is read, from the raw activity stored per user.
  */
-import { normalizeUsername } from "../lib/github";
-import { rankCohort, type ActivityStats, type Scored } from "./scoring";
+import { rankCohort, type ActivityStats, type Scored } from "./scoring.js";
+
+// GitHub logins: 1–39 letters, digits or single hyphens, not starting or ending with a hyphen.
+// Kept here (not imported from src/lib) so the Vercel function's import graph stays small:
+// it runs as native ES modules, where every relative import needs its .js extension.
+const USERNAME_RE = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
+
+function normalizeUsername(input: string): string | null {
+  const value = input.trim().replace(/^@/, "");
+  return USERNAME_RE.test(value) ? value : null;
+}
 
 export const LIMITS = {
   perUserChecks: 3,

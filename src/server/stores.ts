@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import type { Entry, EntryInput, Store } from "./leaderboard";
+import type { Entry, EntryInput, Store } from "./leaderboard.js";
 
 /* ----------------------------------------------------------------------------
  * In-memory store: tests and local development without a database.

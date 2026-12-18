@@ -22,10 +22,10 @@
  * (falls back to BETTER_AUTH_SECRET). GITHUB_TOKEN for local development only.
  */
 import { createHash } from "node:crypto";
-import { checkRank, LeaderboardError, readBoard, type Store } from "../src/server/leaderboard";
-import { fetchActivityStats } from "../src/server/githubStats";
-import { MemoryStore, NeonStore } from "../src/server/stores";
-import { sessionLogin } from "./auth";
+import { checkRank, LeaderboardError, readBoard, type Store } from "../src/server/leaderboard.js";
+import { fetchActivityStats } from "../src/server/githubStats.js";
+import { MemoryStore, NeonStore } from "../src/server/stores.js";
+import { sessionLogin } from "./auth.js";
 
 const env = process.env;
 let store: Store | null | undefined;
