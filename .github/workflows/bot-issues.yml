@@ -67,7 +67,7 @@ jobs:
 
             Write exactly one file, .bot-work/triage.json:
             {"labels": [], "duplicateOf": null, "needsInfo": false, "reply": ""}
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         env:
           TRIAGE_FILE: .bot-work/triage.json
         with:
@@ -88,7 +88,7 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         with:
           script: await require("./.github/bot/commands.cjs")({ github, context, core });
 
