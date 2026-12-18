@@ -1,30 +1,23 @@
 import type { CheckResult, RankedEntry } from "../server/leaderboard";
-import type { Tier } from "../server/scoring";
 import { authClient } from "./authClient";
 
-export type { CheckResult, RankedEntry, Tier };
+export { LEAGUE_COLORS, LEAGUE_LABELS, PULSE_PARTS, BADGE_RULES } from "../server/scoring";
+export type { Badge, BadgeId, League } from "../server/scoring";
+export type { CheckResult, RankedEntry };
 
-export const TIER_LABELS: Record<Tier, string> = {
-  bronze: "Bronze",
-  silver: "Silver",
-  gold: "Gold",
-  platinum: "Platinum",
-  diamond: "Diamond",
-  legend: "Legend",
-};
+export const SITE_URL = "https://gitbuddy-project.vercel.app";
 
-export const TIER_COLORS: Record<Tier, string> = {
-  bronze: "#c27c4a",
-  silver: "#9aa4b2",
-  gold: "#d4a72c",
-  platinum: "#3fb9c4",
-  diamond: "#58a6ff",
-  legend: "#da3633",
-};
+/** Markdown for a GitHub profile README: the rank card, linking to the board. */
+export function readmeSnippet(login: string, theme: "dark" | "light" = "dark"): string {
+  const q = `user=${encodeURIComponent(login)}${theme === "light" ? "&theme=light" : ""}`;
+  return `[![GitBuddy rank](${SITE_URL}/api/card?${q})](${SITE_URL}/leaderboard)`;
+}
 
 export interface Board {
   top: RankedEntry[];
   total: number;
+  /** The requested user's entry, when `user` was passed (null: not ranked). */
+  me?: RankedEntry | null;
 }
 
 export class LeaderboardApiError extends Error {
@@ -52,8 +45,9 @@ async function parse<T>(res: Response): Promise<T> {
   return body as T;
 }
 
-export async function fetchBoard(limit = 50, signal?: AbortSignal): Promise<Board> {
-  return parse<Board>(await fetch(`/api/leaderboard?limit=${limit}`, { signal }));
+export async function fetchBoard(limit = 50, user?: string | null, signal?: AbortSignal): Promise<Board> {
+  const q = `limit=${limit}${user ? `&user=${encodeURIComponent(user)}` : ""}`;
+  return parse<Board>(await fetch(`/api/leaderboard?${q}`, { signal }));
 }
 
 /**

@@ -10,11 +10,11 @@
  *  - An IP that sends more than 10 checks in 10 minutes or 30 in 24 h is
  *    treated as spam and blocked for 24 h. Blocked IPs can still read the board.
  *  - Only personal accounts join the board.
- *  - Score, tiers, XP and rank follow DevTrack's rules (src/server/scoring.ts,
+ *  - Pulse score, league, level, badges and rank are computed in src/server/scoring.ts (
  *    D-018). Scores are partly relative to everyone on the board, so they are
  *    computed when the board is read, from the raw activity stored per user.
  */
-import { rankCohort, type ActivityStats, type Scored } from "./scoring.js";
+import { rankEntries, type ActivityStats, type Scored } from "./scoring.js";
 
 // GitHub logins: 1–39 letters, digits or single hyphens, not starting or ending with a hyphen.
 // Kept here (not imported from src/lib) so the Vercel function's import graph stays small:
@@ -149,8 +149,10 @@ export async function checkRank(
     displayLogin: profile.login,
     name: profile.name,
     avatarUrl: profile.avatarUrl,
-    activeDays: profile.activeDays,
-    streak: profile.streak,
+    activeWeeks: profile.activeWeeks,
+    currentStreak: profile.currentStreak,
+    longestStreak: profile.longestStreak,
+    contributions: profile.contributions,
     commits: profile.commits,
     prs: profile.prs,
     reviews: profile.reviews,
@@ -168,14 +170,27 @@ export async function checkRank(
   };
 }
 
-/** Scores and ranks every entry (DevTrack score v2 order). */
+/** Scores and ranks every entry (score, then tie-breaks). */
 export function rankAll(entries: Entry[]): RankedEntry[] {
-  return rankCohort(entries);
+  return rankEntries(entries);
 }
 
-/** Public view of the board. */
-export async function readBoard(store: Store, limit: number): Promise<{ top: RankedEntry[]; total: number }> {
+/** Public view of the board; with `user`, also that user's entry (null if not ranked). */
+export async function readBoard(
+  store: Store,
+  limit: number,
+  user?: string,
+): Promise<{ top: RankedEntry[]; total: number; me?: RankedEntry | null }> {
   const n = Math.min(50, Math.max(1, Math.floor(limit) || 10));
   const ranked = rankAll(await store.all());
-  return { top: ranked.slice(0, n), total: ranked.length };
+  const board: { top: RankedEntry[]; total: number; me?: RankedEntry | null } = { top: ranked.slice(0, n), total: ranked.length };
+  if (user) board.me = ranked.find((e) => e.login === user.toLowerCase()) ?? null;
+  return board;
+}
+
+/** One user's place on the board (for the README card), or null if they haven't checked their rank. */
+export async function readEntry(store: Store, login: string): Promise<{ entry: RankedEntry; total: number } | null> {
+  const ranked = rankAll(await store.all());
+  const entry = ranked.find((e) => e.login === login.toLowerCase());
+  return entry ? { entry, total: ranked.length } : null;
 }

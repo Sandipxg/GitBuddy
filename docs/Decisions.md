@@ -1,15 +1,16 @@
 # Decisions
 
-## D-018 — DevTrack ranking rules for the leaderboard
+## D-018 — GitBuddy Pulse, leagues and badges
 - **Date:** 2026-12-18
 - **Status:** Accepted (replaces the scoring part of D-017)
-- **Context:** The owner asked to take the leaderboard's ranking logic from DevTrack (Priyanshu-byte-coder/devtrack, MIT), an open-source developer leaderboard. D-017 ranked by the profile popularity score (stars, forks, followers), which rewards fame rather than work.
+- **Context:** D-017 ranked by the profile popularity score (stars, forks, followers), which rewards fame rather than work. The owner asked for GitBuddy's own activity ranking with achievements and badges, and a rank card users can put in their GitHub profile README.
 - **Decision:**
-  - Adapt DevTrack's score v2 (consistency, impact, volume, breadth; log-scaled plus cohort percentile; 0–1000), tie-break order, tiers (Bronze → Legend), XP/levels, current-streak rule and profile-README exclusion, keeping only its all-time board. Code in `src/server/scoring.ts` and `src/server/githubStats.ts`, with the MIT notice in file headers and in `THIRD_PARTY_NOTICES.md`.
-  - Stats come from GitHub's GraphQL `contributionsCollection` (two requests per check), using the **signed-in user's own token**, sent by the browser as a Bearer header and never stored. The server checks `viewer.login` matches the session, so users can still only rank themselves.
-  - Store raw activity per user; compute scores and ranks on read, since the percentile half depends on everyone on the board.
-- **Alternatives considered:** keep the popularity score (not what the owner asked for); store a score at check time (goes stale as the board grows, because scores are relative); call GraphQL with the OAuth app's credentials (GraphQL needs a user or installation token, and the user's token also counts private contributions they show on their profile).
-- **Consequences:** Migration 002 drops the old score columns and clears old entries. Scores move as others join, which is intended ("live"). Reading the board loads every row; fine for thousands of entries, precompute beyond that.
+  - **Pulse (0–100)** from the last 12 months: regularity, pull requests, commits, reviews, repositories and longest streak. Each part saturates (`value / (value + half)`), so early progress counts most and nothing can be farmed. Six **leagues** (Spark → Supernova), a **level** from contributions, and 11 **badges**. Details in [Database → Ranking](./Database.md#ranking-gitbuddy-pulse).
+  - Stats come from one GraphQL `contributionsCollection` request with the **signed-in user's own token**, sent by the browser as a Bearer header and never stored. The server checks `viewer.login` matches the session, so users can only rank themselves.
+  - Store raw activity; compute Pulse, rank and badges on read (rank badges change as others join).
+  - **README card:** `GET /api/card` renders an SVG server-side with the avatar inlined, cached for 30 minutes.
+- **Alternatives considered:** keep the popularity score (rewards fame); lifetime totals (favour old accounts and need a request per year); percentile-based scores (a score that moves when strangers join is confusing on a README card); a PNG card (needs a rendering library in the function; SVG is text and sharp at any size).
+- **Consequences:** Migrations 002 and 003 changed the stored columns and cleared the board. Reading the board loads every row; fine for thousands of entries, precompute beyond that.
 
 ## D-017 — Live leaderboard on Neon Postgres
 - **Date:** 2026-12-18

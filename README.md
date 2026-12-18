@@ -103,8 +103,8 @@ Analyse any public GitHub profile, put two developers side by side, ask **Repo B
 - **Links from profiles.** Every original repo in the profile analyzer has a "Repo Buddy →" link.
 
 **Live leaderboard** (`/leaderboard`, no app sign-up needed to view)
-- **Where do you rank?** Sign in with GitHub and GitBuddy scores your contribution activity (consistency, pull requests and reviews, commits, repositories) out of 1000, then places you on the board with a tier from Bronze to Legend and an XP level. Check again to update your rank.
-- **Ranking rules** adapted from [DevTrack](https://github.com/Priyanshu-byte-coder/devtrack) (MIT, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+- **Where do you rank?** Type your GitHub username and press **Check rank** (you'll confirm it's you with GitHub sign-in). GitBuddy scores the last 12 months of your contributions as a **Pulse** out of 100 and places you on the board with a league (Spark to Supernova), a level and badges. Check again to update your rank.
+- **Your card:** next to the board, your rank, Pulse, stats and badges, plus a ready-made snippet that puts the same card in your GitHub profile README.
 - **Live:** refreshes every 20 seconds; every row links to that developer's GitHub profile.
 - **Fair:** the server computes every score, each account can check 3 times a day, and spamming networks are blocked for 24 hours.
 

@@ -7,7 +7,9 @@
 - Database: new Neon project `gitbuddy` (Postgres 17, us-east-1), migration `001_leaderboard.sql` applied; `DATABASE_URL` and `LEADERBOARD_SALT` set on Vercel (Production).
 - Landing nav and footer moved to `components/SiteChrome.tsx` so both public pages share them.
 - Fix: `api/` runs on Vercel as native ES modules, so relative imports in the leaderboard function graph use `.js` extensions (the first deploy failed with FUNCTION_INVOCATION_FAILED).
-- Ranking adapted from DevTrack (MIT, D-018): activity score out of 1000, tiers Bronze → Legend, XP levels, streaks. Stats come from GitHub GraphQL with the user's own token; migration `002_leaderboard_activity.sql` applied. Credit in file headers, `THIRD_PARTY_NOTICES.md` and the README (the score footnote under the board was removed at the owner's request).
+- The check panel is now a username field and a "Check rank" button; signed-out users are sent to GitHub sign-in and the check runs on return. Signing in as a different account checks that account (you can only check your own rank).
+- GitBuddy Pulse (D-018): own activity score out of 100 over the last 12 months, six leagues, levels and 11 badges. Stats from one GitHub GraphQL request with the user's own token. Migrations `002` and `003` applied.
+- "Your card" box beside the board (rank, Pulse, stats, badges) and `GET /api/card`, an SVG rank card with a copyable README snippet.
 
 ## 2026-12-16 — Launch video
 - 20-second launch video made from the real app (Repo Buddy verdict, Programs, profile score), with an original soundtrack.

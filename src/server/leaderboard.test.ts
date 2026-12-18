@@ -6,7 +6,16 @@ import { MemoryStore } from "./stores";
 const HOUR = 3600_000;
 
 /** Activity where `n` drives every signal, so a higher n always ranks higher. */
-const activity = (n: number): ActivityStats => ({ activeDays: n, streak: Math.min(n, 5), commits: n * 10, prs: n, reviews: n, repos: Math.ceil(n / 4) });
+const activity = (n: number): ActivityStats => ({
+  activeWeeks: Math.min(n, 52),
+  currentStreak: Math.min(n, 5),
+  longestStreak: n,
+  contributions: n * 12,
+  commits: n * 10,
+  prs: n,
+  reviews: n,
+  repos: Math.ceil(n / 4),
+});
 
 function setup(levels: Record<string, number> = {}) {
   let now = Date.UTC(2026, 11, 18, 12, 0, 0);
@@ -41,7 +50,7 @@ describe("checkRank", () => {
     const r = await check("alice");
     expect(r.entry).toMatchObject({ login: "alice", displayLogin: "alice", commits: 1200, rank: 1, checks: 1 });
     expect(r.entry.score).toBeGreaterThan(0);
-    expect(r.entry.xp).toBe(1200 * 10 + 120 * 40 + 120 * 15);
+    expect(r.entry.badges.map((b) => b.id)).toContain("podium");
     expect(r).toMatchObject({ total: 1, previousRank: null, checksLeft: LIMITS.perUserChecks - 1 });
   });
 
@@ -112,18 +121,22 @@ describe("checkRank", () => {
 });
 
 describe("ranking", () => {
-  it("orders by score, then legacy score, then login", async () => {
-    const { check, store } = setup({ a: 5, b: 9, c: 5 });
+  it("orders by Pulse, then contributions, then who joined first", async () => {
+    const { check, store, advance } = setup({ a: 5, b: 9, c: 5 });
     await check("c", "1");
+    advance(1000);
     await check("b", "2");
+    advance(1000);
     await check("a", "3");
-    const { top, total } = await readBoard(store, 10);
+    const { top, total } = await readBoard(store, 10, "A");
     expect(total).toBe(3);
     expect(top.map((e) => [e.login, e.rank])).toEqual([
       ["b", 1],
-      ["a", 2],
-      ["c", 3],
+      ["c", 2],
+      ["a", 3],
     ]);
+    expect((await readBoard(store, 10, "a")).me).toMatchObject({ login: "a", rank: 3 });
+    expect((await readBoard(store, 10, "nobody")).me).toBeNull();
     expect(top[1].score).toBe(top[2].score);
   });
 

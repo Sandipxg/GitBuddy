@@ -1,225 +1,217 @@
 /**
- * Leaderboard score, tiers, XP/levels, ranking and streaks (D-018).
+ * GitBuddy Pulse: the leaderboard's score, leagues, levels and badges (D-018).
+ * Pure functions, no I/O.
  *
- * Adapted from DevTrack (https://github.com/Priyanshu-byte-coder/devtrack),
- * src/lib/gamification/scoring.ts, src/lib/gamification/ranking.ts and
- * src/lib/streak-utils.ts. MIT License, Copyright (c) 2025 Priyanshu Doshi.
- * Full licence text: THIRD_PARTY_NOTICES.md.
+ * Everything is measured over the last 12 months, so the board rewards people
+ * who are contributing now.
  *
- * GitBuddy ranks one all-time board, so only DevTrack's "all" period is kept.
- * Pure functions: no I/O.
- *
- * Score (0–1000) blends four signals:
- *   consistency 30%  active days in the last year, plus the current streak
- *   impact      30%  pull requests, plus half credit for reviews
- *   volume      25%  commits
- *   breadth     15%  repositories contributed to in the last year
- *
- * Each signal is scored two ways and blended:
- *   absolute  log-scaled progress toward a target, so the 500th commit is
- *             worth less than the 5th and commit spam stops paying
- *   relative  percentile within everyone on the board
- * The relative share grows with the board (0 for a lone user, up to half at
- * 21+), so a small early board isn't decided by a coin-flip percentile.
- * A user with no activity in any signal scores 0.
+ * Pulse (0–100) adds up six parts. Each earns points on a saturating curve,
+ * value / (value + half), where `half` is the value that earns half of that
+ * part's points: the first PRs count a lot, the hundredth barely moves it,
+ * and no single number can be farmed to the top. Pulse is absolute: it never
+ * depends on who else is on the board.
  */
 
 export interface ActivityStats {
-  /** Days with at least one contribution in the last 365 days (profile-README commits excluded). */
-  activeDays: number;
-  /** Current run of consecutive active days ending today or yesterday (UTC). */
-  streak: number;
-  /** Lifetime totals. */
+  /** Weeks (of the last 52) with at least one contribution. */
+  activeWeeks: number;
+  /** Consecutive days with contributions up to today (or up to yesterday, if today has none yet). */
+  currentStreak: number;
+  /** Longest run of consecutive contribution days in the last 12 months. */
+  longestStreak: number;
+  /** Totals over the last 12 months. */
+  contributions: number;
   commits: number;
   prs: number;
   reviews: number;
-  /** Repositories committed to in the last year. */
   repos: number;
 }
 
-export const SCORE_WEIGHTS = {
-  consistency: 0.3,
-  impact: 0.3,
-  volume: 0.25,
-  breadth: 0.15,
-} as const;
-
-type Signal = keyof typeof SCORE_WEIGHTS;
-const SIGNALS = Object.keys(SCORE_WEIGHTS) as Signal[];
-
-/** Where each signal's absolute half saturates. Beyond this, more adds nothing. */
-export const TARGETS: Record<Signal, number> = { consistency: 365, impact: 300, volume: 2000, breadth: 50 };
-
-const MAX_RELATIVE_WEIGHT = 0.5;
-const COHORT_FOR_FULL_RELATIVE = 21;
-
-function finite(n: number): number {
-  return Number.isFinite(n) && n > 0 ? n : 0;
+interface Part {
+  label: string;
+  points: number;
+  half: number;
+  value: (s: ActivityStats) => number;
 }
 
-function signals(stats: ActivityStats): Record<Signal, number> {
-  return {
-    consistency: 0.7 * finite(stats.activeDays) + 0.3 * Math.min(finite(stats.streak), TARGETS.consistency),
-    impact: finite(stats.prs) + 0.5 * finite(stats.reviews),
-    volume: finite(stats.commits),
-    breadth: finite(stats.repos),
-  };
+/** The six parts of Pulse. Points add up to 100. */
+export const PULSE_PARTS: Part[] = [
+  { label: "Regularity", points: 25, half: 10, value: (s) => s.activeWeeks },
+  { label: "Pull requests", points: 25, half: 25, value: (s) => s.prs },
+  { label: "Commits", points: 20, half: 300, value: (s) => s.commits },
+  { label: "Reviews", points: 10, half: 15, value: (s) => s.reviews },
+  { label: "Repositories", points: 10, half: 8, value: (s) => s.repos },
+  { label: "Streak", points: 10, half: 14, value: (s) => s.longestStreak },
+];
+
+const clean = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
+
+/** Share of a part's points earned by `value`, in [0, 1). */
+export function saturate(value: number, half: number): number {
+  const v = clean(value);
+  return v / (v + half);
 }
 
-/** Log-scaled progress toward a target, in [0, 1]. */
-export function absoluteProgress(value: number, target: number): number {
-  if (target <= 0) return 0;
-  return Math.min(1, Math.log1p(finite(value)) / Math.log1p(target));
+/** Pulse, 0–100, one decimal. */
+export function pulse(stats: ActivityStats): number {
+  const total = PULSE_PARTS.reduce((sum, p) => sum + p.points * saturate(p.value(stats), p.half), 0);
+  return Math.round(total * 10) / 10;
 }
 
-/** Share of the cohort below `value`, counting ties as half, in [0, 1]. */
-export function percentile(value: number, cohort: number[]): number {
-  if (cohort.length <= 1) return 0.5;
-  let below = 0;
-  let equal = 0;
-  for (const other of cohort) {
-    if (other < value) below++;
-    else if (other === value) equal++;
-  }
-  // Exclude the value itself from its own ties.
-  return (below + 0.5 * Math.max(0, equal - 1)) / (cohort.length - 1);
-}
+// ── Leagues ──────────────────────────────────────────────────────────────
 
-export function relativeWeight(cohortSize: number): number {
-  if (cohortSize <= 1) return 0;
-  return Math.min(MAX_RELATIVE_WEIGHT, (MAX_RELATIVE_WEIGHT * (cohortSize - 1)) / (COHORT_FOR_FULL_RELATIVE - 1));
-}
+export const LEAGUES = ["spark", "flame", "blaze", "comet", "nova", "supernova"] as const;
+export type League = (typeof LEAGUES)[number];
 
-/** Score every member of a cohort. Returns scores in input order. */
-export function scoreCohort(cohort: ActivityStats[]): number[] {
-  const perUser = cohort.map(signals);
-  const columns = Object.fromEntries(SIGNALS.map((s) => [s, perUser.map((u) => u[s])])) as Record<Signal, number[]>;
-  const rw = relativeWeight(cohort.length);
-  return perUser.map((values) => {
-    if (SIGNALS.every((s) => values[s] === 0)) return 0;
-    let total = 0;
-    for (const s of SIGNALS) {
-      total += SCORE_WEIGHTS[s] * ((1 - rw) * absoluteProgress(values[s], TARGETS[s]) + rw * percentile(values[s], columns[s]));
-    }
-    return Math.round(1000 * total);
-  });
-}
-
-// ── Tiers ────────────────────────────────────────────────────────────────
-
-export const TIERS = ["bronze", "silver", "gold", "platinum", "diamond", "legend"] as const;
-export type Tier = (typeof TIERS)[number];
-
-/** Minimum score for each tier: fixed thresholds, not percentiles. */
-export const TIER_THRESHOLDS: Record<Tier, number> = {
-  bronze: 0,
-  silver: 200,
-  gold: 400,
-  platinum: 600,
-  diamond: 750,
-  legend: 900,
+/** Minimum Pulse for each league. */
+export const LEAGUE_MIN: Record<League, number> = {
+  spark: 0,
+  flame: 15,
+  blaze: 30,
+  comet: 50,
+  nova: 65,
+  supernova: 80,
 };
 
-export function tierForScore(score: number): Tier {
-  let tier: Tier = "bronze";
-  for (const t of TIERS) if (score >= TIER_THRESHOLDS[t]) tier = t;
-  return tier;
+export function leagueFor(score: number): League {
+  let league: League = "spark";
+  for (const l of LEAGUES) if (score >= LEAGUE_MIN[l]) league = l;
+  return league;
 }
 
-// ── XP and levels ────────────────────────────────────────────────────────
+// ── Level ────────────────────────────────────────────────────────────────
 
-/** XP comes from lifetime totals, so it only ever goes up, even when rank falls. */
-export const XP_PER = { commit: 10, pr: 40, review: 15 } as const;
-
-export function xpFromTotals(t: Pick<ActivityStats, "commits" | "prs" | "reviews">): number {
-  return finite(t.commits) * XP_PER.commit + finite(t.prs) * XP_PER.pr + finite(t.reviews) * XP_PER.review;
+/** Level grows with the square root of the year's contributions: 0 → 1, 10 → 2, 40 → 3, 90 → 4, 1,000 → 11. */
+export function levelFor(contributions: number): number {
+  return Math.floor(Math.sqrt(clean(contributions) / 10)) + 1;
 }
 
-const LEVEL_BASE = 100;
-const LEVEL_EXPONENT = 1.5;
+// ── Badges ───────────────────────────────────────────────────────────────
 
-/** Total XP needed to reach `level` (level 1 needs 0). */
-export function xpForLevel(level: number): number {
-  if (level <= 1) return 0;
-  return Math.ceil(LEVEL_BASE * (level - 1) ** LEVEL_EXPONENT);
+export type BadgeId =
+  | "podium"
+  | "top10"
+  | "first-pr"
+  | "pr-pro"
+  | "reviewer"
+  | "commit-machine"
+  | "on-fire"
+  | "marathon"
+  | "every-week"
+  | "explorer"
+  | "centurion";
+
+export interface Badge {
+  id: BadgeId;
+  label: string;
+  description: string;
 }
 
-export function levelFromXp(xp: number): number {
-  const safe = finite(xp);
-  let level = Math.floor((safe / LEVEL_BASE) ** (1 / LEVEL_EXPONENT)) + 1;
-  // Guard against floating-point drift at exact boundaries.
-  while (xpForLevel(level + 1) <= safe) level++;
-  while (level > 1 && xpForLevel(level) > safe) level--;
-  return level;
+interface BadgeRule extends Badge {
+  earned: (s: ActivityStats, rank: number | null) => boolean;
+}
+
+/** In display order: rank badges first, then the rarest. */
+export const BADGE_RULES: BadgeRule[] = [
+  { id: "podium", label: "Podium", description: "Top 3 on the GitBuddy board", earned: (_, r) => r !== null && r <= 3 },
+  { id: "top10", label: "Top 10", description: "Top 10 on the GitBuddy board", earned: (_, r) => r !== null && r > 3 && r <= 10 },
+  { id: "marathon", label: "Marathon", description: "A 30-day contribution streak", earned: (s) => s.longestStreak >= 30 },
+  { id: "every-week", label: "Every Week", description: "Active in 48 of the last 52 weeks", earned: (s) => s.activeWeeks >= 48 },
+  { id: "commit-machine", label: "Commit Machine", description: "1,000 commits in a year", earned: (s) => s.commits >= 1000 },
+  { id: "pr-pro", label: "PR Pro", description: "50 pull requests in a year", earned: (s) => s.prs >= 50 },
+  { id: "reviewer", label: "Reviewer", description: "25 code reviews in a year", earned: (s) => s.reviews >= 25 },
+  { id: "explorer", label: "Explorer", description: "Committed to 10+ repositories in a year", earned: (s) => s.repos >= 10 },
+  { id: "centurion", label: "Centurion", description: "100 contributions in a year", earned: (s) => s.contributions >= 100 },
+  { id: "on-fire", label: "On Fire", description: "A streak of 7+ days going right now", earned: (s) => s.currentStreak >= 7 },
+  { id: "first-pr", label: "First PR", description: "Opened a pull request this year", earned: (s) => s.prs >= 1 },
+];
+
+export function badgesFor(stats: ActivityStats, rank: number | null): Badge[] {
+  return BADGE_RULES.filter((b) => b.earned(stats, rank)).map(({ id, label, description }) => ({ id, label, description }));
 }
 
 // ── Ranking ──────────────────────────────────────────────────────────────
 
-/** DevTrack's pre-v2 score, kept as the first tie-break. */
-export function legacyScore(s: Pick<ActivityStats, "streak" | "commits" | "prs">): number {
-  return finite(s.streak) * 5 + finite(s.commits) + finite(s.prs) * 3;
-}
-
 export interface Scored {
   score: number;
-  tier: Tier;
-  xp: number;
+  league: League;
   level: number;
   rank: number;
+  badges: Badge[];
 }
 
 /**
- * Scores and ranks a whole board: score desc, then legacy score desc, then
- * login asc. Returns new objects in rank order.
+ * Ranks a board: Pulse desc, then contributions desc, then whoever joined
+ * first, then login. Returns new objects in rank order.
  */
-export function rankCohort<T extends ActivityStats & { login: string }>(entries: T[]): (T & Scored)[] {
-  const scores = scoreCohort(entries);
+export function rankEntries<T extends ActivityStats & { login: string; firstCheckedAt: string }>(entries: T[]): (T & Scored)[] {
   return entries
-    .map((e, i) => {
-      const xp = xpFromTotals(e);
-      return { e, score: scores[i], legacy: legacyScore(e), xp };
-    })
-    .sort((a, b) => b.score - a.score || b.legacy - a.legacy || a.e.login.localeCompare(b.e.login))
-    .map(({ e, score, xp }, i) => ({ ...e, score, tier: tierForScore(score), xp, level: levelFromXp(xp), rank: i + 1 }));
+    .map((e) => ({ ...e, score: pulse(e) }))
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.contributions - a.contributions ||
+        a.firstCheckedAt.localeCompare(b.firstCheckedAt) ||
+        a.login.localeCompare(b.login),
+    )
+    .map((e, i) => ({ ...e, league: leagueFor(e.score), level: levelFor(e.contributions), rank: i + 1, badges: badgesFor(e, i + 1) }));
 }
 
-// ── Streaks and profile-README commits ───────────────────────────────────
+// ── Contribution calendar ────────────────────────────────────────────────
 
-const DAY_MS = 86_400_000;
+export interface CalendarDay {
+  date: string; // YYYY-MM-DD
+  count: number;
+}
+
+const DAY = 86_400_000;
+const dayNumber = (date: string) => Math.round(Date.parse(`${date}T00:00:00Z`) / DAY);
+
+/** Longest run of consecutive days with count > 0. */
+export function longestStreak(days: CalendarDay[]): number {
+  const active = [...new Set(days.filter((d) => d.count > 0).map((d) => dayNumber(d.date)))].sort((a, b) => a - b);
+  let best = 0;
+  let run = 0;
+  for (let i = 0; i < active.length; i++) {
+    run = i > 0 && active[i] - active[i - 1] === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+  }
+  return best;
+}
 
 /**
- * Length of the latest run of consecutive active days, if it ends today or
- * yesterday (UTC); otherwise 0. `days` are YYYY-MM-DD strings.
+ * Days in a row with contributions, counting back from today (UTC). A quiet
+ * today doesn't break the streak until the day is over, so counting starts
+ * from yesterday in that case.
  */
-export function currentStreak(days: string[], now: Date = new Date()): number {
-  const sorted = [...new Set(days)].sort();
-  if (sorted.length === 0) return 0;
-  const today = now.toISOString().slice(0, 10);
-  const yesterday = new Date(now.getTime() - DAY_MS).toISOString().slice(0, 10);
-  const last = sorted[sorted.length - 1];
-  if (last !== today && last !== yesterday) return 0;
-  let run = 1;
-  for (let i = sorted.length - 1; i > 0; i--) {
-    const gap = Date.parse(`${sorted[i]}T00:00:00Z`) - Date.parse(`${sorted[i - 1]}T00:00:00Z`);
-    if (gap !== DAY_MS) break;
-    run++;
+export function currentStreak(days: CalendarDay[], now: Date = new Date()): number {
+  const active = new Set(days.filter((d) => d.count > 0).map((d) => dayNumber(d.date)));
+  let day = dayNumber(now.toISOString().slice(0, 10));
+  if (!active.has(day)) day -= 1;
+  let streak = 0;
+  while (active.has(day)) {
+    streak++;
+    day--;
   }
-  return run;
+  return streak;
 }
 
-export interface RepoCommitContributions {
-  repository: { nameWithOwner: string };
-  contributions: { nodes: { occurredAt: string; commitCount: number }[] };
-}
+// ── Display ──────────────────────────────────────────────────────────────
 
-/** Commits to the user's profile-README repo (`login/login`) per day. */
-export function profileReadmeCommits(login: string, repos: RepoCommitContributions[] | undefined): Map<string, number> {
-  const byDay = new Map<string, number>();
-  const readme = `${login}/${login}`.toLowerCase();
-  const entry = repos?.find((r) => r.repository.nameWithOwner.toLowerCase() === readme);
-  for (const node of entry?.contributions.nodes ?? []) {
-    const day = node.occurredAt.slice(0, 10);
-    byDay.set(day, (byDay.get(day) ?? 0) + node.commitCount);
-  }
-  return byDay;
-}
+export const LEAGUE_LABELS: Record<League, string> = {
+  spark: "Spark",
+  flame: "Flame",
+  blaze: "Blaze",
+  comet: "Comet",
+  nova: "Nova",
+  supernova: "Supernova",
+};
+
+export const LEAGUE_COLORS: Record<League, string> = {
+  spark: "#94a3b8",
+  flame: "#f97316",
+  blaze: "#ef4444",
+  comet: "#22b8cf",
+  nova: "#a855f7",
+  supernova: "#eab308",
+};

@@ -41,12 +41,13 @@ flowchart LR
 api/
   auth.ts            # Vercel function: Better Auth handler for /api/auth/* (GitHub OAuth, cookie sessions); sessionLogin()
   leaderboard.ts     # Vercel function: GET board, POST rank check for the signed-in user
+  card.ts            # Vercel function: SVG rank card for GitHub READMEs
 db/
   migrations/        # idempotent SQL for Neon Postgres (leaderboard tables)
 src/
   App.tsx            # landing, /signin, or AuthGate + AppShell + route switch
   main.tsx           # providers (Query persister), theme bootstrap
-  server/            # imported by api/: relative imports need .js extensions (native ESM on Vercel); leaderboard rules (limits, blocks), DevTrack-style scoring, GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
+  server/            # imported by api/: relative imports need .js extensions (native ESM on Vercel); leaderboard rules (limits, blocks), Pulse scoring and badges, SVG card, GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
   pages/             # Landing (/), SignIn (/signin), Leaderboard (/leaderboard), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
   components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, charts, dialogs…)
     reactbits/       #   vendored React Bits sources (TS + CSS): Aurora, CountUp, LogoLoop, RotatingText, ShinyText, SpotlightCard, StarBorder, TiltedCard, GradientText
@@ -106,15 +107,15 @@ sequenceDiagram
   participant G as api.github.com
   B->>F: GET /api/leaderboard?limit=50 (every 20 s, CDN-cached 10 s)
   F->>DB: all entries (raw activity)
-  F->>F: score, tier, XP, rank (src/server/scoring.ts)
+  F->>F: Pulse, league, level, badges, rank (src/server/scoring.ts)
   B->>F: POST /api/leaderboard (session cookie + Bearer GitHub token)
   F->>A: sessionLogin(cookie) → login
   F->>DB: IP blocked? IP 10-min/24-h counters, then per-login 24-h counter
-  F->>G: GraphQL contributions (user's token), then lifetime totals per year
+  F->>G: GraphQL contributions, last 12 months (user's token)
   F->>DB: upsert activity, read all, rank
   F-->>B: { entry, total, previousRank, checksLeft }
 ```
-Signed-out visitors press "Sign in with GitHub"; a session-storage flag makes the check run automatically after the redirect back to `/leaderboard`. Rules live in `src/server/leaderboard.ts` ([D-017](./Decisions.md#d-017--live-leaderboard-on-neon-postgres)); scoring and ranking are adapted from DevTrack in `src/server/scoring.ts` ([D-018](./Decisions.md#d-018--devtrack-ranking-rules-for-the-leaderboard)); schema in [Database](./Database.md); endpoints in [API](./API.md).
+Visitors type their username and press "Check rank"; signed-out visitors are sent to GitHub sign-in, and a session-storage flag makes the check run automatically after the redirect back to `/leaderboard`. Rules live in `src/server/leaderboard.ts` ([D-017](./Decisions.md#d-017--live-leaderboard-on-neon-postgres)); scoring and ranking are in `src/server/scoring.ts` ([D-018](./Decisions.md#d-018--activity-ranking-for-the-leaderboard)); schema in [Database](./Database.md); endpoints in [API](./API.md).
 
 ### Loading a profile
 ```mermaid

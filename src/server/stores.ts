@@ -64,9 +64,11 @@ interface Row {
   display_login: string;
   name: string | null;
   avatar_url: string;
-  active_days: number;
-  streak: number;
-  commits: string | number; // bigint comes back as a string
+  active_weeks: number;
+  current_streak: number;
+  longest_streak: number;
+  contributions: number;
+  commits: number;
   prs: number;
   reviews: number;
   repos: number;
@@ -83,8 +85,10 @@ function toEntry(r: Row): Entry {
     displayLogin: r.display_login,
     name: r.name,
     avatarUrl: r.avatar_url,
-    activeDays: Number(r.active_days),
-    streak: Number(r.streak),
+    activeWeeks: Number(r.active_weeks),
+    currentStreak: Number(r.current_streak),
+    longestStreak: Number(r.longest_streak),
+    contributions: Number(r.contributions),
     commits: Number(r.commits),
     prs: Number(r.prs),
     reviews: Number(r.reviews),
@@ -129,14 +133,18 @@ export class NeonStore implements Store {
 
   async upsert(e: EntryInput): Promise<void> {
     await this.sql`
-      insert into leaderboard_entries (login, display_login, name, avatar_url, active_days, streak, commits, prs, reviews, repos)
-      values (${e.login}, ${e.displayLogin}, ${e.name}, ${e.avatarUrl}, ${e.activeDays}, ${e.streak}, ${e.commits}, ${e.prs}, ${e.reviews}, ${e.repos})
+      insert into leaderboard_entries
+        (login, display_login, name, avatar_url, active_weeks, current_streak, longest_streak, contributions, commits, prs, reviews, repos)
+      values (${e.login}, ${e.displayLogin}, ${e.name}, ${e.avatarUrl}, ${e.activeWeeks}, ${e.currentStreak}, ${e.longestStreak},
+        ${e.contributions}, ${e.commits}, ${e.prs}, ${e.reviews}, ${e.repos})
       on conflict (login) do update set
         display_login = excluded.display_login,
         name = excluded.name,
         avatar_url = excluded.avatar_url,
-        active_days = excluded.active_days,
-        streak = excluded.streak,
+        active_weeks = excluded.active_weeks,
+        current_streak = excluded.current_streak,
+        longest_streak = excluded.longest_streak,
+        contributions = excluded.contributions,
         commits = excluded.commits,
         prs = excluded.prs,
         reviews = excluded.reviews,
@@ -147,7 +155,8 @@ export class NeonStore implements Store {
 
   async all(): Promise<Entry[]> {
     const rows = (await this.sql`
-      select login, display_login, name, avatar_url, active_days, streak, commits, prs, reviews, repos,
+      select login, display_login, name, avatar_url, active_weeks, current_streak, longest_streak, contributions,
+             commits, prs, reviews, repos,
              checks, first_checked_at, last_checked_at
       from leaderboard_entries`) as Row[];
     return rows.map(toEntry);
