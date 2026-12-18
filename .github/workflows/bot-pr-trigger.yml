@@ -1,0 +1,16 @@
+# Fires GitBuddy Bot · PR (bot-pr.yml) for every pull request event, including PRs from forks.
+# It runs the PR's own copy of this file without secrets and does nothing itself; bot-pr.yml then
+# runs from main via workflow_run with the permissions it needs, and never executes PR code.
+name: GitBuddy Bot · PR trigger
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions: {}
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "PR event recorded; GitBuddy Bot · PR takes it from here."

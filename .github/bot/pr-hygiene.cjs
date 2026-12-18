@@ -1,17 +1,18 @@
 // Checks every pull request against CONTRIBUTING.md and keeps one checklist comment up to date.
-// Welcomes first-time contributors. Runs on pull_request_target, so it never executes PR code.
+// Welcomes first-time contributors once. Runs from main via workflow_run, so it never executes PR code.
 const L = require("./lib.cjs");
 
 module.exports = async ({ github, context, core }) => {
   const config = L.loadConfig();
   const repo = context.repo;
-  const pr = context.payload.pull_request;
-  if (!pr) return;
+  const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: Number(process.env.PR_NUMBER) });
   const author = pr.user.login;
   if (pr.user.type === "Bot") return;
 
   // Welcome first-time contributors once.
-  if (context.payload.action === "opened" && ["FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"].includes(pr.author_association)) {
+  const existing = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: pr.number, per_page: 100 });
+  const welcomed = existing.some((c) => c.user?.login === L.BOT_LOGIN && L.parseMarker(c.body, "welcome"));
+  if (!welcomed && ["FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"].includes(pr.author_association)) {
     await L.comment(
       github,
       repo,
