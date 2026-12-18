@@ -8,6 +8,7 @@
 - Landing nav and footer moved to `components/SiteChrome.tsx` so both public pages share them.
 - Fix: `api/` runs on Vercel as native ES modules, so relative imports in the leaderboard function graph use `.js` extensions (the first deploy failed with FUNCTION_INVOCATION_FAILED).
 - The check panel is now a username field and a "Check rank" button; signed-out users are sent to GitHub sign-in and the check runs on return. Signing in as a different account checks that account (you can only check your own rank).
+- Fix: "Check rank" now shows "Opening GitHub…" while sign-in starts, shows an error if sign-in can't start (it failed silently before), and confirms a finished check with your rank and a link to your card.
 - GitBuddy Pulse (D-018): own activity score out of 100 over the last 12 months, six leagues, levels and 11 badges. Stats from one GitHub GraphQL request with the user's own token. Migrations `002` and `003` applied.
 - "Your card" box beside the board (rank, Pulse, stats, badges) and `GET /api/card`, an SVG rank card with a copyable README snippet.
 

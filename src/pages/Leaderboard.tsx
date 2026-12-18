@@ -236,6 +236,8 @@ export default function LeaderboardPage() {
   const [username, setUsername] = useState("");
   const [localError, setLocalError] = useState<LeaderboardApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
   // Signed-in users see their own username in the field.
   const [prefilled, setPrefilled] = useState<string | null>(null);
   if (login && prefilled !== login) {
@@ -258,6 +260,8 @@ export default function LeaderboardPage() {
     onSuccess: (r) => {
       setResult(r);
       void qc.invalidateQueries({ queryKey: ["leaderboard"] });
+      // On narrow screens the card is below the fold: bring it into view.
+      requestAnimationFrame(() => cardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
     },
   });
 
@@ -295,6 +299,7 @@ export default function LeaderboardPage() {
     e.preventDefault();
     setLocalError(null);
     setNotice(null);
+    check.reset();
     const typed = username.trim().replace(/^@/, "");
     if (!typed) {
       setLocalError(new LeaderboardApiError(0, "empty", "Enter your GitHub username."));
@@ -314,8 +319,28 @@ export default function LeaderboardPage() {
       return;
     }
     // Not signed in: sign in with GitHub, then come back and run the check.
-    sessionStorage.setItem(CHECK_AFTER_SIGN_IN, typed);
-    void signInWithGithub("/leaderboard");
+    void startSignIn(typed);
+  };
+
+  const startSignIn = async (typed: string) => {
+    setRedirecting(true);
+    try {
+      sessionStorage.setItem(CHECK_AFTER_SIGN_IN, typed);
+    } catch {
+      /* storage blocked: the user presses Check rank again after signing in */
+    }
+    let message: string | null = null;
+    try {
+      const { error } = await signInWithGithub("/leaderboard");
+      if (error) message = error.message || "Couldn't start GitHub sign-in.";
+    } catch {
+      message = "Couldn't reach GitBuddy's sign-in.";
+    }
+    if (message) {
+      setRedirecting(false);
+      setLocalError(new LeaderboardApiError(0, "sign_in_failed", `${message.replace(/[.!]?$/, ".")} Please try again.`));
+    }
+    // On success the browser is already on its way to GitHub.
   };
 
   return (
@@ -355,18 +380,28 @@ export default function LeaderboardPage() {
                 maxLength={39}
               />
             </div>
-            <button type="submit" className="btn btn--primary btn--lg" disabled={check.isPending}>
-              {check.isPending ? <Loader2 className="spin" size={17} aria-hidden /> : <Trophy size={17} aria-hidden />}
-              {check.isPending ? "Checking…" : "Check rank"}
+            <button type="submit" className="btn btn--primary btn--lg" disabled={check.isPending || redirecting}>
+              {check.isPending || redirecting ? <Loader2 className="spin" size={17} aria-hidden /> : <Trophy size={17} aria-hidden />}
+              {redirecting ? "Opening GitHub…" : check.isPending ? "Scoring your activity…" : "Check rank"}
             </button>
           </form>
 
+          {result && !check.isPending && (
+            <p className="lb-success" role="status">
+              <Trophy size={15} aria-hidden />
+              You're <strong>#{formatNumber(result.entry.rank)}</strong> of {formatNumber(result.total)} with a Pulse of{" "}
+              <strong>{result.entry.score.toFixed(1)}</strong>.
+              <button type="button" className="lb-link" onClick={() => cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+                See your card and badges
+              </button>
+            </p>
+          )}
           {notice && <p className="lb-notice">{notice}</p>}
           {err && (
             <p className="lb-error" role="alert">
               {err.message}
               {err.code === "sign_in_required" && (
-                <button type="button" className="btn btn--sm" onClick={() => void signInWithGithub("/leaderboard")}>
+                <button type="button" className="btn btn--sm" onClick={() => void startSignIn(login ?? username.trim())}>
                   Sign in
                 </button>
               )}
@@ -418,7 +453,9 @@ export default function LeaderboardPage() {
             </ol>
           )}
         </section>
-        <MyCard entry={myEntry} total={board.data?.total ?? result?.total ?? 0} result={result} />
+        <div ref={cardRef} className="lb-me-wrap">
+          <MyCard entry={myEntry} total={board.data?.total ?? result?.total ?? 0} result={result} />
+        </div>
         </div>
       </main>
 
