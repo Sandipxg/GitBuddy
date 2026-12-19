@@ -23,7 +23,8 @@ module.exports = async ({ github, context, core }) => {
     return;
   }
   if (!review || !VERDICTS.has(review.verdict)) {
-    core.warning("No valid review.json from Claude; skipping.");
+    // Fail loudly: a silent skip looks like a finished review in the Actions tab.
+    core.setFailed("Claude wrote no valid review.json (see the \"Claude reviews\" step: credentials, fork settings or turn limit).");
     return;
   }
 

@@ -122,6 +122,8 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           allowed_non_write_users: "*"
+          # Safe here: the PR is only read as data (never checked out or run) and Claude has no write tools.
+          allow_fork_prs: "true"
           claude_args: >-
             --max-turns 40
             --allowedTools "Read,Glob,Grep,Write,Bash(git show:*),Bash(git diff:*),Bash(git log:*),Bash(git ls-tree:*)"
