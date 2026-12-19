@@ -28,7 +28,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Assignment reminders
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: await require("./.github/bot/assignments.cjs")({ github, context, core });
       - name: Stale pull requests
@@ -49,6 +49,6 @@ jobs:
             Closing this pull request after 3 weeks without activity. Thanks for the effort!
             Feel free to reopen it or start a new one when you have time. 🤖 GitBuddy Bot
       - name: Merge sweep
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: await require("./.github/bot/automerge.cjs")({ github, context, core });

@@ -42,7 +42,7 @@ jobs:
 
       - name: Is today an issue day?
         id: plan
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           FORCE: ${{ inputs.force }}
           DIFFICULTY: ${{ inputs.difficulty }}
@@ -111,7 +111,7 @@ jobs:
 
       - name: Open the issue
         if: steps.plan.outputs.go == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           ISSUE_FILE: .bot-work/issue.json
           DIFFICULTY: ${{ steps.plan.outputs.difficulty }}

@@ -40,7 +40,7 @@ jobs:
         with:
           persist-credentials: false
       - id: find
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           PR_NUMBER: ${{ inputs.pr_number }}
         with:
@@ -62,7 +62,7 @@ jobs:
         with:
           pr-number: ${{ needs.find.outputs.number }}
           sync-labels: false
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         env:
           PR_NUMBER: ${{ needs.find.outputs.number }}
         with:
@@ -169,7 +169,7 @@ jobs:
 
       - name: Post review
         if: steps.pr.outputs.skip == 'false'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           HEAD_SHA: ${{ steps.pr.outputs.head }}
@@ -179,7 +179,7 @@ jobs:
 
       - name: Merge if ready
         if: steps.pr.outputs.skip == 'false'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
         with:
