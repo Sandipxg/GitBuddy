@@ -65,7 +65,7 @@ module.exports = async ({ github, context, core }) => {
 
   const files = await github.paginate(github.rest.pulls.listFiles, { ...repo, pull_number: pr.number, per_page: 100 });
   const names = files.map((f) => f.filename);
-  const visual = names.some((f) => /^src\/(components|pages|styles)\//.test(f));
+  const visual = names.some((f) => /^src\/(components|pages|styles)\//.test(f) && !/\.test\.tsx?$/.test(f));
   if (visual && !/!\[|<img|\.png|\.jpg|\.gif|\.mp4|user-attachments/i.test(body)) {
     problems.push("**Screenshots**: this changes the UI, so please add before/after screenshots.");
   }
