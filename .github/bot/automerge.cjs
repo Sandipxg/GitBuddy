@@ -125,6 +125,13 @@ async function tryMerge(github, core, repo, number, opts = {}) {
     });
   } catch (e) {
     log(`merge failed: ${e.message}`);
+    // The Actions token may not merge a PR whose branch is behind main on workflow files.
+    if (e.status === 403) {
+      return {
+        merged: false,
+        why: "GitHub doesn't let the Actions token merge this PR, usually because its branch is behind `main` on workflow files. Use the Merge button, or ask the author to update the branch from `main`; the bot merges it after that",
+      };
+    }
     return { merged: false, why: `GitHub refused the merge: ${e.message}` };
   }
   log(`merged (${reason})`);
