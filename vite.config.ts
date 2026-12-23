@@ -65,8 +65,8 @@ export default defineConfig({
         // Keep heavy, rarely-changing libraries in their own long-cached chunks.
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined;
-          if (id.includes("recharts") || id.includes("d3-")) return "charts";
-          if (id.includes("framer-motion") || id.includes("/motion/") || id.includes("motion-")) return "motion";
+          // React core stays in its own long-cached chunk.
+          // recharts/d3 and motion are now split automatically via React.lazy boundaries.
           if (id.includes("react-dom") || id.includes("/react/") || id.includes("scheduler")) return "react";
           return undefined;
         },
