@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import ErrorState from "../components/ErrorState";
 import Skeleton from "../components/Skeleton";
 import RepoResultCard from "../components/repo/RepoResultCard";
+import { RelativeTime } from "../components/RelativeTime";
 import { useIssueSearch, useRepoSearch } from "../hooks/useRepoInsights";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { normalizeUsername } from "../lib/github";
@@ -25,7 +26,7 @@ import {
   type IssueSort,
 } from "../lib/issueFilters";
 import { navigate } from "../lib/router";
-import { formatNumber, formatRelative } from "../lib/format";
+import { formatNumber } from "../lib/format";
 
 const ISSUES_SHOWN = 10;
 
@@ -219,7 +220,7 @@ function IssueList({ scopeQuery }: { scopeQuery: string }) {
                           {l}
                         </span>
                       ))}
-                    <span>opened {formatRelative(i.created_at)}</span>
+                    <span>opened <RelativeTime date={i.created_at} /></span>
                     <span>💬 {i.comments}</span>
                   </div>
                 </li>

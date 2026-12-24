@@ -7,7 +7,8 @@ import Skeleton from "../Skeleton";
 import { chartTooltipStyle } from "../chartStyles";
 import { useRepoInsights } from "../../hooks/useRepoInsights";
 import { assessRepo, BEGINNER_LABEL_RE, languageShares, type Assessment, type Check } from "../../lib/repoBuddy";
-import { formatCompact, formatDate, formatNumber, formatRelative, formatSizeKb } from "../../lib/format";
+import { formatCompact, formatDate, formatNumber, formatSizeKb } from "../../lib/format";
+import { RelativeTime } from "../RelativeTime";
 import { languageColor } from "../../lib/languageColors";
 import { useRecents } from "../../stores/recents";
 import { programsForRepo } from "../../lib/programs";
@@ -235,7 +236,7 @@ function IssuesPanel({ data, a }: { data: RepoInsights; a: Assessment }) {
                     {l}
                   </span>
                 ))}
-                <span>opened {formatRelative(i.created_at)}</span>
+                <span>opened <RelativeTime date={i.created_at} /></span>
                 <span>💬 {i.comments}</span>
                 {i.assigned && <span className="repo-issues__taken">assigned</span>}
               </div>
@@ -384,7 +385,7 @@ function RepoHeader({ data, a }: { data: RepoInsights; a: Assessment }) {
     { label: "Commits (90 days)", value: a.activity.commits90dCapped ? "100+" : formatNumber(a.activity.commits90d) },
     {
       label: "Last commit",
-      value: lastCommit ? formatRelative(lastCommit) : "—",
+      value: lastCommit ?? "—",
     },
     { label: "Latest release", value: latest ? latest.tag : "None" },
   ];
@@ -436,9 +437,7 @@ function RepoHeader({ data, a }: { data: RepoInsights; a: Assessment }) {
         {stats.map((s) => (
           <div key={s.label} className="analysis-stat">
             <span>{s.label}</span>
-            <strong>
-              <AnimatedValue value={s.value} />
-            </strong>
+            <strong>{s.label === "Last commit" && lastCommit ? <RelativeTime date={lastCommit} /> : <AnimatedValue value={s.value} />}</strong>
           </div>
         ))}
       </div>

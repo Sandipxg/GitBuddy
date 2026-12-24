@@ -22,7 +22,8 @@ import {
   recentlyActiveRepos,
   scoreBreakdown,
 } from "../lib/analytics";
-import { formatDate, formatNumber, formatRelative, formatSizeKb } from "../lib/format";
+import { RelativeTime } from "./RelativeTime";
+import { formatDate, formatNumber, formatSizeKb } from "../lib/format";
 import { TIER_COLORS } from "../lib/tierColors";
 
 interface Props {
@@ -142,7 +143,7 @@ export default function ProfileCard({ username, onExportReady }: Props) {
             <span className="profile-kicker">
               Joined {formatDate(user.created_at, { month: "long", year: "numeric" })} · {years} year
               {years === 1 ? "" : "s"} on GitHub
-              {lastActive && <> · last push {formatRelative(lastActive)}</>}
+              {lastActive && <> · last push <RelativeTime date={lastActive} /></>}
             </span>
             <h2>{user.name || user.login}</h2>
             <div className="profile-handle-row">

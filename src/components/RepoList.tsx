@@ -1,7 +1,8 @@
 import { buildPath, navigate } from "../lib/router";
 import { useMemo, useState } from "react";
 import { languageColor } from "../lib/languageColors";
-import { formatNumber, formatRelative, formatSizeKb } from "../lib/format";
+import { formatNumber, formatSizeKb } from "../lib/format";
+import { RelativeTime } from "./RelativeTime";
 import type { GitHubRepo } from "../lib/types";
 
 type SortKey = "stars" | "forks" | "updated" | "size" | "name";
@@ -167,7 +168,7 @@ export default function RepoList({ repos }: { repos: GitHubRepo[] }) {
                   <span title="Forks">⑂ {formatNumber(repo.forks_count)}</span>
                 </div>
                 <span className="repo-date" title={new Date(repo.pushed_at ?? repo.updated_at).toLocaleString()}>
-                  Pushed {formatRelative(repo.pushed_at ?? repo.updated_at)}
+                  Pushed <RelativeTime date={repo.pushed_at ?? repo.updated_at} />
                 </span>
               </div>
             </div>
