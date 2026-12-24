@@ -1,60 +1,20 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Award,
-  BookOpenCheck,
-  GitCompareArrows,
-  House,
+  Command,
   Menu,
-  Scale,
   Settings,
-  Sparkles,
   Star,
-  Trophy,
-  UserRoundSearch,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import { buildPath, type Route } from "../lib/router";
 import { onNavClick } from "../lib/navClick";
 import BrandMark from "./BrandMark";
+import CommandPalette from "./CommandPalette";
+import { NAV } from "./navItems";
 import RateLimitIndicator from "./RateLimitIndicator";
 import SettingsDialog from "./SettingsDialog";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
-
-interface NavItem {
-  label: string;
-  icon: LucideIcon;
-  to: Route;
-  match: Route["name"][];
-}
-
-/** Rail groups; a divider separates them. */
-const NAV: { title: string; items: NavItem[] }[] = [
-  {
-    title: "Home",
-    items: [
-      { label: "Home", icon: House, to: { name: "home" }, match: ["home"] },
-      { label: "Leaderboard", icon: Trophy, to: { name: "leaderboard" }, match: ["leaderboard"] },
-    ],
-  },
-  {
-    title: "Profiles",
-    items: [
-      { label: "Analyze profile", icon: UserRoundSearch, to: { name: "analyze", username: null }, match: ["analyze"] },
-      { label: "Compare profiles", icon: Scale, to: { name: "compare", first: null, second: null }, match: ["compare"] },
-      { label: "My contributions", icon: Award, to: { name: "contributions", username: null }, match: ["contributions"] },
-    ],
-  },
-  {
-    title: "Open source",
-    items: [
-      { label: "Repo Buddy", icon: Sparkles, to: { name: "repo", owner: null, repo: null }, match: ["repo"] },
-      { label: "Compare repos", icon: GitCompareArrows, to: { name: "repoCompare", first: null, second: null }, match: ["repoCompare"] },
-      { label: "Programs", icon: BookOpenCheck, to: { name: "programs", id: null, org: null }, match: ["programs"] },
-    ],
-  },
-];
 
 /** Section and page names for the top bar breadcrumb. */
 function crumbs(route: Route): string[] {
@@ -120,14 +80,31 @@ function Rail({ route, onNavigate, onSettings }: RailProps) {
 export default function AppShell({ route, children }: { route: Route; children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const trail = crumbs(route);
 
+  // Close the drawer on Escape.
   useEffect(() => {
     if (!drawerOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawerOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
+
+  // Open the command palette with Ctrl+K / ⌘K.
+  // Guard: do nothing when the user is typing inside an input, textarea, select
+  // or any contenteditable element — the shortcut must not steal keystrokes.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key !== "k") return;
+      const target = e.target as HTMLElement;
+      if (target.closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+      setPaletteOpen((v) => !v);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const openSettings = () => {
     setDrawerOpen(false);
@@ -164,6 +141,16 @@ export default function AppShell({ route, children }: { route: Route; children: 
           ))}
         </ol>
         <div className="topbar__actions">
+          <button
+            type="button"
+            className="icon-button cmd-palette-trigger"
+            aria-label="Open command palette"
+            aria-keyshortcuts="Control+k Meta+k"
+            onClick={() => setPaletteOpen(true)}
+          >
+            <Command size={15} aria-hidden />
+            <span className="cmd-palette-trigger__hint" aria-hidden>K</span>
+          </button>
           <RateLimitIndicator onClick={openSettings} showLabel />
           <ThemeToggle />
           <UserMenu onSettings={openSettings} />
@@ -179,6 +166,7 @@ export default function AppShell({ route, children }: { route: Route; children: 
         {children}
       </main>
       {settingsOpen && <SettingsDialog open onClose={() => setSettingsOpen(false)} />}
+      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
     </div>
   );
 }
