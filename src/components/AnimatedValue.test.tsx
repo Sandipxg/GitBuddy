@@ -1,5 +1,6 @@
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { usePdfCapture } from "../stores/pdfCapture";
 import AnimatedValue from "./AnimatedValue";
 
 class MockIntersectionObserver {
@@ -23,6 +24,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  usePdfCapture.setState({ capturing: false });
   vi.unstubAllGlobals();
 });
 
@@ -70,5 +72,40 @@ describe("AnimatedValue", () => {
 
     const decimal = render(<AnimatedValue value={6.46} />);
     expect(decimal.container.textContent).toBe("6.46");
+  });
+});
+
+describe("AnimatedValue during a PDF capture", () => {
+  beforeEach(() => {
+    // Motion allowed, so the count starts at zero and takes time.
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+  });
+
+  it("shows the final value while the count is still running", () => {
+    const { container } = render(<AnimatedValue value="333,968" />);
+    expect(container.textContent).not.toBe("333,968");
+
+    act(() => usePdfCapture.getState().setCapturing(true));
+    expect(container.textContent).toBe("333,968");
+  });
+
+  it("doesn't restart the count after the capture", () => {
+    const { container } = render(<AnimatedValue value="6.46 GB" />);
+    act(() => usePdfCapture.getState().setCapturing(true));
+    act(() => usePdfCapture.getState().setCapturing(false));
+    expect(container.textContent).toBe("6.46 GB");
+  });
+
+  it("counts up as usual when the value changes after a capture", () => {
+    const { container, rerender } = render(<AnimatedValue value="10" />);
+    act(() => usePdfCapture.getState().setCapturing(true));
+    act(() => usePdfCapture.getState().setCapturing(false));
+    rerender(<AnimatedValue value="250" />);
+    expect(container.textContent).not.toBe("250");
   });
 });
