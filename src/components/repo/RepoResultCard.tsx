@@ -1,5 +1,6 @@
 import { navigate } from "../../lib/router";
-import { formatCompact, formatRelative } from "../../lib/format";
+import { formatCompact } from "../../lib/format";
+import { RelativeTime } from "../RelativeTime";
 import { languageColor } from "../../lib/languageColors";
 import type { DiscoverRepo } from "../../lib/types";
 
@@ -32,7 +33,7 @@ export default function RepoResultCard({ repo: r }: { repo: DiscoverRepo }) {
         )}
         <span>★ {formatCompact(r.stargazers_count)}</span>
         <span>⑂ {formatCompact(r.forks_count)}</span>
-        {r.pushed_at && <span>updated {formatRelative(r.pushed_at)}</span>}
+        {r.pushed_at && <span>updated <RelativeTime date={r.pushed_at} /></span>}
       </div>
       <button type="button" className="repo-result__cta" onClick={() => navigate({ name: "repo", owner, repo })}>
         Check with Repo Buddy →

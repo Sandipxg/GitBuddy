@@ -6,12 +6,13 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import ErrorState from "../components/ErrorState";
 import SearchBar from "../components/SearchBar";
 import ShareButton from "../components/ShareButton";
+import { RelativeTime } from "../components/RelativeTime";
 import Skeleton from "../components/Skeleton";
 import { chartTooltipStyle } from "../components/chartStyles";
 import { useContributions } from "../hooks/useRepoInsights";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { contributionsMarkdown, creditGroups, prCredits, summarize, type CreditGroup } from "../lib/contributions";
-import { formatDate, formatNumber, formatRelative } from "../lib/format";
+import { formatDate, formatNumber } from "../lib/format";
 import { absoluteUrl, navigate } from "../lib/router";
 import type { ContributionsData } from "../lib/types";
 
@@ -138,7 +139,7 @@ function Report({ data }: { data: ContributionsData }) {
           <span>Owners & orgs</span>
         </div>
         <div>
-          <strong>{summary.lastMerged ? formatRelative(summary.lastMerged) : "-"}</strong>
+          <strong>{summary.lastMerged ? <RelativeTime date={summary.lastMerged} /> : "-"}</strong>
           <span>Latest merge</span>
         </div>
         <div>
@@ -240,7 +241,7 @@ function Report({ data }: { data: ContributionsData }) {
                 <span className="program-issue__repo">
                   {p.repo}#{p.number}
                 </span>
-                <span>merged {formatRelative(p.merged_at)}</span>
+                <span>merged <RelativeTime date={p.merged_at} /></span>
                 {prCredits(p, data.repos[p.repo.toLowerCase()]).map((c) => {
                   const Icon = c.icon;
                   return (
