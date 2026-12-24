@@ -775,3 +775,70 @@
   font-weight: 800;
   color: var(--brand-text);
 }
+
+/* --------------------------------------------------- offline / update banners */
+
+.offline-banner-stack {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(26rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  font-weight: 500;
+  pointer-events: auto;
+  box-shadow: var(--shadow-lg);
+  animation: modal-pop 0.2s var(--ease);
+}
+
+/* Offline notice — amber warning */
+.offline-banner--offline {
+  background: color-mix(in srgb, var(--amber) 15%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
+  color: var(--text);
+}
+
+.offline-banner__dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 25%, transparent);
+}
+
+/* Update notice — brand purple */
+.offline-banner--update {
+  background: color-mix(in srgb, var(--brand) 15%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--brand) 40%, transparent);
+  color: var(--text);
+  justify-content: space-between;
+}
+
+.offline-banner__btn {
+  flex: none;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+
+.offline-banner__btn:hover {
+  background: var(--brand-strong);
+}

@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { createServer, defineConfig, loadEnv, type Plugin, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 const SERVER_ENV = [
@@ -58,7 +59,94 @@ function authApi(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), authApi()],
+  plugins: [
+    react(),
+    authApi(),
+    VitePWA({
+      // "prompt" strategy: service worker waits for user approval before
+      // activating the new version. We show a custom "Update available" banner.
+      registerType: "prompt",
+
+      // Include all built assets in the precache manifest automatically.
+      includeAssets: ["Gpa.png", "icons/icon-192.png", "icons/icon-512.png"],
+
+      // Web App Manifest — makes the app installable.
+      manifest: {
+        name: "GitBuddy",
+        short_name: "GitBuddy",
+        description: "Analyze GitHub profiles, explore repos and track open-source programs.",
+        start_url: "/app",
+        display: "standalone",
+        // Brand purple from tokens.css --brand
+        theme_color: "#8b5cf6",
+        // Dark background from tokens.css --bg
+        background_color: "#0a0b18",
+        icons: [
+          {
+            src: "/icons/icon-192.png",
+            sizes: "192x192",
+            type: "image/png",
+          },
+          {
+            src: "/icons/icon-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            // "any" = used as the maskable adaptive icon on Android
+            purpose: "any maskable",
+          },
+        ],
+      },
+
+      // Workbox service worker configuration.
+      workbox: {
+        // --- App shell: cache all Vite-built JS / CSS / font files ---
+        // These files have content-hash names so they are safe to cache forever.
+        globPatterns: ["**/*.{js,css,woff2,html,png,svg,ico}"],
+
+        // --- Runtime caching rules ---
+        runtimeCaching: [
+          // 1. AUTH ENDPOINTS — NEVER CACHE.
+          //    Any request to /api/auth/* must always go to the network.
+          //    Caching auth responses would be a security risk.
+          {
+            urlPattern: /^https?:\/\/.*\/api\/auth\//,
+            handler: "NetworkOnly",
+            options: { cacheName: "auth-never-cache" },
+          },
+
+          // 2. GitHub API responses — NetworkFirst.
+          //    Try the network; on failure serve the cached version so the
+          //    user can still read their last-fetched report offline.
+          {
+            urlPattern: /^https:\/\/api\.github\.com\//,
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "github-api-cache",
+              networkTimeoutSeconds: 10,
+              expiration: {
+                maxEntries: 50,
+                // 1 hour — matches CACHE_MAX_AGE in queryClient.ts
+                maxAgeSeconds: 60 * 60,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+
+          // 3. Navigation requests (HTML pages) — NetworkFirst.
+          //    Serve the latest index.html from network; fall back to cache offline.
+          {
+            urlPattern: /\/$/,
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "pages-cache",
+              networkTimeoutSeconds: 5,
+              expiration: { maxEntries: 10, maxAgeSeconds: 24 * 60 * 60 },
+            },
+          },
+        ],
+      },
+    }),
+  ],
   build: {
     rollupOptions: {
       output: {
