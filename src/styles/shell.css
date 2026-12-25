@@ -778,7 +778,7 @@
 
 /* -------------------------------------------------------- command palette */
 
-/* Trigger button in the topbar (⌘K pill) */
+/* Shortcut hint in the topbar */
 .cmd-palette-trigger {
   display: inline-flex;
   align-items: center;

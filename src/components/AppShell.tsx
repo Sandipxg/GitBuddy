@@ -81,6 +81,7 @@ export default function AppShell({ route, children }: { route: Route; children: 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const isMacPlatform = /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
   const trail = crumbs(route);
 
   // Close the drawer on Escape.
@@ -96,15 +97,15 @@ export default function AppShell({ route, children }: { route: Route; children: 
   // or any contenteditable element — the shortcut must not steal keystrokes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.key !== "k") return;
-      const target = e.target as HTMLElement;
-      if (target.closest("input, textarea, select, [contenteditable]")) return;
+      if (settingsOpen || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k") return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (!paletteOpen && target?.closest("input, textarea, select, [contenteditable]")) return;
       e.preventDefault();
       setPaletteOpen((v) => !v);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [paletteOpen, settingsOpen]);
 
   const openSettings = () => {
     setDrawerOpen(false);
@@ -148,8 +149,10 @@ export default function AppShell({ route, children }: { route: Route; children: 
             aria-keyshortcuts="Control+k Meta+k"
             onClick={() => setPaletteOpen(true)}
           >
-            <Command size={15} aria-hidden />
-            <span className="cmd-palette-trigger__hint" aria-hidden>K</span>
+            {isMacPlatform && <Command size={15} aria-hidden />}
+            <span className="cmd-palette-trigger__hint" aria-hidden>
+              {isMacPlatform ? "K" : "Ctrl K"}
+            </span>
           </button>
           <RateLimitIndicator onClick={openSettings} showLabel />
           <ThemeToggle />

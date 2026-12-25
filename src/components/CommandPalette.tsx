@@ -1,23 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Clock, Search, type LucideIcon } from "lucide-react";
-import { navigate, type Route } from "../lib/router";
-import { routeForQuery } from "../lib/search";
+import { Search } from "lucide-react";
+import { navigate } from "../lib/router";
+import { buildPaletteItems, type PaletteItem } from "../lib/palette";
 import { useRecents } from "../stores/recents";
 import { NAV } from "./navItems";
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-interface PaletteItem {
-  /** Used to pick the right icon and styling. */
-  kind: "tool" | "recent" | "goto";
-  label: string;
-  /** Small grey text shown to the right of the label. */
-  sublabel?: string;
-  icon: LucideIcon;
-  to: Route;
-}
 
 // ---------------------------------------------------------------------------
 // Props
@@ -57,81 +43,11 @@ export default function CommandPalette({ onClose }: Props) {
   const comparisons = useRecents((s) => s.comparisons);
   const repos       = useRecents((s) => s.repos);
 
-  // ---- build items list ----------------------------------------------------
-  // Recomputed every render (query change).  Kept intentionally simple:
-  // filter by lowercased substring match, no fuzzy scoring needed here.
-
-  const q = query.trim().toLowerCase();
-
-  const toolItems: PaletteItem[] = NAV.flatMap((group) =>
-    group.items
-      .filter((item) => !q || item.label.toLowerCase().includes(q))
-      .map((item) => ({
-        kind: "tool" as const,
-        label: item.label,
-        sublabel: group.title !== item.label ? group.title : undefined,
-        icon: item.icon,
-        to: item.to,
-      })),
-  );
-
-  const recentItems: PaletteItem[] = [
-    ...profiles
-      .filter((p) => !q || p.login.toLowerCase().includes(q) || (p.name ?? "").toLowerCase().includes(q))
-      .map((p) => ({
-        kind: "recent" as const,
-        label: p.login,
-        sublabel: "Profile",
-        icon: Clock,
-        to: { name: "analyze", username: p.login } as Route,
-      })),
-    ...comparisons
-      .filter((c) => !q || c.first.toLowerCase().includes(q) || c.second.toLowerCase().includes(q))
-      .map((c) => ({
-        kind: "recent" as const,
-        label: `${c.first} vs ${c.second}`,
-        sublabel: "Comparison",
-        icon: Clock,
-        to: { name: "compare", first: c.first, second: c.second } as Route,
-      })),
-    ...repos
-      .filter((r) => !q || r.fullName.toLowerCase().includes(q))
-      .map((r) => {
-        const [owner, repo] = r.fullName.split("/");
-        return {
-          kind: "recent" as const,
-          label: r.fullName,
-          sublabel: "Repo",
-          icon: Clock,
-          to: { name: "repo", owner, repo } as Route,
-        };
-      }),
-  ];
-
-  // "Go to …" appears at the top only when the typed query resolves to a valid route.
-  const gotoRoute = query.trim() ? routeForQuery(query.trim()) : null;
-  const gotoItem: PaletteItem | null = gotoRoute
-    ? {
-        kind: "goto",
-        label: `Go to ${query.trim()}`,
-        sublabel: gotoRoute.name === "repo" ? "Repo Buddy" : "Analyze profile",
-        icon: Search,
-        to: gotoRoute,
-      }
-    : null;
-
-  // Final ordered list: "Go to…" first, then tools, then recents.
-  const items: PaletteItem[] = [
-    ...(gotoItem ? [gotoItem] : []),
-    ...toolItems,
-    ...recentItems,
-  ];
-
-  // Reset active index whenever the items list changes (query changed).
-  // Keep it in a ref-based effect so we don't double-render.
-  useEffect(() => {
-    setActive(0);
-  }, [query]);
+  const items = buildPaletteItems(query, { profiles, comparisons, repos }, NAV);
+  const gotoItem = items[0]?.kind === "goto" ? items[0] : null;
+  const toolItems = items.filter((item) => item.kind === "tool");
+  const recentItems = items.filter((item) => item.kind === "recent");
+  const activeIndex = items.length === 0 ? -1 : Math.min(active, items.length - 1);
 
   // ---- focus management ----------------------------------------------------
   // On mount: move focus into the input.
@@ -146,10 +62,10 @@ export default function CommandPalette({ onClose }: Props) {
 
   // ---- scroll active item into view ----------------------------------------
   useEffect(() => {
-    const el = listRef.current?.querySelector<HTMLElement>(`[id="${itemId(active)}"]`);
+    if (activeIndex < 0) return;
+    const el = listRef.current?.querySelector<HTMLElement>(`[id="${uid}-item-${activeIndex}"]`);
     el?.scrollIntoView({ block: "nearest" });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
+  }, [activeIndex, uid]);
 
   // ---- navigate to an item -------------------------------------------------
   function pick(item: PaletteItem) {
@@ -162,17 +78,17 @@ export default function CommandPalette({ onClose }: Props) {
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
-        setActive((a) => (a + 1) % Math.max(items.length, 1));
+        setActive((activeIndex + 1) % Math.max(items.length, 1));
         break;
 
       case "ArrowUp":
         e.preventDefault();
-        setActive((a) => (a - 1 + Math.max(items.length, 1)) % Math.max(items.length, 1));
+        setActive((activeIndex - 1 + Math.max(items.length, 1)) % Math.max(items.length, 1));
         break;
 
       case "Enter":
         e.preventDefault();
-        if (items[active]) pick(items[active]);
+        if (activeIndex >= 0) pick(items[activeIndex]);
         break;
 
       case "Escape":
@@ -224,16 +140,19 @@ export default function CommandPalette({ onClose }: Props) {
             className="cmd-palette__input"
             role="combobox"
             aria-label="Search commands and pages"
-            aria-expanded={items.length > 0}
+            aria-expanded={true}
             aria-controls={listboxId}
-            aria-activedescendant={items.length > 0 ? itemId(active) : undefined}
+            aria-activedescendant={activeIndex >= 0 ? itemId(activeIndex) : undefined}
             aria-autocomplete="list"
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
             placeholder="Search commands, profiles, repos…"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(0);
+            }}
           />
           <button
             ref={closeRef}
@@ -262,7 +181,7 @@ export default function CommandPalette({ onClose }: Props) {
             <PaletteRow
               item={gotoItem}
               index={0}
-              active={active === 0}
+              active={activeIndex === 0}
               id={itemId(0)}
               onPick={pick}
               onHover={setActive}
@@ -280,7 +199,7 @@ export default function CommandPalette({ onClose }: Props) {
                 key={item.label}
                 item={item}
                 index={index}
-                active={active === index}
+                active={activeIndex === index}
                 id={itemId(index)}
                 onPick={pick}
                 onHover={setActive}
@@ -299,7 +218,7 @@ export default function CommandPalette({ onClose }: Props) {
                 key={item.label + i}
                 item={item}
                 index={index}
-                active={active === index}
+                active={activeIndex === index}
                 id={itemId(index)}
                 onPick={pick}
                 onHover={setActive}
@@ -307,13 +226,12 @@ export default function CommandPalette({ onClose }: Props) {
             );
           })}
 
-          {/* Empty state */}
-          {items.length === 0 && (
-            <li className="cmd-palette__empty" role="option" aria-selected="false">
-              No results for &ldquo;{query}&rdquo;
-            </li>
-          )}
         </ul>
+        {items.length === 0 && (
+          <p className="cmd-palette__empty" role="status">
+            No results for &ldquo;{query}&rdquo;
+          </p>
+        )}
       </div>
     </div>
   );
