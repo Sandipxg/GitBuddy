@@ -633,6 +633,9 @@
   padding-top: 1.5rem;
   padding-bottom: 2.5rem;
 }
+.lb-page__loading {
+  min-height: 32.75rem;
+}
 .lb-top {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

@@ -5,6 +5,7 @@ import AuthGate from "./components/AuthGate";
 import LazyPageErrorBoundary from "./components/LazyPageErrorBoundary";
 import SignInRoute from "./pages/SignInRoute";
 import Landing from "./pages/Landing";
+import { SiteFooter, SiteNav } from "./components/SiteChrome";
 import Skeleton from "./components/Skeleton";
 import { useRoute } from "./lib/router";
 
@@ -32,6 +33,18 @@ function PageLoader() {
   );
 }
 
+function LeaderboardLoader() {
+  return (
+    <div className="lp lb-page">
+      <SiteNav current="leaderboard" />
+      <main id="main" className="lp-container lb lb-page__loading">
+        <PageLoader />
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
+
 export default function App() {
   const route = useRoute();
 
@@ -39,7 +52,7 @@ export default function App() {
   if (route.name === "signin") return <SignInRoute />;
   if (route.name === "leaderboard") return (
     <LazyPageErrorBoundary>
-      <Suspense fallback={<PageLoader />}>
+      <Suspense fallback={<LeaderboardLoader />}>
         <LeaderboardPage />
       </Suspense>
     </LazyPageErrorBoundary>
