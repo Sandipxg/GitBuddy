@@ -1,4 +1,15 @@
-import { describeError, fetchProfile, GitHubApiError, normalizeUsername, parseRateLimit, searchIssues } from "./github";
+import {
+  CONTRIBUTION_META_REPOS,
+  describeError,
+  fetchContributions,
+  fetchProfile,
+  fetchRateLimit,
+  GitHubApiError,
+  normalizeUsername,
+  parseRateLimit,
+  searchIssues,
+  searchRepositories,
+} from "./github";
 
 function jsonResponse(body: unknown, init: ResponseInit & { headers?: Record<string, string> } = {}) {
   return new Response(JSON.stringify(body), {
@@ -28,6 +39,241 @@ describe("parseRateLimit", () => {
     const h = new Headers({ "x-ratelimit-limit": "60", "x-ratelimit-remaining": "0", "x-ratelimit-reset": "100" });
     expect(parseRateLimit(h)).toEqual({ limit: 60, remaining: 0, resetAt: 100_000 });
     expect(parseRateLimit(new Headers())).toBeNull();
+  });
+});
+
+describe("searchRepositories", () => {
+  it("sends the requested search parameters and maps repository results defensively", async () => {
+    const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+      const parsed = new URL(String(url));
+      expect(parsed.pathname).toBe("/search/repositories");
+      expect(parsed.searchParams.get("q")).toBe("topic:typescript");
+      expect(parsed.searchParams.get("sort")).toBe("updated");
+      expect(parsed.searchParams.get("order")).toBe("desc");
+      expect(parsed.searchParams.get("per_page")).toBe("24");
+      return jsonResponse({
+        total_count: 1,
+        items: [
+          {
+            id: 7,
+            full_name: "octocat/project",
+            html_url: "https://github.com/octocat/project",
+            owner: { login: "octocat", avatar_url: "avatar" },
+            topics: ["one", "two", "three", "four", "five"],
+            stargazers_count: 8,
+          },
+        ],
+      });
+    });
+
+    const result = await searchRepositories("topic:typescript", "updated", { fetchImpl: fetchImpl as typeof fetch });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({
+      total: 1,
+      items: [
+        {
+          id: 7,
+          full_name: "octocat/project",
+          html_url: "https://github.com/octocat/project",
+          description: null,
+          owner: { login: "octocat", avatar_url: "avatar" },
+          language: null,
+          topics: ["one", "two", "three", "four"],
+          stargazers_count: 8,
+          forks_count: 0,
+          open_issues_count: 0,
+          pushed_at: null,
+        },
+      ],
+    });
+  });
+});
+
+describe("searchIssues", () => {
+  it("maps repository URLs and string/object labels, dropping empty names", async () => {
+    const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+      const parsed = new URL(String(url));
+      expect(parsed.pathname).toBe("/search/issues");
+      expect(parsed.searchParams.get("q")).toBe("org:octo");
+      expect(parsed.searchParams.get("sort")).toBe("updated");
+      expect(parsed.searchParams.get("order")).toBe("asc");
+      expect(parsed.searchParams.get("per_page")).toBe("30");
+      return jsonResponse({
+        total_count: 1,
+        items: [
+          {
+            id: 1,
+            number: 42,
+            title: "Add tests",
+            html_url: "https://github.com/octo/project/issues/42",
+            repository_url: "https://api.github.com/repos/octo/project",
+            labels: ["help wanted", { name: "bug" }, { name: "" }, {}],
+            comments: 3,
+            created_at: "2026-01-02T03:04:05Z",
+          },
+        ],
+      });
+    });
+
+    const result = await searchIssues("org:octo", { fetchImpl: fetchImpl as typeof fetch }, { sort: "updated", order: "asc" });
+
+    expect(result).toEqual({
+      total: 1,
+      items: [
+        {
+          id: 1,
+          number: 42,
+          title: "Add tests",
+          html_url: "https://github.com/octo/project/issues/42",
+          repo: "octo/project",
+          labels: ["help wanted", "bug"],
+          comments: 3,
+          created_at: "2026-01-02T03:04:05Z",
+        },
+      ],
+    });
+  });
+});
+
+describe("fetchContributions", () => {
+  it("rejects invalid usernames without making a request", async () => {
+    const fetchImpl = vi.fn();
+
+    await expect(fetchContributions("not valid", { fetchImpl: fetchImpl as typeof fetch })).rejects.toMatchObject({ kind: "invalid" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("maps a 422 search response to not_found", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ message: "Validation Failed" }, { status: 422 }));
+
+    await expect(fetchContributions("octocat", { fetchImpl: fetchImpl as typeof fetch })).rejects.toMatchObject({
+      kind: "not_found",
+      status: 422,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("looks up metadata for only the top repositories by merged PR count", async () => {
+    const prs = [
+      ...Array.from({ length: 3 }, (_, i) => ({
+        id: i + 1,
+        number: i + 1,
+        title: "Top repo PR",
+        html_url: `https://github.com/octo/top/pull/${i + 1}`,
+        repository_url: "https://api.github.com/repos/octo/top",
+        labels: [],
+        created_at: "2026-01-02T03:04:05Z",
+      })),
+      ...Array.from({ length: CONTRIBUTION_META_REPOS }, (_, i) => ({
+        id: i + 4,
+        number: 10 + i,
+        title: "Repo PR",
+        html_url: `https://github.com/octo/repo-${String(i).padStart(2, "0")}/pull/${10 + i}`,
+        repository_url: `https://api.github.com/repos/octo/repo-${String(i).padStart(2, "0")}`,
+        labels: [],
+        created_at: "2026-01-02T03:04:05Z",
+      })),
+    ];
+    let metadataQuery = "";
+    const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+      const parsed = new URL(String(url));
+      if (parsed.pathname === "/search/repositories") {
+        metadataQuery = parsed.searchParams.get("q") ?? "";
+        return jsonResponse({ items: [] });
+      }
+      if (parsed.searchParams.get("q")?.includes("is:merged")) return jsonResponse({ total_count: prs.length, items: prs });
+      return jsonResponse({ total_count: 0, items: [] });
+    });
+
+    await fetchContributions("octocat", { fetchImpl: fetchImpl as typeof fetch });
+
+    const reposInQuery = metadataQuery.match(/repo:octo\/[\w-]+/g) ?? [];
+    expect(reposInQuery).toHaveLength(CONTRIBUTION_META_REPOS);
+    expect(reposInQuery[0]).toBe("repo:octo/top");
+    expect(reposInQuery).not.toContain("repo:octo/repo-19");
+    expect(reposInQuery).toContain("repo:octo/repo-18");
+  });
+
+  it("resolves with empty repository metadata when the metadata search fails", async () => {
+    const pr = {
+      id: 1,
+      number: 7,
+      title: "Fix",
+      html_url: "https://github.com/octo/project/pull/7",
+      repository_url: "https://api.github.com/repos/octo/project",
+      labels: [],
+      created_at: "2026-01-02T03:04:05Z",
+      pull_request: { merged_at: "2026-01-03T03:04:05Z" },
+      author_association: "CONTRIBUTOR",
+    };
+    const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+      const parsed = new URL(String(url));
+      if (parsed.pathname === "/search/repositories") return jsonResponse({ message: "Search failed" }, { status: 500 });
+      if (parsed.searchParams.get("q")?.includes("is:merged")) return jsonResponse({ total_count: 1, items: [pr] });
+      return jsonResponse({ total_count: 2, items: [] });
+    });
+
+    const result = await fetchContributions("octocat", { fetchImpl: fetchImpl as typeof fetch });
+
+    expect(result.repos).toEqual({});
+    expect(result.openCount).toBe(2);
+    expect(result.prs[0]).toMatchObject({ repo: "octo/project", merged_at: "2026-01-03T03:04:05Z" });
+  });
+
+  it("falls back to created_at when merged_at is missing", async () => {
+    const pr = {
+      id: 1,
+      number: 7,
+      title: "Fix",
+      html_url: "https://github.com/octo/project/pull/7",
+      repository_url: "https://api.github.com/repos/octo/project",
+      labels: [],
+      created_at: "2026-01-02T03:04:05Z",
+      pull_request: {},
+    };
+    const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+      const parsed = new URL(String(url));
+      if (parsed.pathname === "/search/repositories") return jsonResponse({ items: [] });
+      if (parsed.searchParams.get("q")?.includes("is:merged")) return jsonResponse({ total_count: 1, items: [pr] });
+      return jsonResponse({ total_count: 0, items: [] });
+    });
+
+    const result = await fetchContributions("octocat", { fetchImpl: fetchImpl as typeof fetch });
+
+    expect(result.prs[0].merged_at).toBe(pr.created_at);
+    expect(result.prs[0].association).toBe("NONE");
+  });
+});
+
+describe("fetchRateLimit", () => {
+  it("converts the reset time from seconds to milliseconds", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ resources: { core: { limit: 5000, remaining: 4999, reset: 2_000_000_000 } } }));
+
+    await expect(fetchRateLimit({ fetchImpl: fetchImpl as typeof fetch })).resolves.toEqual({
+      limit: 5000,
+      remaining: 4999,
+      resetAt: 2_000_000_000_000,
+    });
+  });
+});
+
+describe("describeError", () => {
+  it("formats rate-limit reset time with singular or plural minutes", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    try {
+      expect(describeError(new GitHubApiError("rate_limited", "limited", 403, { limit: 60, remaining: 0, resetAt: Date.now() + 30_000 }))).toContain("1 minute.");
+      expect(describeError(new GitHubApiError("rate_limited", "limited", 403, { limit: 60, remaining: 0, resetAt: Date.now() + 120_000 }))).toContain("2 minutes.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("returns other GitHub API, Error and unknown messages", () => {
+    expect(describeError(new GitHubApiError("not_found", "No such user", 404))).toBe("No such user");
+    expect(describeError(new Error("Plain failure"))).toBe("Plain failure");
+    expect(describeError({ message: "ignored" })).toBe("Something went wrong.");
   });
 });
 
