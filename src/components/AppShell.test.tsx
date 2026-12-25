@@ -71,14 +71,12 @@ describe("AppShell command-palette shortcut", () => {
   });
 
   it.each([
-    { name: "input", control: <input aria-label="Protected input" /> },
-    { name: "textarea", control: <textarea aria-label="Protected textarea" /> },
-    { name: "contenteditable", control: <div aria-label="Protected editor" contentEditable /> },
-  ])("does not open while typing in a $name", ({ control }) => {
+    { name: "input", label: "Protected input", control: <input aria-label="Protected input" /> },
+    { name: "textarea", label: "Protected textarea", control: <textarea aria-label="Protected textarea" /> },
+    { name: "contenteditable", label: "Protected editor", control: <div aria-label="Protected editor" contentEditable /> },
+  ])("does not open while typing in a $name", ({ label, control }) => {
     renderShell(control);
-    const target = control.type === "div"
-      ? screen.getByLabelText("Protected editor")
-      : screen.getByLabelText(control.props["aria-label"]);
+    const target = screen.getByLabelText(label);
 
     fireEvent.keyDown(target, { key: "k", ctrlKey: true });
 
