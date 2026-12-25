@@ -22,7 +22,7 @@ const RepoCompare     = lazy(() => import("./pages/RepoCompare"));
 /** Shown while a lazy page chunk is downloading. */
 function PageLoader() {
   return (
-    <div style={{ padding: "2rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
+    <div className="page-loader" role="status" aria-label="Loading page">
       <Skeleton height="2rem" width="40%" />
       <Skeleton height="1rem" width="70%" />
       <Skeleton height="1rem" width="55%" />
@@ -45,15 +45,15 @@ export default function App() {
   return (
     <AuthGate>
       <AppShell route={route}>
-        <Suspense fallback={<PageLoader />}>
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={route.name}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
-            >
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={route.name}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            <Suspense fallback={<PageLoader />}>
               {route.name === "home" && <Home />}
               {route.name === "analyze" && <Dashboard username={route.username} />}
               {route.name === "compare" && <ComparisonView first={route.first} second={route.second} />}
@@ -62,9 +62,9 @@ export default function App() {
               {route.name === "contributions" && <Contributions username={route.username} />}
               {route.name === "programs" && <Programs id={route.id} org={route.org} />}
               {route.name === "not_found" && <NotFound />}
-            </motion.div>
-          </AnimatePresence>
-        </Suspense>
+            </Suspense>
+          </motion.div>
+        </AnimatePresence>
       </AppShell>
     </AuthGate>
   );
