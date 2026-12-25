@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import AppShell from "./components/AppShell";
 import AuthGate from "./components/AuthGate";
+import LazyPageErrorBoundary from "./components/LazyPageErrorBoundary";
 import SignInRoute from "./pages/SignInRoute";
 import Landing from "./pages/Landing";
 import Skeleton from "./components/Skeleton";
@@ -37,9 +38,11 @@ export default function App() {
   if (route.name === "landing") return <Landing />;
   if (route.name === "signin") return <SignInRoute />;
   if (route.name === "leaderboard") return (
-    <Suspense fallback={<PageLoader />}>
-      <LeaderboardPage />
-    </Suspense>
+    <LazyPageErrorBoundary>
+      <Suspense fallback={<PageLoader />}>
+        <LeaderboardPage />
+      </Suspense>
+    </LazyPageErrorBoundary>
   );
 
   return (
@@ -53,16 +56,18 @@ export default function App() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
           >
-            <Suspense fallback={<PageLoader />}>
-              {route.name === "home" && <Home />}
-              {route.name === "analyze" && <Dashboard username={route.username} />}
-              {route.name === "compare" && <ComparisonView first={route.first} second={route.second} />}
-              {route.name === "repo" && <RepoBuddy owner={route.owner} repo={route.repo} />}
-              {route.name === "repoCompare" && <RepoCompare first={route.first} second={route.second} />}
-              {route.name === "contributions" && <Contributions username={route.username} />}
-              {route.name === "programs" && <Programs id={route.id} org={route.org} />}
-              {route.name === "not_found" && <NotFound />}
-            </Suspense>
+            <LazyPageErrorBoundary key={route.name}>
+              <Suspense fallback={<PageLoader />}>
+                {route.name === "home" && <Home />}
+                {route.name === "analyze" && <Dashboard username={route.username} />}
+                {route.name === "compare" && <ComparisonView first={route.first} second={route.second} />}
+                {route.name === "repo" && <RepoBuddy owner={route.owner} repo={route.repo} />}
+                {route.name === "repoCompare" && <RepoCompare first={route.first} second={route.second} />}
+                {route.name === "contributions" && <Contributions username={route.username} />}
+                {route.name === "programs" && <Programs id={route.id} org={route.org} />}
+                {route.name === "not_found" && <NotFound />}
+              </Suspense>
+            </LazyPageErrorBoundary>
           </motion.div>
         </AnimatePresence>
       </AppShell>

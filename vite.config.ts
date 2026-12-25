@@ -60,6 +60,10 @@ function authApi(): Plugin {
 export default defineConfig({
   plugins: [react(), authApi()],
   build: {
+    modulePreload: {
+      resolveDependencies: (_, dependencies, { hostType }) =>
+        hostType === "html" ? dependencies.filter((dependency) => !dependency.includes("charts-")) : dependencies,
+    },
     rollupOptions: {
       output: {
         // Keep heavy, rarely-changing libraries in their own long-cached chunks.

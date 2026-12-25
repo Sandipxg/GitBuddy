@@ -101,8 +101,6 @@ html {
   --rail-width: 15rem;
   --sidebar-width: var(--rail-width);
   --topbar-height: 3.875rem;
-  --space-4: 1rem;
-  --space-8: 2rem;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   /* Legacy aliases used by inline styles / charts. */
