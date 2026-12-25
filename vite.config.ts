@@ -61,7 +61,8 @@ export default defineConfig({
   plugins: [react(), authApi()],
   build: {
     modulePreload: {
-      // Keep charts out of landing-page preloads; chart routes still load the chunk on demand.
+      // advancedChunks emits this group as charts-[hash].js; omit it from HTML preloads so Landing
+      // does not download charts, while chart routes still load the chunk on demand.
       resolveDependencies: (_, dependencies, { hostType }) =>
         hostType === "html" ? dependencies.filter((dependency) => !dependency.includes("charts-")) : dependencies,
     },
