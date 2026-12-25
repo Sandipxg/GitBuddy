@@ -81,7 +81,9 @@ export default function AppShell({ route, children }: { route: Route; children: 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const isMacPlatform = /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
+  const isMacPlatform =
+    typeof navigator !== "undefined" &&
+    /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
   const trail = crumbs(route);
 
   // Close the drawer on Escape.
@@ -145,9 +147,11 @@ export default function AppShell({ route, children }: { route: Route; children: 
           <button
             type="button"
             className="icon-button cmd-palette-trigger"
-            aria-label="Open command palette"
+            aria-label={paletteOpen ? "Close command palette" : "Open command palette"}
+            aria-expanded={paletteOpen}
+            aria-haspopup="dialog"
             aria-keyshortcuts="Control+k Meta+k"
-            onClick={() => setPaletteOpen(true)}
+            onClick={() => setPaletteOpen((open) => !open)}
           >
             {isMacPlatform && <Command size={15} aria-hidden />}
             <span className="cmd-palette-trigger__hint" aria-hidden>

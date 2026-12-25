@@ -35,9 +35,12 @@ function renderShell(children: ReactNode = <button type="button">Focus target</b
 describe("AppShell command-palette shortcut", () => {
   it("opens with Ctrl+K and Cmd+K and closes with the shortcut while open", () => {
     renderShell();
+    const trigger = screen.getByRole("button", { name: "Open command palette" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
 
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "k", metaKey: true });
     expect(screen.queryByRole("dialog", { name: "Command palette" })).not.toBeInTheDocument();

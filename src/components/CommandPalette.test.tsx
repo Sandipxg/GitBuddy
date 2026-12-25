@@ -55,6 +55,7 @@ describe("CommandPalette", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent(/No results/);
     expect(screen.queryAllByRole("option")).toHaveLength(0);
+    expect(combobox).toHaveAttribute("aria-expanded", "false");
     expect(combobox).not.toHaveAttribute("aria-activedescendant");
   });
 

@@ -140,7 +140,7 @@ export default function CommandPalette({ onClose }: Props) {
             className="cmd-palette__input"
             role="combobox"
             aria-label="Search commands and pages"
-            aria-expanded={true}
+            aria-expanded={items.length > 0}
             aria-controls={listboxId}
             aria-activedescendant={activeIndex >= 0 ? itemId(activeIndex) : undefined}
             aria-autocomplete="list"
