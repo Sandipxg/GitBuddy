@@ -1,3 +1,5 @@
+import { usePdfCapture } from "../stores/pdfCapture";
+
 /**
  * Sanitize a string for use as a filename segment.
  */
@@ -155,6 +157,8 @@ export async function captureElementToCanvas(
     document.body.style.overflow = "hidden";
 
     element.classList.add("pdf-capture-active");
+    // Counting numbers jump to their final value.
+    usePdfCapture.getState().setCapturing(true);
     // The UI scales with screen size; PDFs always render at the base size.
     document.documentElement.style.fontSize = "16px";
     element.scrollTop = 0;
@@ -264,6 +268,7 @@ export async function captureElementToCanvas(
     throw new Error("Could not capture the page");
   } finally {
     element.classList.remove("pdf-capture-active");
+    usePdfCapture.getState().setCapturing(false);
     document.documentElement.style.fontSize = "";
     Object.assign(element.style, originalStyles);
     document.body.style.overflow = bodyOverflow;
