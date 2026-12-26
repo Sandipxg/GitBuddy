@@ -9,7 +9,7 @@ const repo = { owner: "Sandipxg", repo: "GitBuddy" };
 const core = { info() {}, warning() {} };
 
 function fakeGithub({ pr = {}, comments = [], reviews = [], files = ["src/lib/format.ts"], checks = [["Lint · Typecheck · Test · Build", "success"]], statuses = [], waitingRuns = [] } = {}) {
-  const calls = { merged: false, comments: [], approvedRuns: [] };
+  const calls = { merged: false, comments: [], approvedRuns: [], closed: [] };
   const basePr = {
     number: 7, state: "open", draft: false, mergeable: true, mergeable_state: "clean", title: "fix: thing", labels: [],
     additions: 10, deletions: 2, created_at: "2026-01-01T00:00:00Z", author_association: "CONTRIBUTOR",
@@ -31,6 +31,8 @@ function fakeGithub({ pr = {}, comments = [], reviews = [], files = ["src/lib/fo
     issues: {
       listComments: "comments",
       createComment: async ({ body }) => { calls.comments.push(body); return { data: { id: 1 } }; },
+      get: async ({ issue_number }) => ({ data: { number: issue_number, state: issue_number === 99 ? "closed" : "open" } }),
+      update: async ({ issue_number, state }) => { if (state === "closed") calls.closed.push(issue_number); return { data: {} }; },
     },
     checks: { listForRef: "checks" },
     repos: { getCombinedStatusForRef: async () => ({ data: { statuses } }) },
@@ -137,4 +139,10 @@ test("thanks the contributor once, never the owner", async () => {
   assert.equal(await thank(g.github, repo, { number: 7, user: { login: "alice", type: "User" } }, config), false);
   g = fakeGithub();
   assert.equal(await thank(g.github, repo, { number: 7, user: { login: config.owner, type: "User" } }, config), false);
+});
+
+test("closes linked issues that are still open after merging", async () => {
+  const { github, calls } = fakeGithub({ comments: [approve], pr: { body: "<!-- e.g. Closes #123 -->\nCloses #52, fixes #99" } });
+  assert.equal((await tryMerge(github, core, repo, 7)).merged, true);
+  assert.deepEqual(calls.closed, [52]);
 });
