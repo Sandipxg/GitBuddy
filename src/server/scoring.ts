@@ -63,6 +63,12 @@ export function pulse(stats: ActivityStats): number {
 export const LEAGUES = ["spark", "flame", "blaze", "comet", "nova", "supernova"] as const;
 export type League = (typeof LEAGUES)[number];
 
+/** The league with this name, whatever its case, or null. */
+export function parseLeague(value: string | null | undefined): League | null {
+  const name = (value ?? "").trim().toLowerCase();
+  return LEAGUES.find((l) => l === name) ?? null;
+}
+
 /** Minimum Pulse for each league. */
 export const LEAGUE_MIN: Record<League, number> = {
   spark: 0,

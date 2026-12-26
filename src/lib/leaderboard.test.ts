@@ -46,6 +46,13 @@ describe("fetchBoard", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/leaderboard?limit=50&user=octo%20cat%2Ftest", { signal: undefined });
   });
 
+  it("adds the league to the request", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ top: [], total: 0 })));
+    vi.stubGlobal("fetch", fetchMock);
+    await fetchBoard(50, null, undefined, "comet");
+    expect(fetchMock).toHaveBeenCalledWith("/api/leaderboard?limit=50&league=comet", { signal: undefined });
+  });
+
   it("turns a non-OK JSON response into LeaderboardApiError", async () => {
     vi.stubGlobal(
       "fetch",

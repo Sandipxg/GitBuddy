@@ -5,10 +5,11 @@ Three Vercel functions under `api/`. Everything else is the SPA calling the GitH
 ## `/api/auth/*` (Better Auth)
 GitHub sign-in, session and access token. See [Architecture → Sign-in](./Architecture.md#sign-in).
 
-## `GET /api/leaderboard?limit=10[&user=login]`
+## `GET /api/leaderboard?limit=10[&user=login][&league=comet]`
 Public. Returns the top entries and the total number of ranked accounts. With `user`, also that account's entry as `me` (`null` if it isn't ranked).
 
 - `limit`: 1–50 (default 10).
+- `league`: `spark`, `flame`, `blaze`, `comet`, `nova` or `supernova`. `top` then holds only that league. `rank`, `total` and `me` stay those of the whole board. Any other value answers `400 invalid_league`.
 - Cached at the CDN for 10 s (`s-maxage=10, stale-while-revalidate=30`).
 
 ```json

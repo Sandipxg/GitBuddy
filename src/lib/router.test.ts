@@ -72,4 +72,10 @@ describe("leaderboard route", () => {
     expect(buildPath({ name: "leaderboard" })).toBe("/leaderboard");
     expect(parseRoute("/leaderboard/extra")).toEqual({ name: "not_found" });
   });
+
+  it("keeps a known league in the URL and ignores any other value", () => {
+    expect(parseRoute("/leaderboard", "?league=Comet")).toEqual({ name: "leaderboard", league: "comet" });
+    expect(parseRoute("/leaderboard", "?league=gold")).toEqual({ name: "leaderboard" });
+    expect(buildPath({ name: "leaderboard", league: "comet" })).toBe("/leaderboard?league=comet");
+  });
 });

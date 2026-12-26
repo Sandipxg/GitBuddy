@@ -14,7 +14,7 @@
  *    D-018). Scores are partly relative to everyone on the board, so they are
  *    computed when the board is read, from the raw activity stored per user.
  */
-import { rankEntries, type ActivityStats, type Scored } from "./scoring.js";
+import { rankEntries, type ActivityStats, type Scored, type League } from "./scoring.js";
 
 // GitHub logins: 1–39 letters, digits or single hyphens, not starting or ending with a hyphen.
 // Kept here (not imported from src/lib) so the Vercel function's import graph stays small:
@@ -175,15 +175,20 @@ export function rankAll(entries: Entry[]): RankedEntry[] {
   return rankEntries(entries);
 }
 
-/** Public view of the board; with `user`, also that user's entry (null if not ranked). */
+/**
+ * Public view of the board; with `user`, also that user's entry (null if not ranked).
+ * With `league`, `top` holds only that league. Ranks, `total` and `me` stay those of the whole board.
+ */
 export async function readBoard(
   store: Store,
   limit: number,
   user?: string,
+  league?: League,
 ): Promise<{ top: RankedEntry[]; total: number; me?: RankedEntry | null }> {
   const n = Math.min(50, Math.max(1, Math.floor(limit) || 10));
   const ranked = rankAll(await store.all());
-  const board: { top: RankedEntry[]; total: number; me?: RankedEntry | null } = { top: ranked.slice(0, n), total: ranked.length };
+  const shown = league ? ranked.filter((e) => e.league === league) : ranked;
+  const board: { top: RankedEntry[]; total: number; me?: RankedEntry | null } = { top: shown.slice(0, n), total: ranked.length };
   if (user) board.me = ranked.find((e) => e.login === user.toLowerCase()) ?? null;
   return board;
 }
