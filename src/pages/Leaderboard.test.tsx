@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { LEAGUE_LABELS, LEAGUE_MIN, LEAGUES, type RankedEntry } from "../lib/leaderboard";
 import LeaderboardPage from "./Leaderboard";
 
@@ -29,7 +29,10 @@ const entry = (over: Partial<RankedEntry>) => ({
 });
 
 describe("LeaderboardPage", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, "", "/");
+  });
 
   it("names each row link after everything the row shows", async () => {
     const board = {
@@ -52,6 +55,44 @@ describe("LeaderboardPage", () => {
     expect(
       screen.getByRole("link", { name: "Rank 4 (you): Octocat (@Octocat), Comet league, Pulse 50.0, level 12. Opens GitHub profile." }),
     ).toBeInTheDocument();
+  });
+
+  it("shows one league, keeps it in the URL and leaves out a reader from another league", async () => {
+    const nova = entry({});
+    const mine = entry({ login: "octocat", displayLogin: "Octocat", name: null, rank: 4, score: 50, league: "comet" });
+    const byLeague: Record<string, ReturnType<typeof entry>[]> = { all: [nova, mine], nova: [nova], spark: [] };
+    const fetchMock = vi.fn(async (url: string) => {
+      const league = new URL(url, "https://gitbuddy.test").searchParams.get("league") ?? "all";
+      return new Response(JSON.stringify({ top: byLeague[league], total: 2, me: mine }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    window.history.replaceState(null, "", "/leaderboard?league=nova");
+    const steps = window.history.length;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LeaderboardPage />
+      </QueryClientProvider>,
+    );
+
+    const chips = within(screen.getByRole("group", { name: "Filter by league" }));
+    expect(chips.getAllByRole("button").map((b) => b.textContent)).toEqual(["All", ...LEAGUES.map((l) => LEAGUE_LABELS[l])]);
+    expect(chips.getByRole("button", { name: "Nova" })).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByRole("link", { name: /^Rank 3: / })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Rank 4/ })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Top 50 in Nova" })).toBeInTheDocument();
+
+    fireEvent.click(chips.getByRole("button", { name: "Spark" }));
+    expect(window.location.search).toBe("?league=spark");
+    // The old league's rows go at once; your card stays while the new league loads.
+    expect(screen.queryByRole("link", { name: /^Rank 3: / })).toBeNull();
+    expect(screen.getByText("#4")).toBeInTheDocument();
+    expect(await screen.findByText("No one is in the Spark league right now.")).toBeInTheDocument();
+
+    fireEvent.click(chips.getByRole("button", { name: "All" }));
+    expect(window.location.search).toBe("");
+    expect(await screen.findByRole("link", { name: /^Rank 4 \(you\)/ })).toBeInTheDocument();
+    await waitFor(() => expect(chips.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true"));
+    expect(window.history.length).toBe(steps);
   });
 
   it("lists every league with its minimum Pulse", () => {
