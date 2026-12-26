@@ -7,7 +7,7 @@ export type Route =
   /** Sign-in page at `/signin` (public; reads ?next= and ?error=). */
   | { name: "signin" }
   /** Public live leaderboard at `/leaderboard` (no sign-in). */
-  | { name: "leaderboard" }
+  | { name: "leaderboard"; user?: string }
   /** App home at `/app`. */
   | { name: "home" }
   | { name: "analyze"; username: string | null }
@@ -48,7 +48,10 @@ export function parseRoute(pathname: string, search = ""): Route {
   if (rest.length > 0) return { name: "not_found" };
   if (head === "app" && !a) return { name: "home" };
   if (head === "signin" && !a) return { name: "signin" };
-  if (head === "leaderboard" && !a) return { name: "leaderboard" };
+  if (head === "leaderboard" && !a) {
+    const user = normalizeUsername(params.get("user"));
+    return user ? { name: "leaderboard", user } : { name: "leaderboard" };
+  }
   if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
   if (head === "contributions" && !b) return { name: "contributions", username: normalizeUsername(a) };
   if (head === "compare") return { name: "compare", first: normalizeUsername(a), second: normalizeUsername(b) };
@@ -74,7 +77,7 @@ export function buildPath(route: Route): string {
     case "signin":
       return "/signin";
     case "leaderboard":
-      return "/leaderboard";
+      return route.user ? `/leaderboard?user=${encodeURIComponent(route.user)}` : "/leaderboard";
     case "analyze":
       return route.username ? `/analyze/${encodeURIComponent(route.username)}` : "/analyze";
     case "compare":

@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Award, Check, Copy, ExternalLink, Flame, Loader2, Lock, Medal, Radio, Trophy } from "lucide-react";
 import GithubIcon from "../components/GithubIcon";
+import RankShare from "../components/RankShare";
 import { SiteFooter, SiteNav } from "../components/SiteChrome";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient, signInWithGithub } from "../lib/authClient";
 import { formatNumber, formatRelative } from "../lib/format";
+import { useRoute } from "../lib/router";
 import {
   CHECK_AFTER_SIGN_IN,
   checkMyRank,
@@ -39,7 +41,7 @@ function RankBadge({ rank }: { rank: number }) {
   return <span className="lb-rank">{rank}</span>;
 }
 
-function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
+function Row({ entry, me, shared = false, rowRef }: { entry: RankedEntry; me: boolean; shared?: boolean; rowRef?: Ref<HTMLAnchorElement> }) {
   // Without a label, a screen reader reads the numbers in the row one after another.
   const details = [
     `${LEAGUE_LABELS[entry.league]} league`,
@@ -50,11 +52,12 @@ function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
   ].filter(Boolean);
   const label =
     `Rank ${entry.rank}${me ? " (you)" : ""}: ${entry.name || entry.displayLogin} (@${entry.displayLogin}), ` +
-    `${details.join(", ")}. Opens GitHub profile.`;
+    `${details.join(", ")}.${shared ? " Shared rank." : ""} Opens GitHub profile.`;
   return (
     <li>
       <a
-        className={`lb-row${me ? " is-me" : ""}`}
+        ref={rowRef}
+        className={`lb-row${me ? " is-me" : ""}${shared ? " is-shared" : ""}`}
         href={`https://github.com/${encodeURIComponent(entry.displayLogin)}`}
         target="_blank"
         rel="noopener noreferrer"
@@ -84,6 +87,7 @@ function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
               </span>
             )}
             {me && <em className="lb-you">You</em>}
+            {shared && <em className="lb-shared">Shared</em>}
           </span>
         </span>
         <span className="lb-tier" style={{ color: LEAGUE_COLORS[entry.league] }}>
@@ -255,6 +259,7 @@ function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: nu
         </ul>
       </div>
 
+      {entry && <RankShare key={entry.login} login={entry.displayLogin} />}
       {entry && <ReadmeEmbed login={entry.displayLogin} />}
     </aside>
   );
@@ -263,6 +268,8 @@ function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: nu
 export default function LeaderboardPage() {
   useDocumentTitle("Leaderboard");
   const qc = useQueryClient();
+  const route = useRoute();
+  const sharedLogin = route.name === "leaderboard" ? route.user?.toLowerCase() ?? null : null;
   const { data: session, error: sessionError } = authClient.useSession();
   // Sessions from before the login fix carry no GitHub login; they still count as signed in.
   const signedIn = !!session?.user;
@@ -323,6 +330,32 @@ export default function LeaderboardPage() {
   const meInTop = !!me && top.some((e) => e.login === me);
   // Freshest first: the board (refreshes every 20 s), then the last check.
   const myEntry = (me && top.find((e) => e.login === me)) || board.data?.me || result?.entry || null;
+  // The primary query is always for the signed-in reader. A separate, public
+  // lookup retrieves a shared user beyond the top 50 without replacing "You".
+  const sharedInTop = !!sharedLogin && top.some((e) => e.login === sharedLogin);
+  const sharedIsMe = !!sharedLogin && sharedLogin === me;
+  const sharedBoard = useQuery({
+    queryKey: ["leaderboard", "shared", sharedLogin],
+    queryFn: ({ signal }) => fetchBoard(1, sharedLogin, signal),
+    enabled: !!sharedLogin && !!board.data && !sharedInTop && sharedLogin !== meLogin && !sharedIsMe,
+    meta: { persist: false },
+  });
+  const sharedEntry = sharedIsMe ? myEntry : sharedBoard.data?.me ?? null;
+  const extraEntries = [myEntry && !meInTop ? myEntry : null, sharedEntry && !sharedInTop && !sharedIsMe ? sharedEntry : null]
+    .filter((entry): entry is RankedEntry => entry !== null)
+    .sort((a, b) => a.rank - b.rank);
+  const sharedRow = useRef<HTMLAnchorElement>(null);
+  const scrolledLogin = useRef<string | null>(null);
+  const hasSharedRow = sharedInTop || extraEntries.some((e) => e.login === sharedLogin);
+  useEffect(() => {
+    if (!sharedLogin || !hasSharedRow) {
+      scrolledLogin.current = null;
+      return;
+    }
+    if (scrolledLogin.current === sharedLogin || !sharedRow.current) return;
+    scrolledLogin.current = sharedLogin;
+    sharedRow.current.scrollIntoView?.({ block: "nearest" });
+  }, [sharedLogin, hasSharedRow]);
   const notConfigured = board.error instanceof LeaderboardApiError && board.error.status === 503;
   const err =
     localError ??
@@ -459,6 +492,9 @@ export default function LeaderboardPage() {
           </div>
           <LeagueLegend />
 
+          {sharedLogin && !hasSharedRow && board.data && (sharedIsMe ? !board.isFetching : sharedBoard.isFetched) && (
+            <p className="lb-notice" role="status">{sharedBoard.isError ? "Couldn't load the shared rank." : `@${sharedLogin} isn't on the board yet.`}</p>
+          )}
           {board.isPending ? (
             <ol className="lb-list" aria-busy="true">
               {Array.from({ length: 6 }, (_, i) => (
@@ -471,21 +507,19 @@ export default function LeaderboardPage() {
             <p className="lb-empty">The leaderboard isn't set up on this deployment yet.</p>
           ) : board.isError ? (
             <p className="lb-empty">Couldn't load the leaderboard. It'll retry in a few seconds.</p>
-          ) : top.length === 0 ? (
+          ) : top.length === 0 && extraEntries.length === 0 ? (
             <p className="lb-empty">No one is on the board yet. Check your rank and be the first.</p>
           ) : (
             <ol className="lb-list">
               {top.map((e) => (
-                <Row key={e.login} entry={e} me={e.login === me} />
+                <Row key={e.login} entry={e} me={e.login === me} shared={e.login === sharedLogin} rowRef={e.login === sharedLogin ? sharedRow : undefined} />
               ))}
-              {myEntry && !meInTop && (
-                <>
-                  <li className="lb-gap" aria-hidden>
-                    ···
-                  </li>
-                  <Row entry={myEntry} me />
-                </>
-              )}
+              {extraEntries.map((e) => (
+                <Fragment key={e.login}>
+                  <li className="lb-gap" aria-hidden>···</li>
+                  <Row entry={e} me={e.login === me} shared={e.login === sharedLogin} rowRef={e.login === sharedLogin ? sharedRow : undefined} />
+                </Fragment>
+              ))}
             </ol>
           )}
         </section>

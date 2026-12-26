@@ -1036,3 +1036,49 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Public rank sharing. Keep the shared row distinct from the viewer's own row. */
+.lb-row.is-shared {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+  scroll-margin-block: 5rem 1rem;
+}
+.lb-shared {
+  flex: none;
+  color: var(--brand-text);
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 700;
+}
+.lb-share {
+  display: grid;
+  gap: 0.5rem;
+}
+.lb-share__actions:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.lb-share__fallback {
+  display: grid;
+  flex: 1 1 100%;
+  min-width: 0;
+  gap: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.lb-share__fallback input {
+  min-width: 0;
+  width: 100%;
+  padding: 0.4rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+@media (max-width: 640px) {
+  .lb-share .btn {
+    min-height: 2.5rem;
+  }
+}
