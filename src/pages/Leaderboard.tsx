@@ -28,7 +28,7 @@ function avatar(url: string, size = 80): string {
 function RankBadge({ rank }: { rank: number }) {
   if (rank <= 3) {
     return (
-      <span className={`lb-rank lb-rank--${rank}`} aria-label={`Rank ${rank}`}>
+      <span className={`lb-rank lb-rank--${rank}`}>
         <Medal size={18} aria-hidden />
         {rank}
       </span>
@@ -38,6 +38,17 @@ function RankBadge({ rank }: { rank: number }) {
 }
 
 function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
+  // Without a label, a screen reader reads the numbers in the row one after another.
+  const details = [
+    `${LEAGUE_LABELS[entry.league]} league`,
+    `Pulse ${entry.score.toFixed(1)}`,
+    `level ${entry.level}`,
+    entry.currentStreak > 0 && `${entry.currentStreak}-day streak`,
+    entry.badges.length > 0 && `badges: ${entry.badges.map((b) => b.label).join(", ")}`,
+  ].filter(Boolean);
+  const label =
+    `Rank ${entry.rank}${me ? " (you)" : ""}: ${entry.name || entry.displayLogin} (@${entry.displayLogin}), ` +
+    `${details.join(", ")}. Opens GitHub profile.`;
   return (
     <li>
       <a
@@ -46,6 +57,7 @@ function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
         target="_blank"
         rel="noopener noreferrer"
         title={`Open @${entry.displayLogin} on GitHub`}
+        aria-label={label}
       >
         <RankBadge rank={entry.rank} />
         <img className="lb-avatar" src={avatar(entry.avatarUrl)} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" />
