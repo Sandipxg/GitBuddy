@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Award, Check, Copy, ExternalLink, Flame, Loader2, Lock, Medal, Radio, Trophy } from "lucide-react";
 import GithubIcon from "../components/GithubIcon";
+import { RelativeTime } from "../components/RelativeTime";
 import { SiteFooter, SiteNav } from "../components/SiteChrome";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient, signInWithGithub } from "../lib/authClient";
@@ -196,6 +197,9 @@ function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: nu
               </div>
             ))}
           </dl>
+          <small className="lb-me__updated">
+            Updated <RelativeTime date={entry.lastCheckedAt} />
+          </small>
         </>
       ) : (
         <div className="lb-me__empty">
