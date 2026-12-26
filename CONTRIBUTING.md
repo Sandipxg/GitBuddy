@@ -13,6 +13,8 @@ Thanks for helping out! This project welcomes first-time contributors, so you do
 4. Work on **one issue at a time**.
 5. Have an idea that isn't an issue yet? Open a feature request first, so we can agree on it before you write code.
 
+**Social Winter of Code (SWoC) Season 7:** GitBuddy is a selected project. Issues labelled [`SWoC27`](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3ASWoC27) count when merged between 1 January and 30 March 2027, scored `Easy` +20, `Medium` +30, `Hard` +40. Read the [SWoC guide](docs/SWOC.md) before you start.
+
 Issues labelled `hacktoberfest` count for [Hacktoberfest](https://hacktoberfest.com) in October, and `gssoc` issues are open to [GirlScript Summer of Code](https://gssoc.girlscript.tech) participants.
 
 ## 2. Run the app locally

@@ -62,7 +62,7 @@ Everything tunable is in [`.github/bot/config.json`](../.github/bot/config.json)
 - `autoMerge.enabled`: turn auto-merge off entirely (maintainer `/merge` still works).
 - `autoMerge.botApproved.enabled`: set to `false` to merge only what a maintainer approved.
 - `autoMerge.botApproved.maxChangedLines`, `minAgeHours`, `protectedPaths`.
-- `dailyIssue.everyNDays` (2 = every other day), `difficultyCycle`, `extraLabels`.
+- `dailyIssue.everyNDays` (2 = every other day), `difficultyCycle`, `extraLabels` (added to every daily issue, e.g. `SWoC27`), `trailLabels` (SWoC difficulty label per difficulty: `Easy`, `Medium`, `Hard`).
 - `assignment.maxOpenPerUser`, `reminderDays`, `unassignDays`.
 
 ## Safety

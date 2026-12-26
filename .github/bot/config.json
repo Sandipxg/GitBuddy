@@ -35,7 +35,8 @@
     "everyNDays": 2,
     "dayOffset": 0,
     "difficultyCycle": ["easy", "easy", "medium", "easy", "medium", "hard"],
-    "extraLabels": ["hacktoberfest", "gssoc"]
+    "extraLabels": ["hacktoberfest", "gssoc", "SWoC27"],
+    "trailLabels": { "easy": "Easy", "medium": "Medium", "hard": "Hard" }
   },
   "assignment": {
     "maxOpenPerUser": 2,

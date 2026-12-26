@@ -27,6 +27,9 @@ module.exports = async ({ github, context, core }) => {
   if (difficulty === "easy") labels.add("good first issue");
   if (difficulty === "hard") labels.add("help wanted");
   for (const l of config.dailyIssue.extraLabels) labels.add(l);
+  // SWoC difficulty label (Easy / Medium / Hard), which sets the points per merged PR.
+  const trail = config.dailyIssue.trailLabels?.[difficulty];
+  if (trail) labels.add(trail);
   labels.add(config.labels.botIssue);
 
   const { data: created } = await github.rest.issues.create({

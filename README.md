@@ -12,6 +12,7 @@ Analyse any public GitHub profile, put two developers side by side, ask **Repo B
 [![Good first issues](https://img.shields.io/github/issues/Sandipxg/GitBuddy/good%20first%20issue?label=good%20first%20issues&color=7057ff&style=flat-square)](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 [![Hacktoberfest](https://img.shields.io/badge/Hacktoberfest-friendly-ff7518?style=flat-square)](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3Ahacktoberfest)
 [![GSSoC](https://img.shields.io/badge/GSSoC-open%20for%20contributors-e91e63?style=flat-square)](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3Agssoc)
+[![SWoC27](https://img.shields.io/badge/SWoC-Season%207-1d9bf0?style=flat-square)](docs/SWOC.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.md)
 
 > **New to open source? [Start here](https://github.com/Sandipxg/GitBuddy/issues/67).** Every issue is labelled by difficulty (`difficulty: easy`, `medium`, `hard`) and area, with the files to look at and a checklist. Pick a [good first issue](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), comment to get it assigned, and follow [CONTRIBUTING.md](CONTRIBUTING.md). You can run the app without setting up GitHub sign-in.
@@ -195,6 +196,7 @@ Contributions of every size are welcome: bug fixes, features, docs, tests and de
 | Moderate | [difficulty: medium](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22difficulty%3A+medium%22) |
 | Bigger challenges | [help wanted](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) |
 | Performance | [performance](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3Aperformance) |
+| Social Winter of Code (SWoC27) | [SWoC27](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3ASWoC27) · [guide](docs/SWOC.md) |
 | Hacktoberfest / GSSoC | [hacktoberfest](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3Ahacktoberfest) · [gssoc](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3Agssoc) |
 
 Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
