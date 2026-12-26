@@ -19,6 +19,7 @@ import "./styles/feedback.css";
 import "./styles/export.css";
 import "./styles/polish.css";
 import App from "./App";
+import PwaRegistrationProvider from "./components/PwaRegistrationProvider";
 import { removeLegacyToken } from "./stores/settings";
 
 {
@@ -38,18 +39,20 @@ const root = document.getElementById("root");
 if (!root) throw new Error("Root element #root not found");
 
 createRoot(root).render(
-  <StrictMode>
-    <PersistQueryClientProvider
-      client={queryClient}
-      persistOptions={{
-        persister: queryPersister!,
-        maxAge: CACHE_MAX_AGE,
-        buster: "v1",
-        // Never write the GitHub token (meta.persist === false) to sessionStorage.
-        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.persist !== false },
-      }}
-    >
-      <App />
-    </PersistQueryClientProvider>
-  </StrictMode>,
+  <PwaRegistrationProvider>
+    <StrictMode>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister: queryPersister!,
+          maxAge: CACHE_MAX_AGE,
+          buster: "v1",
+          // Never write the GitHub token (meta.persist === false) to localStorage.
+          dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.persist !== false },
+        }}
+      >
+        <App />
+      </PersistQueryClientProvider>
+    </StrictMode>
+  </PwaRegistrationProvider>,
 );

@@ -3,6 +3,7 @@ import { createServer, defineConfig, loadEnv, type Plugin, type ViteDevServer } 
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { isCacheableGithubApiRequest } from "./src/lib/pwaCache";
 
 const SERVER_ENV = [
   "GITHUB_CLIENT_ID",
@@ -68,7 +69,7 @@ export default defineConfig({
       registerType: "prompt",
 
       // Include all built assets in the precache manifest automatically.
-      includeAssets: ["Gpa.png", "icons/icon-192.png", "icons/icon-512.png"],
+      includeAssets: ["Gpa.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"],
 
       // Web App Manifest — makes the app installable.
       manifest: {
@@ -91,8 +92,13 @@ export default defineConfig({
             src: "/icons/icon-512.png",
             sizes: "512x512",
             type: "image/png",
-            // "any" = used as the maskable adaptive icon on Android
-            purpose: "any maskable",
+            purpose: "any",
+          },
+          {
+            src: "/icons/icon-maskable-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
           },
         ],
       },
@@ -102,23 +108,23 @@ export default defineConfig({
         // --- App shell: cache all Vite-built JS / CSS / font files ---
         // These files have content-hash names so they are safe to cache forever.
         globPatterns: ["**/*.{js,css,woff2,html,png,svg,ico}"],
+        navigateFallbackDenylist: [/^\/api\//],
 
         // --- Runtime caching rules ---
         runtimeCaching: [
-          // 1. AUTH ENDPOINTS — NEVER CACHE.
-          //    Any request to /api/auth/* must always go to the network.
-          //    Caching auth responses would be a security risk.
+          // 1. API ENDPOINTS — NEVER CACHE.
+          //    Authentication and server endpoints must always go to the network.
           {
-            urlPattern: /^https?:\/\/.*\/api\/auth\//,
+            urlPattern: /\/api(?:\/|$)/,
             handler: "NetworkOnly",
-            options: { cacheName: "auth-never-cache" },
+            options: { cacheName: "api-never-cache" },
           },
 
-          // 2. GitHub API responses — NetworkFirst.
-          //    Try the network; on failure serve the cached version so the
-          //    user can still read their last-fetched report offline.
+          // 2. Public GitHub API responses — NetworkFirst.
+          //    Authenticated requests are excluded because URL-only caching
+          //    could expose one user's response to another user.
           {
-            urlPattern: /^https:\/\/api\.github\.com\//,
+            urlPattern: isCacheableGithubApiRequest,
             handler: "NetworkFirst",
             options: {
               cacheName: "github-api-cache",
@@ -129,18 +135,6 @@ export default defineConfig({
                 maxAgeSeconds: 60 * 60,
               },
               cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-
-          // 3. Navigation requests (HTML pages) — NetworkFirst.
-          //    Serve the latest index.html from network; fall back to cache offline.
-          {
-            urlPattern: /\/$/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "pages-cache",
-              networkTimeoutSeconds: 5,
-              expiration: { maxEntries: 10, maxAgeSeconds: 24 * 60 * 60 },
             },
           },
         ],

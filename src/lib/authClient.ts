@@ -19,13 +19,17 @@ export const AUTH_UNAVAILABLE_STATUSES = new Set([404, 503]);
 
 /** Signs out, forgets the token and drops cached GitHub data from this tab. */
 export async function signOut() {
-  const [{ queryClient }, { useAuthStore }] = await Promise.all([import("./queryClient"), import("../stores/auth")]);
-  await authClient.signOut();
-  useAuthStore.getState().setToken(null);
-  queryClient.clear();
+  const [{ clearPersistedQueryCache }, { useAuthStore }] = await Promise.all([
+    import("./queryClient"),
+    import("../stores/auth"),
+  ]);
+
   try {
-    sessionStorage.removeItem("gpa-query-cache");
-  } catch {
-    /* storage unavailable */
+    await authClient.signOut();
+  } finally {
+    // Always clear local authentication and private cached data,
+    // even if the server sign-out request fails.
+    useAuthStore.getState().setToken(null);
+    await clearPersistedQueryCache();
   }
 }

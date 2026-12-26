@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useRegisterSW } from "virtual:pwa-register/react";
+import { usePwaRegistration } from "../lib/pwaRegistrationContext";
 
 /**
  * Shows two non-blocking banners:
@@ -31,22 +31,13 @@ export default function OfflineBanner() {
     };
   }, []);
 
-  // ----- service worker update state --------------------------------------
-  // useRegisterSW comes from vite-plugin-pwa.
-  // needRefresh = true when a new SW has downloaded and is waiting.
-  // updateServiceWorker() tells the waiting SW to activate immediately.
-  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
-    onRegistered(r: ServiceWorkerRegistration | undefined) {
-      // Optionally poll for updates every 60 seconds while the app is open.
-      if (r) setInterval(() => r.update(), 60_000);
-    },
-  });
+  const { needRefresh, updateServiceWorker } = usePwaRegistration();
 
   // Nothing to show — both banners hidden.
   if (!isOffline && !needRefresh) return null;
 
   return (
-    <div className="offline-banner-stack" aria-live="polite">
+    <div className="offline-banner-stack">
       {isOffline && (
         <div className="offline-banner offline-banner--offline" role="status">
           <span className="offline-banner__dot" aria-hidden />
