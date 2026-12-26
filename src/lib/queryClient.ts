@@ -19,8 +19,11 @@ export const queryClient = new QueryClient({
   },
 });
 
-/** Profiles are cached in sessionStorage so reloads and back-navigation don't spend rate limit. */
+/** Profiles are cached in localStorage so data survives tab close and is
+ *  available when the app reopens offline. The SW caches the app shell;
+ *  this persister caches the fetched API data (GitHub profiles, repos, etc.).
+ */
 export const queryPersister =
   typeof window !== "undefined"
-    ? createSyncStoragePersister({ storage: window.sessionStorage, key: "gpa-query-cache" })
+    ? createSyncStoragePersister({ storage: window.localStorage, key: "gpa-query-cache" })
     : undefined;

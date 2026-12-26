@@ -17,6 +17,7 @@ import {
 import { buildPath, type Route } from "../lib/router";
 import { onNavClick } from "../lib/navClick";
 import BrandMark from "./BrandMark";
+import OfflineBanner from "./OfflineBanner";
 import RateLimitIndicator from "./RateLimitIndicator";
 import SettingsDialog from "./SettingsDialog";
 import ThemeToggle from "./ThemeToggle";
@@ -179,6 +180,7 @@ export default function AppShell({ route, children }: { route: Route; children: 
         {children}
       </main>
       {settingsOpen && <SettingsDialog open onClose={() => setSettingsOpen(false)} />}
+      <OfflineBanner />
     </div>
   );
 }
