@@ -14,6 +14,8 @@ import {
   BADGE_RULES,
   LEAGUE_COLORS,
   LEAGUE_LABELS,
+  LEAGUE_MIN,
+  LEAGUES,
   readmeSnippet,
   type CheckResult,
   type RankedEntry,
@@ -155,6 +157,25 @@ function ReadmeEmbed({ login }: { login: string }) {
         </button>
       </div>
       <p className="lb-embed__hint">Paste it into your profile README (the repo named after your username). It updates every time you check your rank.</p>
+    </details>
+  );
+}
+
+function LeagueLegend() {
+  return (
+    <details className="lb-leagues">
+      <summary>What do leagues mean?</summary>
+      <p>Your league depends on your Pulse, a score from 0 to 100.</p>
+      <ul>
+        {LEAGUES.map((l) => (
+          <li key={l}>
+            <span className="lb-leagues__name" style={{ color: LEAGUE_COLORS[l] }}>
+              {LEAGUE_LABELS[l]}
+            </span>
+            {LEAGUE_MIN[l]}+
+          </li>
+        ))}
+      </ul>
     </details>
   );
 }
@@ -436,6 +457,7 @@ export default function LeaderboardPage() {
               {board.dataUpdatedAt > 0 && <> · updated {formatRelative(new Date(board.dataUpdatedAt).toISOString())}</>}
             </span>
           </div>
+          <LeagueLegend />
 
           {board.isPending ? (
             <ol className="lb-list" aria-busy="true">
