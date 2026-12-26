@@ -31,6 +31,13 @@
   min-width: 0;
 }
 
+.page-loader {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 2rem;
+}
+
 .topbar {
   grid-column: 1 / -1;
   position: sticky;

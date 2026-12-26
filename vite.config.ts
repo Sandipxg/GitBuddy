@@ -60,15 +60,32 @@ function authApi(): Plugin {
 export default defineConfig({
   plugins: [react(), authApi()],
   build: {
+    modulePreload: {
+      // advancedChunks emits this group as charts-[hash].js; omit it from HTML preloads so Landing
+      // does not download charts, while chart routes still load the chunk on demand.
+      resolveDependencies: (_, dependencies, { hostType }) =>
+        hostType === "html" ? dependencies.filter((dependency) => !dependency.includes("charts-")) : dependencies,
+    },
     rollupOptions: {
       output: {
-        // Keep heavy, rarely-changing libraries in their own long-cached chunks.
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return undefined;
-          if (id.includes("recharts") || id.includes("d3-")) return "charts";
-          if (id.includes("framer-motion") || id.includes("/motion/") || id.includes("motion-")) return "motion";
-          if (id.includes("react-dom") || id.includes("/react/") || id.includes("scheduler")) return "react";
-          return undefined;
+        advancedChunks: {
+          groups: [
+            {
+              name: "react",
+              test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
+              priority: 2,
+            },
+            {
+              // Keep React out of the recursive charts group so non-chart pages don't request charts.
+              name(id) {
+                if (!id.includes("node_modules")) return null;
+                if (id.includes("recharts") || id.includes("d3-")) return "charts";
+                if (id.includes("framer-motion") || id.includes("/motion/") || id.includes("motion-")) return "motion";
+                return null;
+              },
+              priority: 1,
+            },
+          ],
         },
       },
     },
