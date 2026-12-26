@@ -22,7 +22,7 @@
     "botApproved": {
       "enabled": true,
       "maxChangedLines": 1000,
-      "minAgeHours": 3,
+      "minAgeHours": 1.5,
       "protectedPaths": [".github/", "api/", "db/", "src/server/", "package.json", "package-lock.json", "vercel.json", "vite.config.ts", ".env.example"]
     },
     "dependabot": {

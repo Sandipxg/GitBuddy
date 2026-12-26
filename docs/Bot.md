@@ -26,7 +26,7 @@ A PR is merged when **all** of these hold:
 - every check passed, including `Lint · Typecheck · Test · Build` (Vercel is ignored because it fails on forks);
 - **and one of:**
   1. a maintainer approved it: a GitHub "Approve" review, the `ready to merge` label, or a `/merge` comment;
-  2. GitBuddy Bot approved the **latest commit** (clean, safe, and does what the linked issue asks), it is rated low or medium risk, has at most 1000 changed lines, is at least 3 hours old (time for you to look), and touches no protected path (`.github/`, `api/`, `db/`, `src/server/`, `package.json`, lockfile, `vercel.json`, `vite.config.ts`);
+  2. GitBuddy Bot approved the **latest commit** (clean, safe, and does what the linked issue asks), it is rated low or medium risk, has at most 1000 changed lines, is at least 1.5 hours old (time for you to look), and touches no protected path (`.github/`, `api/`, `db/`, `src/server/`, `package.json`, lockfile, `vercel.json`, `vite.config.ts`);
   3. it is a Dependabot patch or minor update.
 
 PRs are squash-merged as `<PR title> (#123)`, so `Closes #…` in the description closes the issue.
