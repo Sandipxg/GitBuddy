@@ -451,6 +451,10 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.lb-me__updated {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
 .lb-me__empty {
   display: grid;
   justify-items: center;
