@@ -73,3 +73,16 @@ describe("leaderboard route", () => {
     expect(parseRoute("/leaderboard/extra")).toEqual({ name: "not_found" });
   });
 });
+
+describe("shared leaderboard route", () => {
+  it("round-trips a valid username without adding other parameters", () => {
+    const route = { name: "leaderboard" as const, user: "Octocat" };
+    expect(buildPath(route)).toBe("/leaderboard?user=Octocat");
+    expect(parseRoute("/leaderboard", "?user=Octocat&extra=1")).toEqual(route);
+  });
+
+  it("ignores invalid or absent shared usernames", () => {
+    expect(parseRoute("/leaderboard", "?user=bad%20name")).toEqual({ name: "leaderboard" });
+    expect(parseRoute("/leaderboard", "?user=")).toEqual({ name: "leaderboard" });
+  });
+});

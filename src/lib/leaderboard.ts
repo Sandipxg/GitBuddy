@@ -1,11 +1,24 @@
 import type { CheckResult, RankedEntry } from "../server/leaderboard";
 import { authClient } from "./authClient";
+import { buildPath } from "./router";
 
 export { LEAGUES, LEAGUE_MIN, LEAGUE_COLORS, LEAGUE_LABELS, PULSE_PARTS, BADGE_RULES } from "../server/scoring";
 export type { Badge, BadgeId, League } from "../server/scoring";
 export type { CheckResult, RankedEntry };
 
 export const SITE_URL = "https://gitbuddy-project.vercel.app";
+
+/** Public links for sharing a rank, without account/session or tracking data. */
+export function rankShareLinks(login: string) {
+  const url = `${SITE_URL}${buildPath({ name: "leaderboard", user: login })}`;
+  const title = "My rank on GitBuddy";
+  return {
+    url,
+    title,
+    x: `https://twitter.com/intent/tweet?${new URLSearchParams({ text: title, url })}`,
+    linkedin: `https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({ url })}`,
+  };
+}
 
 /** Markdown for a GitHub profile README: the rank card, linking to the board. */
 export function readmeSnippet(login: string, theme: "dark" | "light" = "dark"): string {
