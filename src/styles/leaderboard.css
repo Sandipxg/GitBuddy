@@ -770,6 +770,39 @@
 .lb-embed__head {
   justify-content: flex-end;
 }
+.lb-leagues {
+  margin-bottom: 0.6rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+.lb-leagues summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--brand-text);
+  font-weight: 600;
+}
+.lb-leagues p {
+  margin: 0.4rem 0;
+}
+.lb-leagues ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+}
+.lb-leagues li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.lb-leagues__name {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
 
 /* Desktop: the board scrolls inside the frame, so the card stays in view. */
 @media (min-width: 1101px) {
@@ -777,11 +810,14 @@
     grid-template-columns: minmax(0, 1fr) 22rem;
   }
   .lb-list {
-    max-height: calc(100vh - 15rem);
+    max-height: calc(100vh - 17rem);
     min-height: 16rem;
     overflow-y: auto;
     padding-right: 0.25rem;
     scrollbar-width: thin;
+  }
+  .lb-leagues[open] + .lb-list {
+    max-height: calc(100vh - 21rem);
   }
   .lb-me-wrap {
     max-height: calc(100vh - 6rem);

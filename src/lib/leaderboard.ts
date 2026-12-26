@@ -1,7 +1,7 @@
 import type { CheckResult, RankedEntry } from "../server/leaderboard";
 import { authClient } from "./authClient";
 
-export { LEAGUE_COLORS, LEAGUE_LABELS, PULSE_PARTS, BADGE_RULES } from "../server/scoring";
+export { LEAGUES, LEAGUE_MIN, LEAGUE_COLORS, LEAGUE_LABELS, PULSE_PARTS, BADGE_RULES } from "../server/scoring";
 export type { Badge, BadgeId, League } from "../server/scoring";
 export type { CheckResult, RankedEntry };
 

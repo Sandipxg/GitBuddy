@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import type { RankedEntry } from "../lib/leaderboard";
+import { render, screen, within } from "@testing-library/react";
+import { LEAGUE_LABELS, LEAGUE_MIN, LEAGUES, type RankedEntry } from "../lib/leaderboard";
 import LeaderboardPage from "./Leaderboard";
 
 vi.mock("../lib/authClient", () => ({
@@ -52,5 +52,17 @@ describe("LeaderboardPage", () => {
     expect(
       screen.getByRole("link", { name: "Rank 4 (you): Octocat (@Octocat), Comet league, Pulse 50.0, level 12. Opens GitHub profile." }),
     ).toBeInTheDocument();
+  });
+
+  it("lists every league with its minimum Pulse", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [], total: 0 }))));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LeaderboardPage />
+      </QueryClientProvider>,
+    );
+    const legend = screen.getByText("What do leagues mean?").closest("details")!;
+    const rows = within(legend).getAllByRole("listitem", { hidden: true }).map((li) => li.textContent);
+    expect(rows).toEqual(LEAGUES.map((l) => `${LEAGUE_LABELS[l]}${LEAGUE_MIN[l]}+`));
   });
 });
