@@ -97,3 +97,95 @@ describe("AppShell command-palette shortcut", () => {
     expect(screen.queryByRole("dialog", { name: "Command palette" })).not.toBeInTheDocument();
   });
 });
+
+describe("AppShell back-to-top button", () => {
+  const defaultScrollY = window.scrollY;
+  const defaultMatchMedia = window.matchMedia;
+
+  function setScrollY(value: number) {
+    Object.defineProperty(window, "scrollY", { configurable: true, value });
+  }
+
+  function mockReducedMotion(reduced: boolean) {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: reduced && query === "(prefers-reduced-motion: reduce)",
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+  }
+
+  afterEach(() => {
+    setScrollY(defaultScrollY);
+    Object.defineProperty(window, "matchMedia", { configurable: true, value: defaultMatchMedia });
+    vi.restoreAllMocks();
+  });
+
+  it("stays hidden at the top and appears after scrolling past 800 px", () => {
+    setScrollY(0);
+    const { container } = renderShell();
+
+    const button = container.querySelector("button.back-to-top");
+    expect(button).not.toBeNull();
+    expect(button).not.toHaveClass("is-visible");
+    expect(button).toHaveAttribute("aria-label", "Back to top");
+    expect(button).toHaveAttribute("aria-hidden", "true");
+    expect(button).toHaveAttribute("tabindex", "-1");
+    expect(button).toHaveAttribute("data-pdf-hide");
+
+    setScrollY(800);
+    fireEvent.scroll(window);
+    expect(button).not.toHaveClass("is-visible");
+
+    setScrollY(801);
+    fireEvent.scroll(window);
+    expect(button).toHaveClass("is-visible");
+    expect(button).toHaveAttribute("aria-hidden", "false");
+    expect(button).not.toHaveAttribute("tabindex");
+
+    setScrollY(0);
+    fireEvent.scroll(window);
+    expect(button).not.toHaveClass("is-visible");
+  });
+
+  it("smoothly scrolls to top when reduced motion is not preferred", () => {
+    mockReducedMotion(false);
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    setScrollY(1000);
+    renderShell();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to top" }));
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+  });
+
+  it("scrolls instantly when prefers-reduced-motion is reduced", () => {
+    mockReducedMotion(true);
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    setScrollY(1000);
+    renderShell();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to top" }));
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+  });
+
+  it("hides from assistive tech and tab order when the mobile drawer is open", () => {
+    setScrollY(1000);
+    renderShell();
+
+    const button = screen.getByRole("button", { name: "Back to top" });
+    expect(button).toHaveAttribute("aria-hidden", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+
+    expect(button).toHaveAttribute("aria-hidden", "true");
+    expect(button).toHaveAttribute("tabindex", "-1");
+  });
+});

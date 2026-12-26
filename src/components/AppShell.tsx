@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  ArrowUp,
   Command,
   Menu,
   Settings,
@@ -77,14 +78,32 @@ function Rail({ route, onNavigate, onSettings }: RailProps) {
   );
 }
 
+const BACK_TO_TOP_THRESHOLD = 800;
+
 export default function AppShell({ route, children }: { route: Route; children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const isMacPlatform =
     typeof navigator !== "undefined" &&
     /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
   const trail = crumbs(route);
+
+  // Show the back-to-top button after scrolling past one screen.
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > BACK_TO_TOP_THRESHOLD);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    const reducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+  };
 
   // Close the drawer on Escape.
   useEffect(() => {
@@ -172,6 +191,17 @@ export default function AppShell({ route, children }: { route: Route; children: 
       <main id="main" className="shell__main">
         {children}
       </main>
+      <button
+        type="button"
+        className={`back-to-top${showBackToTop ? " is-visible" : ""}`}
+        aria-label="Back to top"
+        aria-hidden={!showBackToTop || drawerOpen}
+        tabIndex={showBackToTop && !drawerOpen ? undefined : -1}
+        data-pdf-hide
+        onClick={scrollToTop}
+      >
+        <ArrowUp size={18} strokeWidth={2} aria-hidden />
+      </button>
       {settingsOpen && <SettingsDialog open onClose={() => setSettingsOpen(false)} />}
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
     </div>
