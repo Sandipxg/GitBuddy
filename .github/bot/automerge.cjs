@@ -51,7 +51,7 @@ async function botApproved(github, repo, pr, config) {
   if (!rules.enabled) return { ok: false, why: "bot approval is disabled" };
   const comments = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: pr.number, per_page: 100 });
   const verdict = comments
-    .filter((c) => c.user?.login === L.BOT_LOGIN)
+    .filter((c) => L.isTrusted(c))
     .map((c) => L.parseMarker(c.body, "review"))
     .filter(Boolean)
     .pop();
@@ -137,7 +137,7 @@ async function tryMerge(github, core, repo, number, opts = {}) {
   if (pr.base.ref !== pr.base.repo.default_branch) return { merged: false, why: "it does not target the default branch" };
   if (pr.mergeable === false || pr.mergeable_state === "dirty") {
     const comments = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: number, per_page: 100 });
-    const told = comments.some((c) => c.user?.login === L.BOT_LOGIN && L.parseMarker(c.body, "conflict")?.sha === pr.head.sha);
+    const told = comments.some((c) => L.isTrusted(c) && L.parseMarker(c.body, "conflict")?.sha === pr.head.sha);
     if (!told) {
       await L.comment(github, repo, number, `@${pr.user.login} this branch has merge conflicts with \`${pr.base.ref}\`. Please merge or rebase \`${pr.base.ref}\` into it and resolve them.`, "conflict", { sha: pr.head.sha });
     }

@@ -47,6 +47,7 @@ jobs:
         env:
           PR_NUMBER: ${{ inputs.pr_number }}
         with:
+          github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: await require("./.github/bot/find-pr.cjs")({ github, context, core });
 
   hygiene:
@@ -67,12 +68,14 @@ jobs:
           persist-credentials: false
       - uses: actions/labeler@v5
         with:
+          repo-token: ${{ secrets.BOT_TOKEN || github.token }}
           pr-number: ${{ matrix.pr }}
           sync-labels: false
       - uses: actions/github-script@v7
         env:
           PR_NUMBER: ${{ matrix.pr }}
         with:
+          github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: await require("./.github/bot/pr-hygiene.cjs")({ github, context, core });
 
   review:
@@ -205,6 +208,7 @@ jobs:
           HEAD_SHA: ${{ steps.pr.outputs.head }}
           REVIEW_FILE: .bot-work/review.json
         with:
+          github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: await require("./.github/bot/post-review.cjs")({ github, context, core });
 
       - name: Merge if ready
@@ -213,4 +217,5 @@ jobs:
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
         with:
+          github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: await require("./.github/bot/automerge.cjs")({ github, context, core });

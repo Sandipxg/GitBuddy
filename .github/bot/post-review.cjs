@@ -6,8 +6,13 @@ const L = require("./lib.cjs");
 const VERDICTS = new Set(["approve", "request_changes", "comment"]);
 const BLOCKED_LABELS = (config) => new Set([...Object.values(config.labels), "good first issue", "duplicate", "invalid", "wontfix"]);
 
+// Claude's text is posted as the owner, so strip hidden markers and break mentions that would
+// trigger owner-only commands (e.g. "@claude") if they came from text a contributor influenced.
 function clean(text, max) {
-  return String(text || "").replace(/<!--[\s\S]*?-->/g, "").slice(0, max);
+  return String(text || "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/@claude/gi, "@\u200bclaude")
+    .slice(0, max);
 }
 
 module.exports = async ({ github, context, core }) => {
@@ -76,7 +81,7 @@ module.exports = async ({ github, context, core }) => {
     pull_number,
     "review",
     [
-      "### GitBuddy Bot review",
+      "### Review",
       "",
       verdictText,
       "",
@@ -85,8 +90,7 @@ module.exports = async ({ github, context, core }) => {
       ...(issueLine ? ["", issueLine] : []),
       "",
       `Risk: **${risk}** · Reviewed commit \`${headSha.slice(0, 7)}\` · ${comments.length} inline comment${comments.length === 1 ? "" : "s"}`,
-      "",
-      "<sub>Maintainers: `/merge` merges once checks pass, `/review` re-runs this review, `/hold` blocks auto-merge.</sub>",
+
     ].join("\n"),
     { sha: headSha, verdict: review.verdict, risk },
   );

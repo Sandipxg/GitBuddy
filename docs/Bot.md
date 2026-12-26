@@ -49,6 +49,14 @@ Maintainers (owner, members, collaborators), on issues and PRs:
 | `/assign @user` / `/unassign @user` | Assign / unassign someone |
 | `@claude <request>` | Owner only: Claude works on it and can push a branch and open a PR |
 
+## Posting as you
+
+Reviews, comments, labels, thank-you messages and merges are posted **from your GitHub account** when the repository has a `BOT_TOKEN` secret (a personal token you create for the bot). Without it they come from `github-actions[bot]`. Merging with your token also avoids GitHub's block on merging branches that are behind `main` on workflow files, and lets merges trigger CI on `main`.
+
+To add `BOT_TOKEN`: GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token, repository `Sandipxg/GitBuddy`, permissions **Contents**, **Pull requests**, **Issues**, **Actions** and **Workflows**: Read and write. Save it as the repository secret `BOT_TOKEN`.
+
+Because the bot's comments carry your name, it only trusts its hidden markers in comments by you or `github-actions[bot]`, ignores its own comments as commands, and never lets them trigger `@claude`. Set `footer` in `config.json` to sign its comments (for example "🤖 via GitBuddy Bot").
+
 ## Setup
 
 1. **Claude credentials.** The repository secret `CLAUDE_CODE_OAUTH_TOKEN` (your Claude subscription; create it with `claude setup-token`). This repository already has it for Personal OS. To use a pay-as-you-go API key instead, replace `claude_code_oauth_token` with `anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}` in the `bot-*.yml` workflows.
