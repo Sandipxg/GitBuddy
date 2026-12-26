@@ -95,6 +95,33 @@ describe("LeaderboardPage", () => {
     expect(window.history.length).toBe(steps);
   });
 
+  it("keeps your card when a league fails to load and loads a league again when you return to it", async () => {
+    const mine = entry({ login: "octocat", displayLogin: "Octocat", name: null, rank: 4, score: 50, league: "comet" });
+    let comet = mine;
+    const fetchMock = vi.fn(async (url: string) =>
+      url.includes("league=spark")
+        ? new Response(JSON.stringify({ error: "not_configured", message: "Down" }), { status: 503 })
+        : new Response(JSON.stringify({ top: [comet], total: 2, me: comet })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    window.history.replaceState(null, "", "/leaderboard?league=comet");
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { staleTime: 600_000 } } })}>
+        <LeaderboardPage />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("#4")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Spark" }));
+    expect(await screen.findByText(/isn't set up on this deployment/)).toBeInTheDocument();
+    expect(screen.getByText("#4")).toBeInTheDocument();
+    expect(screen.getByText("of 2")).toBeInTheDocument();
+
+    comet = { ...mine, rank: 2 };
+    fireEvent.click(screen.getByRole("button", { name: "Comet" }));
+    expect(await screen.findByText("#2")).toBeInTheDocument();
+  });
+
   it("lists every league with its minimum Pulse", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [], total: 0 }))));
     render(

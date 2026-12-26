@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Award, Check, Copy, ExternalLink, Flame, Loader2, Lock, Medal, Radio, Trophy } from "lucide-react";
 import GithubIcon from "../components/GithubIcon";
 import { SiteFooter, SiteNav } from "../components/SiteChrome";
@@ -306,13 +306,17 @@ export default function LeaderboardPage() {
   const board = useQuery({
     queryKey: ["leaderboard", LIMIT, meLogin, league],
     queryFn: ({ signal }) => fetchBoard(LIMIT, meLogin, signal, league),
-    // Keeps your card and the total on screen while another league loads.
-    placeholderData: keepPreviousData,
+    // Going back to a league loads it again, instead of showing its old rows as live.
+    staleTime: 0,
     refetchInterval: 20_000,
     refetchIntervalInBackground: false,
     meta: { persist: false },
     retry: (n, e) => !(e instanceof LeaderboardApiError && e.status === 503) && n < 2,
   });
+
+  // Your entry and the total don't depend on the league: keep them while another one loads or fails.
+  const [latest, setLatest] = useState(board.data);
+  if (board.data && board.data !== latest) setLatest(board.data);
 
   const check = useMutation({
     mutationFn: ({ username, dev = false }: { username: string; dev?: boolean }) => checkMyRank(username, dev),
@@ -346,7 +350,7 @@ export default function LeaderboardPage() {
   const top = board.data?.top ?? [];
   const meInTop = !!me && top.some((e) => e.login === me);
   // Freshest first: the board (refreshes every 20 s), then the last check.
-  const myEntry = (me && top.find((e) => e.login === me)) || board.data?.me || result?.entry || null;
+  const myEntry = (me && top.find((e) => e.login === me)) || (latest?.me?.login === me && latest?.me) || result?.entry || null;
   // Below a league's rows, your own row belongs only if you are in that league.
   const showMine = !!myEntry && !meInTop && (!league || myEntry.league === league);
   const notConfigured = board.error instanceof LeaderboardApiError && board.error.status === 503;
@@ -482,14 +486,14 @@ export default function LeaderboardPage() {
             </h2>
             <span className="lb-live">
               <Radio size={14} aria-hidden /> Live
-              {board.data && <> · {formatNumber(board.data.total)} developers</>}
+              {latest && <> · {formatNumber(latest.total)} developers</>}
               {board.dataUpdatedAt > 0 && <> · updated {formatRelative(new Date(board.dataUpdatedAt).toISOString())}</>}
             </span>
           </div>
           <LeagueFilter league={league} />
           <LeagueLegend />
 
-          {board.isPending || board.isPlaceholderData ? (
+          {board.isPending ? (
             <ol className="lb-list" aria-busy="true">
               {Array.from({ length: 6 }, (_, i) => (
                 <li key={i}>
@@ -522,7 +526,7 @@ export default function LeaderboardPage() {
           )}
         </section>
         <div ref={cardRef} className={`lb-me-wrap${myEntry ? " has-entry" : ""}`}>
-          <MyCard entry={myEntry} total={board.data?.total ?? result?.total ?? 0} result={result} />
+          <MyCard entry={myEntry} total={latest?.total ?? result?.total ?? 0} result={result} />
         </div>
         </div>
       </main>
