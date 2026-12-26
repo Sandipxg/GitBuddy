@@ -3,6 +3,8 @@ import { fetchBoard, LeaderboardApiError, readmeSnippet } from "./leaderboard";
 
 afterEach(() => {
   vi.restoreAllMocks();
+  // restoreAllMocks doesn't undo vi.stubGlobal, so put the real fetch back too.
+  vi.unstubAllGlobals();
 });
 
 describe("readmeSnippet", () => {

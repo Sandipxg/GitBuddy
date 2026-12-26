@@ -194,6 +194,33 @@ async function removeLabel(github, repo, issue_number, name) {
   });
 }
 
+// Should the bot answer this issue comment for the owner? Only contributors' comments that mention the
+// owner or ask a question; never commands, assignment requests, chatter or the bot's own comments.
+function shouldReply({ body, author, authorType, association }, owner) {
+  const text = String(body || "").trim();
+  if (authorType === "Bot" || author === owner) return { ok: false, why: "bot or owner" };
+  if (["OWNER", "MEMBER", "COLLABORATOR"].includes(association)) return { ok: false, why: "maintainer" };
+  if (/<!-- gitbuddy-bot:/.test(text)) return { ok: false, why: "bot comment" };
+  if (parseCommand(text) || isAssignRequest(text)) return { ok: false, why: "command or assignment request" };
+  const words = text.replace(/<[^>]+>|!\[[^\]]*\]\([^)]*\)/g, " ").replace(/@[\w-]+/g, " ").trim();
+  if (words.length < 20 || /^(thanks?|thank you|ty|ok(ay)?|sure|great|done|noted|got it)\b[\s\S]{0,40}$/i.test(words)) {
+    return { ok: false, why: "too short or just thanks" };
+  }
+  const mentionsOwner = new RegExp(`@${owner}\\b`, "i").test(text);
+  const asks = /\?/.test(words);
+  if (!mentionsOwner && !asks) return { ok: false, why: "no question and no mention of the owner" };
+  return { ok: true, why: mentionsOwner ? "mentions the owner" : "asks a question" };
+}
+
+// Text written by Claude is posted as the owner: strip hidden markers and break @claude mentions.
+function cleanPosted(text, max) {
+  return String(text || "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/@claude/gi, "@\u200bclaude")
+    .trim()
+    .slice(0, max);
+}
+
 function readJson(file) {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -229,4 +256,6 @@ module.exports = {
   comment,
   removeLabel,
   readJson,
+  shouldReply,
+  cleanPosted,
 };
