@@ -34,7 +34,7 @@ jobs:
           github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: await require("./.github/bot/assignments.cjs")({ github, context, core });
       - name: Stale pull requests
-        uses: actions/stale@v9
+        uses: actions/stale@v11
         with:
           repo-token: ${{ secrets.BOT_TOKEN || github.token }}
           days-before-issue-stale: -1
