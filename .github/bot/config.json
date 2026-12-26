@@ -20,8 +20,8 @@
     "ignoreChecks": ["Vercel", "Vercel Preview Comments"],
     "botApproved": {
       "enabled": true,
-      "maxChangedLines": 300,
-      "minAgeHours": 6,
+      "maxChangedLines": 1000,
+      "minAgeHours": 3,
       "protectedPaths": [".github/", "api/", "db/", "src/server/", "package.json", "package-lock.json", "vercel.json", "vite.config.ts", ".env.example"]
     },
     "dependabot": {
@@ -29,6 +29,11 @@
       "allowedUpdates": ["patch", "minor"]
     },
     "deleteBranchAfterMerge": true
+  },
+  "thanks": {
+    "enabled": true,
+    "since": "2026-12-26T00:00:00Z",
+    "message": "Thanks for your contribution.\n\nYou can pick a new issue and start working on it. Feel free to contact me if you get stuck at any point."
   },
   "dailyIssue": {
     "enabled": true,

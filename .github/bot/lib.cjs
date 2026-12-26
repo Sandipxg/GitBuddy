@@ -38,9 +38,11 @@ function isConventionalTitle(title) {
 
 function linkedIssues(body) {
   const out = new Set();
+  // The PR template's hidden example ("<!-- e.g. Closes #123 -->") is not a real link; GitHub ignores it too.
+  body = String(body || "").replace(/<!--[\s\S]*?-->/g, "");
   const re = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)/gi;
   let m;
-  while ((m = re.exec(body || ""))) out.add(Number(m[1]));
+  while ((m = re.exec(body))) out.add(Number(m[1]));
   return [...out];
 }
 
