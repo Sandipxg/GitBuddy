@@ -7,8 +7,9 @@ GitBuddy Bot is the repository's maintainer assistant. It runs on GitHub Actions
 | When | What | Workflow |
 |---|---|---|
 | A PR is opened or updated | Adds area labels from the changed paths, posts a checklist if the PR misses CONTRIBUTING rules (title, `Closes #`, screenshots, tests, assignment), welcomes first-time contributors | `bot-pr-trigger.yml` → `bot-pr.yml` |
-| A PR is opened or updated | Claude reviews the diff and leaves **inline comments with one-click suggestions**, a summary with a verdict and risk level, and labels (`bot: lgtm` / `bot: changes requested`) | `bot-pr.yml` |
-| CI finishes, a maintainer approves or comments `/merge`, or every hour | **Merges** PRs that are approved and green (rules below), thanks the author, deletes the branch | `bot-automerge.yml` |
+| A PR is opened or updated, and every 30 minutes | Claude reviews the diff against the linked issue's acceptance criteria and leaves **inline comments with one-click suggestions**, a summary with a verdict, risk level and issue check, and labels (`bot: lgtm` / `bot: changes requested`). The 30-minute sweep reviews PRs from first-time contributors, whose PR events wait for approval | `bot-pr.yml` |
+| CI finishes, a maintainer approves or comments `/merge`, or every hour | **Merges** PRs that are approved and green (rules below) and deletes the branch. For an approved PR from a first-time contributor, it first approves the waiting CI run | `bot-automerge.yml` |
+| A contributor's PR is merged (by the bot or with the Merge button) | Posts your thank-you message, tagging the author | `bot-automerge.yml` |
 | An issue is opened | Claude labels it, points to the relevant files or answers it from the code, asks for missing details, flags duplicates | `bot-issues.yml` |
 | Someone comments `/assign` or "can I work on this?" | Assigns them (max 2 open issues each) with a welcome and the 7-day rule | `bot-issues.yml` |
 | Every other day | Claude studies the code, roadmap and existing issues and **opens one new contributor issue** in the house style. Difficulty rotates easy → easy → medium → easy → medium → hard | `bot-daily-issue.yml` |
@@ -24,10 +25,12 @@ A PR is merged when **all** of these hold:
 - every check passed, including `Lint · Typecheck · Test · Build` (Vercel is ignored because it fails on forks);
 - **and one of:**
   1. a maintainer approved it: a GitHub "Approve" review, the `ready to merge` label, or a `/merge` comment;
-  2. GitBuddy Bot approved the **latest commit**, it is rated low or medium risk, has at most 300 changed lines, is at least 6 hours old (time for you to look), and touches no protected path (`.github/`, `api/`, `db/`, `src/server/`, `package.json`, lockfile, `vercel.json`, `vite.config.ts`);
+  2. GitBuddy Bot approved the **latest commit** (clean, safe, and does what the linked issue asks), it is rated low or medium risk, has at most 1000 changed lines, is at least 3 hours old (time for you to look), and touches no protected path (`.github/`, `api/`, `db/`, `src/server/`, `package.json`, lockfile, `vercel.json`, `vite.config.ts`);
   3. it is a Dependabot patch or minor update.
 
 PRs are squash-merged as `<PR title> (#123)`, so `Closes #…` in the description closes the issue.
+
+**First-time contributors:** GitHub holds their workflow runs (CI and the PR trigger) until a maintainer clicks *Approve and run workflows*. The bot reviews their PRs anyway (30-minute sweep), and once a PR is approved by one of the rules above, the bot approves its waiting runs so CI can pass and the PR can merge. PRs that touch protected paths never get their runs approved by the bot.
 
 ## Commands
 
@@ -62,6 +65,7 @@ Everything tunable is in [`.github/bot/config.json`](../.github/bot/config.json)
 - `autoMerge.enabled`: turn auto-merge off entirely (maintainer `/merge` still works).
 - `autoMerge.botApproved.enabled`: set to `false` to merge only what a maintainer approved.
 - `autoMerge.botApproved.maxChangedLines`, `minAgeHours`, `protectedPaths`.
+- `thanks.message`: the thank-you message posted on merged contributor PRs (`thanks.enabled` to turn it off).
 - `dailyIssue.everyNDays` (2 = every other day), `difficultyCycle`, `extraLabels` (added to every daily issue, e.g. `SWoC27`), `trailLabels` (SWoC difficulty label per difficulty: `Easy`, `Medium`, `Hard`).
 - `assignment.maxOpenPerUser`, `reminderDays`, `unassignDays`.
 

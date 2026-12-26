@@ -25,6 +25,8 @@ test("linked issues", () => {
   assert.deepEqual(L.linkedIssues("Closes #12 and fixes #3\nResolved: #40"), [12, 3, 40]);
   assert.deepEqual(L.linkedIssues("Related to #5"), []);
   assert.deepEqual(L.linkedIssues(null), []);
+  assert.deepEqual(L.linkedIssues("## Linked issue\n\n<!-- e.g. Closes #123 -->\n"), []);
+  assert.deepEqual(L.linkedIssues("<!-- e.g. Closes #123 -->\nCloses #49"), [49]);
 });
 
 test("mentionsIssue does not match longer numbers", () => {

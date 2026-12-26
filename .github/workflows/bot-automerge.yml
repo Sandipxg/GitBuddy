@@ -28,6 +28,7 @@ permissions:
   issues: write
   checks: read
   statuses: read
+  actions: write # approve a first-time contributor's waiting CI run once the PR is approved
 
 jobs:
   merge:

@@ -65,6 +65,45 @@ async function botApproved(github, repo, pr, config) {
   return { ok: true, why: "GitBuddy Bot approved the latest commit" };
 }
 
+async function approvePendingRuns(github, repo, sha, log) {
+  const { data } = await github.rest.actions.listWorkflowRunsForRepo({ ...repo, head_sha: sha, status: "action_required", per_page: 50 });
+  let approved = 0;
+  for (const run of data.workflow_runs) {
+    try {
+      await github.request("POST /repos/{owner}/{repo}/actions/runs/{run_id}/approve", { ...repo, run_id: run.id });
+      approved++;
+    } catch (e) {
+      log(`could not approve run ${run.id}: ${e.message}`);
+    }
+  }
+  if (approved) log(`approved ${approved} waiting workflow run(s)`);
+  return approved;
+}
+
+function isContributor(pr, config) {
+  return pr.user.type !== "Bot" && pr.user.login !== config.owner;
+}
+
+// The owner's thank-you message, once per merged contributor PR (bot merges and manual merges).
+async function thank(github, repo, pr, config) {
+  if (!config.thanks?.enabled || !isContributor(pr, config)) return false;
+  const comments = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: pr.number, per_page: 100 });
+  if (comments.some((c) => L.parseMarker(c.body, "thanks") || /thanks for your contribution/i.test(c.body || ""))) return false;
+  await L.comment(github, repo, pr.number, `@${pr.user.login}\n${config.thanks.message}`, "thanks");
+  return true;
+}
+
+// Catches PRs merged with the Merge button: thank contributors whose PR merged recently.
+async function thankRecentMerges(github, core, repo, config) {
+  if (!config.thanks?.enabled) return;
+  const since = new Date(Math.max(new Date(config.thanks.since).getTime(), Date.now() - 3 * 86400000));
+  const { data: closed } = await github.rest.pulls.list({ ...repo, state: "closed", sort: "updated", direction: "desc", per_page: 50 });
+  for (const pr of closed) {
+    if (!pr.merged_at || new Date(pr.merged_at) < since) continue;
+    if (await thank(github, repo, pr, config)) core.info(`#${pr.number}: thanked @${pr.user.login}`);
+  }
+}
+
 async function tryMerge(github, core, repo, number, opts = {}) {
   const config = L.loadConfig();
   const log = (msg) => core.info(`#${number}: ${msg}`);
@@ -105,7 +144,14 @@ async function tryMerge(github, core, repo, number, opts = {}) {
     reason = b.why;
   }
 
+  // First-time contributors' runs wait for approval. The merge is approved at this point (maintainer,
+  // Dependabot, or a bot approval that excludes protected paths such as .github/ and package.json),
+  // so let CI run; the PR merges when it passes.
+  const approvedRuns = await approvePendingRuns(github, repo, pr.head.sha, log);
   const checks = await checksState(github, repo, pr.head.sha, config);
+  if (approvedRuns && !checks.green) {
+    return { merged: false, why: "CI is now running (the bot approved the waiting workflow runs); it merges when the checks pass" };
+  }
   if (!checks.green) {
     const why = [
       checks.pending.length && `waiting for ${checks.pending.join(", ")}`,
@@ -136,16 +182,7 @@ async function tryMerge(github, core, repo, number, opts = {}) {
   }
   log(`merged (${reason})`);
 
-  const first = ["FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"].includes(pr.author_association);
-  if (pr.user.type !== "Bot" && pr.user.login !== config.owner) {
-    await L.comment(
-      github,
-      repo,
-      number,
-      `🎉 Merged (${reason}). Thank you @${pr.user.login}!${first ? " Welcome to the GitBuddy contributors." : ""} Looking for the next one? See the [good first issues](https://github.com/${repo.owner}/${repo.repo}/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee).`,
-      "merged",
-    );
-  }
+  await thank(github, repo, pr, config);
   if (config.autoMerge.deleteBranchAfterMerge && pr.head.repo?.full_name === `${repo.owner}/${repo.repo}` && pr.head.ref !== pr.base.repo.default_branch) {
     await github.rest.git.deleteRef({ ...repo, ref: `heads/${pr.head.ref}` }).catch(() => {});
   }
@@ -167,6 +204,8 @@ module.exports = async ({ github, context, core }) => {
       core.warning(`#${n}: ${e.message}`);
     }
   }
+  if (!only) await thankRecentMerges(github, core, repo, config).catch((e) => core.warning(`thanks: ${e.message}`));
 };
 module.exports.tryMerge = tryMerge;
 module.exports.checksState = checksState;
+module.exports.thank = thank;

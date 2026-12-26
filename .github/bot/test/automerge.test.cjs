@@ -8,8 +8,8 @@ const SHA = "a".repeat(40);
 const repo = { owner: "Sandipxg", repo: "GitBuddy" };
 const core = { info() {}, warning() {} };
 
-function fakeGithub({ pr = {}, comments = [], reviews = [], files = ["src/lib/format.ts"], checks = [["Lint · Typecheck · Test · Build", "success"]], statuses = [] } = {}) {
-  const calls = { merged: false, comments: [] };
+function fakeGithub({ pr = {}, comments = [], reviews = [], files = ["src/lib/format.ts"], checks = [["Lint · Typecheck · Test · Build", "success"]], statuses = [], waitingRuns = [] } = {}) {
+  const calls = { merged: false, comments: [], approvedRuns: [] };
   const basePr = {
     number: 7, state: "open", draft: false, mergeable: true, mergeable_state: "clean", title: "fix: thing", labels: [],
     additions: 10, deletions: 2, created_at: "2026-01-01T00:00:00Z", author_association: "CONTRIBUTOR",
@@ -35,8 +35,13 @@ function fakeGithub({ pr = {}, comments = [], reviews = [], files = ["src/lib/fo
     checks: { listForRef: "checks" },
     repos: { getCombinedStatusForRef: async () => ({ data: { statuses } }) },
     git: { deleteRef: async () => ({}) },
+    actions: { listWorkflowRunsForRepo: async () => ({ data: { workflow_runs: waitingRuns.map((id) => ({ id })) } }) },
   };
-  return { calls, github: { rest, paginate: async (key) => lists[key] } };
+  const request = async (route, params) => {
+    if (route.includes("/approve")) calls.approvedRuns.push(params.run_id);
+    return { data: {} };
+  };
+  return { calls, github: { rest, request, paginate: async (key) => lists[key] } };
 }
 
 const approve = L.marker("review", { sha: SHA, verdict: "approve", risk: "low" });
@@ -45,7 +50,7 @@ test("merges when the bot approved the latest commit and checks are green", asyn
   const { github, calls } = fakeGithub({ comments: [approve] });
   const r = await tryMerge(github, core, repo, 7);
   assert.equal(r.merged, true, r.why);
-  assert.ok(calls.comments.some((c) => c.includes("Merged")));
+  assert.ok(calls.comments.some((c) => c.includes("@alice") && c.includes("Thanks for your contribution")));
 });
 
 test("does not merge when the approval is for an older commit", async () => {
@@ -101,4 +106,35 @@ test("dependabot patch merges, major does not", async () => {
 test("PRs younger than minAgeHours wait", async () => {
   const { github } = fakeGithub({ comments: [approve], pr: { created_at: new Date().toISOString() } });
   assert.match((await tryMerge(github, core, repo, 7)).why, /younger/);
+});
+
+test("approves first-time contributors' waiting CI runs once the merge is approved", async () => {
+  const { github, calls } = fakeGithub({ comments: [approve], checks: [], waitingRuns: [11, 12] });
+  const r = await tryMerge(github, core, repo, 7);
+  assert.equal(r.merged, false);
+  assert.match(r.why, /CI is now running/);
+  assert.deepEqual(calls.approvedRuns, [11, 12]);
+});
+
+test("never approves waiting runs for a PR that is not approved", async () => {
+  const { github, calls } = fakeGithub({ comments: [], checks: [], waitingRuns: [11] });
+  assert.equal((await tryMerge(github, core, repo, 7)).merged, false);
+  assert.deepEqual(calls.approvedRuns, []);
+});
+
+test("protected paths keep CI waiting for the owner", async () => {
+  const { github, calls } = fakeGithub({ comments: [approve], files: [".github/workflows/ci.yml"], checks: [], waitingRuns: [11] });
+  assert.equal((await tryMerge(github, core, repo, 7)).merged, false);
+  assert.deepEqual(calls.approvedRuns, []);
+});
+
+test("thanks the contributor once, never the owner", async () => {
+  const { thank } = require("../automerge.cjs");
+  const config = L.loadConfig();
+  let g = fakeGithub();
+  assert.equal(await thank(g.github, repo, { number: 7, user: { login: "alice", type: "User" } }, config), true);
+  g = fakeGithub({ comments: [L.marker("thanks")] });
+  assert.equal(await thank(g.github, repo, { number: 7, user: { login: "alice", type: "User" } }, config), false);
+  g = fakeGithub();
+  assert.equal(await thank(g.github, repo, { number: 7, user: { login: config.owner, type: "User" } }, config), false);
 });
