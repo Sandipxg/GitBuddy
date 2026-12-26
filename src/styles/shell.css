@@ -775,3 +775,158 @@
   font-weight: 800;
   color: var(--brand-text);
 }
+
+/* -------------------------------------------------------- command palette */
+
+/* Shortcut hint in the topbar */
+.cmd-palette-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.cmd-palette-trigger__hint {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text-subtle);
+}
+
+/* Palette card overrides the base .modal sizing */
+.cmd-palette {
+  width: min(38rem, 100%);
+  max-height: min(28rem, 90vh);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Input row: search icon + text input + Esc hint */
+.cmd-palette__input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.cmd-palette__search-icon {
+  flex: none;
+  color: var(--text-subtle);
+}
+.cmd-palette__input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 0.95rem;
+  color: var(--text);
+  font-family: var(--font);
+}
+.cmd-palette__input::placeholder {
+  color: var(--text-subtle);
+}
+.cmd-palette__esc-hint {
+  flex: none;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-subtle);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  line-height: 1.6;
+}
+.cmd-palette__esc-hint:hover {
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+  background: var(--surface-3);
+}
+
+/* Scrollable results list */
+.cmd-palette__list {
+  list-style: none;
+  overflow-y: auto;
+  padding: 0.4rem 0.5rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+/* Section labels (TOOLS / RECENT / GO TO) */
+.cmd-palette__section-label {
+  padding: 0.55rem 0.6rem 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  /* Not an interactive item — pointer events off */
+  pointer-events: none;
+}
+
+/* Individual result row */
+.cmd-palette__item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.52rem 0.65rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: background 0.1s ease, color 0.1s ease;
+}
+.cmd-palette__item:hover,
+.cmd-palette__item.is-active {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.cmd-palette__item.is-active {
+  /* Stronger highlight for keyboard-active row */
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
+  color: var(--brand-text);
+}
+
+/* Icon column */
+.cmd-palette__item-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  color: var(--text-muted);
+}
+.cmd-palette__item.is-active .cmd-palette__item-icon {
+  background: color-mix(in srgb, var(--brand) 25%, transparent);
+  color: var(--brand-text);
+}
+
+/* Label and sublabel */
+.cmd-palette__item-label {
+  flex: 1;
+  font-size: 0.88rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmd-palette__item-sublabel {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--text-subtle);
+}
+
+/* Empty state */
+.cmd-palette__empty {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--text-subtle);
+}
