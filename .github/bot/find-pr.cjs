@@ -11,7 +11,7 @@ const SWEEP_QUIET_MINUTES = 15; // leave very fresh pushes to the trigger path
 
 async function reviewedHead(github, repo, pr) {
   const comments = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: pr.number, per_page: 100 });
-  return comments.some((c) => c.user?.login === L.BOT_LOGIN && L.parseMarker(c.body, "review")?.sha === pr.head.sha);
+  return comments.some((c) => L.isTrusted(c) && L.parseMarker(c.body, "review")?.sha === pr.head.sha);
 }
 
 function reviewable(pr, config) {

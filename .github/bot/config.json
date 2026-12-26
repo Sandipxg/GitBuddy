@@ -1,6 +1,7 @@
 {
   "owner": "Sandipxg",
   "botName": "GitBuddy Bot",
+  "footer": "",
   "labels": {
     "lgtm": "bot: lgtm",
     "changesRequested": "bot: changes requested",

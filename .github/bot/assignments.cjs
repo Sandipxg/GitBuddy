@@ -26,7 +26,7 @@ module.exports = async ({ github, context, core }) => {
       if (!since) continue;
       const idle = L.daysBetween(since, now);
       const reminder = comments
-        .filter((c) => c.user.login === L.BOT_LOGIN && L.parseMarker(c.body, "reminder")?.user === login && c.created_at > since)
+        .filter((c) => L.isTrusted(c) && L.parseMarker(c.body, "reminder")?.user === login && c.created_at > since)
         .pop();
 
       if (idle >= unassignDays && reminder && L.daysBetween(reminder.created_at, now) >= 2) {

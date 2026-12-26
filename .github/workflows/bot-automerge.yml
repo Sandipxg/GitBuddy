@@ -48,4 +48,5 @@ jobs:
 # Not triggered on label changes: Dependabot-triggered pull_request_target runs fail at startup here.
 # "/merge" merges immediately, and the hourly run picks up the "ready to merge" label.
         with:
+          github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: await require("./.github/bot/automerge.cjs")({ github, context, core });

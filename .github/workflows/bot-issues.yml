@@ -71,6 +71,7 @@ jobs:
         env:
           TRIAGE_FILE: .bot-work/triage.json
         with:
+          github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: await require("./.github/bot/triage-apply.cjs")({ github, context, core });
 
   commands:
@@ -90,14 +91,17 @@ jobs:
           persist-credentials: false
       - uses: actions/github-script@v7
         with:
+          github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: await require("./.github/bot/commands.cjs")({ github, context, core });
 
   claude:
-    # Owner only: @claude can write code, so strangers must not be able to trigger it.
+    # Owner only: @claude can write code, so strangers must not be able to trigger it. The bot's own
+  # comments are posted with the owner's token, so they are excluded by their hidden marker.
     if: >-
       (github.event_name == 'issue_comment' || github.event_name == 'pull_request_review_comment') &&
       github.event.comment.author_association == 'OWNER' &&
-      contains(github.event.comment.body, '@claude')
+      contains(github.event.comment.body, '@claude') &&
+      !contains(github.event.comment.body, '<!-- gitbuddy-bot:')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

@@ -31,10 +31,12 @@ jobs:
       - name: Assignment reminders
         uses: actions/github-script@v7
         with:
+          github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: await require("./.github/bot/assignments.cjs")({ github, context, core });
       - name: Stale pull requests
         uses: actions/stale@v9
         with:
+          repo-token: ${{ secrets.BOT_TOKEN || github.token }}
           days-before-issue-stale: -1
           days-before-issue-close: -1
           days-before-pr-stale: 14
@@ -45,11 +47,12 @@ jobs:
           stale-pr-message: >-
             This pull request has had no activity for 14 days. Are you still working on it?
             Push a commit or leave a comment to keep it open; otherwise it will be closed in 7 days
-            (you can always reopen it). 🤖 GitBuddy Bot
+            (you can always reopen it).
           close-pr-message: >-
             Closing this pull request after 3 weeks without activity. Thanks for the effort!
-            Feel free to reopen it or start a new one when you have time. 🤖 GitBuddy Bot
+            Feel free to reopen it or start a new one when you have time.
       - name: Merge sweep
         uses: actions/github-script@v7
         with:
+          github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: await require("./.github/bot/automerge.cjs")({ github, context, core });

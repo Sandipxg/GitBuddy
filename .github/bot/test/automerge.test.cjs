@@ -17,7 +17,7 @@ function fakeGithub({ pr = {}, comments = [], reviews = [], files = ["src/lib/fo
     base: { ref: "main", repo: { default_branch: "main" } }, ...pr,
   };
   const lists = {
-    comments: comments.map((body) => ({ user: { login: L.BOT_LOGIN }, body })),
+    comments: comments.map((c) => (typeof c === "string" ? { user: { login: L.BOT_LOGIN }, body: c } : c)),
     reviews,
     files: files.map((filename) => ({ filename })),
     checks: checks.map(([name, conclusion], i) => ({ name, status: conclusion ? "completed" : "in_progress", conclusion, started_at: `2026-01-01T00:0${i}:00Z` })),
@@ -145,4 +145,11 @@ test("closes linked issues that are still open after merging", async () => {
   const { github, calls } = fakeGithub({ comments: [approve], pr: { body: "<!-- e.g. Closes #123 -->\nCloses #52, fixes #99" } });
   assert.equal((await tryMerge(github, core, repo, 7)).merged, true);
   assert.deepEqual(calls.closed, [52]);
+});
+
+test("trusts review markers from the bot or the owner, never from others", async () => {
+  let g = fakeGithub({ comments: [{ user: { login: "mallory" }, body: approve }] });
+  assert.equal((await tryMerge(g.github, core, repo, 7)).merged, false);
+  g = fakeGithub({ comments: [{ user: { login: L.loadConfig().owner }, body: approve }] });
+  assert.equal((await tryMerge(g.github, core, repo, 7)).merged, true);
 });
