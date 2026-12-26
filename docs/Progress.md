@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-26 — Social Winter of Code Season 7
+- GitBuddy is a selected SWoC Season 7 project. Added labels `SWoC27`, `Easy` (+20), `Medium` (+30) and `Hard` (+40), following swoc.in's scoring and the tag other Season 7 projects use (SWoC hasn't published official label names).
+- 19 new SWoC issues (#111–#129: 8 Easy, 8 Medium, 3 Hard), mostly around the leaderboard and README card, and 16 existing unassigned issues tagged.
+- `docs/SWOC.md`: dates, points, labels, how to take part and fair-play rules; linked from CONTRIBUTING and the README.
+- GitBuddy Bot's daily issues now also get `SWoC27` and the matching SWoC difficulty label.
+
 ## 2026-12-18 — GitBuddy Bot
 - New maintainer bot on GitHub Actions (D-019, docs/Bot.md): Claude reviews every PR with inline suggestions and a verdict; PRs that are approved and green are squash-merged automatically; new issues are labelled and answered; `/assign` self-assignment with 7-day reminders and 10-day unassign; one new contributor issue every other day with rotating difficulty; stale PR cleanup; Dependabot with patch/minor auto-merge; owner-only `@claude` for real work.
 - Maintainer commands: `/merge`, `/lgtm`, `/hold`, `/review`, `/close`, `/label`, `/assign`.
