@@ -104,6 +104,21 @@ async function thankRecentMerges(github, core, repo, config) {
   }
 }
 
+// GitHub doesn't always close "Closes #n" issues when the Actions token merges (#107 left #52 open).
+async function closeLinkedIssues(github, repo, pr, log) {
+  for (const n of L.linkedIssues(pr.body)) {
+    try {
+      const { data: issue } = await github.rest.issues.get({ ...repo, issue_number: n });
+      if (issue.pull_request || issue.state !== "open") continue;
+      await L.comment(github, repo, n, `Fixed in #${pr.number}.`, "closed-by", { pr: pr.number });
+      await github.rest.issues.update({ ...repo, issue_number: n, state: "closed", state_reason: "completed" });
+      log(`closed linked issue #${n}`);
+    } catch (e) {
+      log(`could not close #${n}: ${e.message}`);
+    }
+  }
+}
+
 async function tryMerge(github, core, repo, number, opts = {}) {
   const config = L.loadConfig();
   const log = (msg) => core.info(`#${number}: ${msg}`);
@@ -181,6 +196,7 @@ async function tryMerge(github, core, repo, number, opts = {}) {
     return { merged: false, why: `GitHub refused the merge: ${e.message}` };
   }
   log(`merged (${reason})`);
+  await closeLinkedIssues(github, repo, pr, log);
 
   await thank(github, repo, pr, config);
   if (config.autoMerge.deleteBranchAfterMerge && pr.head.repo?.full_name === `${repo.owner}/${repo.repo}` && pr.head.ref !== pr.base.repo.default_branch) {
