@@ -1,4 +1,4 @@
-import { lazy, Suspense, type CSSProperties } from "react";
+import { lazy, Suspense, type CSSProperties, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, Check, CircleCheck, FileDown, GitPullRequestArrow, Lock, Search, ShieldCheck, Star } from "lucide-react";
 import BrandMark from "../components/BrandMark";
@@ -48,7 +48,7 @@ const fade = {
   visible: (i = 0) => ({ opacity: 1, y: 0, transition: { duration: 0.5, delay: i * 0.07, ease: [0.2, 0.7, 0.2, 1] as const } }),
 };
 
-const FAQ = [
+const FAQ: readonly { q: string; a: ReactNode }[] = [
   {
     q: "Is it free?",
     a: "Yes. GitBuddy is free and open source under the MIT licence. You can read every line of it on GitHub.",
@@ -68,6 +68,20 @@ const FAQ = [
   {
     q: "How is the developer score calculated?",
     a: "Stars, forks, followers and original repositories, each with a published weight. Every analysis shows exactly where the points come from.",
+  },
+  {
+    q: "How does the leaderboard rank people?",
+    a: (
+      <>
+        The live leaderboard ranks developers by Pulse, a score out of 100 based on your GitHub activity over the last
+        12 months. It adds up six parts: Regularity (25), Pull requests (25), Commits (20), Reviews (10), Repositories
+        (10), and Streak (10). You can see the full rankings and check your own score on the{" "}
+        <a href={buildPath({ name: "leaderboard" })} onClick={onNavClick({ name: "leaderboard" })}>
+          live leaderboard
+        </a>
+        .
+      </>
+    ),
   },
   {
     q: "How does Repo Buddy decide if a repo is beginner friendly?",

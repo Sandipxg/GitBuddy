@@ -773,6 +773,14 @@ html[data-theme="light"] .lp-aurora {
   padding: 0 2rem 1.2rem 0;
   font-size: 0.93rem;
 }
+.lp-faq details p a {
+  color: var(--brand-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lp-faq details p a:hover {
+  color: var(--text);
+}
 
 .lp-cta {
   padding: 2rem 0 6rem;
