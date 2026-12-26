@@ -75,7 +75,7 @@ jobs:
 
             Write exactly one file, .bot-work/triage.json:
             {"labels": [], "duplicateOf": null, "needsInfo": false, "reply": ""}
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         env:
           TRIAGE_FILE: .bot-work/triage.json
         with:
@@ -97,7 +97,7 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: await require("./.github/bot/commands.cjs")({ github, context, core });
@@ -122,7 +122,7 @@ jobs:
           persist-credentials: false
       - name: Should I answer? (writes the thread as data)
         id: gate
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           COMMENT_ID: ${{ inputs.comment_id }}
         with:
@@ -163,7 +163,7 @@ jobs:
             or, if the comment needs no answer, {"skip": true, "reason": "...", "reply": ""}.
       - name: Post the answer as the owner
         if: steps.gate.outputs.go == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           ISSUE: ${{ steps.gate.outputs.issue }}
           COMMENT_ID: ${{ steps.gate.outputs.comment_id }}
