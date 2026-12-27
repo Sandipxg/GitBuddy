@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, type Query } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { GitHubApiError } from "./github";
 
@@ -29,6 +29,11 @@ export const queryPersister =
     ? createSyncStoragePersister({ storage: window.localStorage, key: QUERY_CACHE_KEY })
     : undefined;
 
+/** Persist only successful queries that have not opted out (e.g. tokens or authenticated requests). */
+export function shouldPersistQuery(query: Query): boolean {
+  return query.state.status === "success" && query.meta?.persist !== false;
+}
+
 /** Clear report data held by TanStack Query and remove it from persistent storage. */
 export async function clearPersistedQueryCache() {
   queryClient.clear();
@@ -45,11 +50,11 @@ export async function clearPersistedQueryCache() {
     /* storage unavailable */
   }
 
- if (typeof caches !== "undefined") {
-  try {
-    await caches.delete("github-api-cache");
-  } catch {
-    /* Cache Storage unavailable */
+  if (typeof caches !== "undefined") {
+    try {
+      await caches.delete("github-api-cache");
+    } catch {
+      /* Cache Storage unavailable */
+    }
   }
-}
 }

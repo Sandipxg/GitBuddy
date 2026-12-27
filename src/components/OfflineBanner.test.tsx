@@ -72,4 +72,17 @@ describe("OfflineBanner", () => {
     expect(serviceWorker.updateServiceWorker).toHaveBeenCalledWith(true);
     expect(document.querySelector(".offline-banner-stack")).not.toHaveAttribute("aria-live");
   });
+
+  it("shows the offline notice when disconnected and hides it when back online", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    renderBanner();
+
+    expect(screen.queryByText("You are offline. Some data may be unavailable.")).not.toBeInTheDocument();
+
+    fireEvent(window, new Event("offline"));
+    expect(screen.getByText("You are offline. Some data may be unavailable.")).toBeInTheDocument();
+
+    fireEvent(window, new Event("online"));
+    expect(screen.queryByText("You are offline. Some data may be unavailable.")).not.toBeInTheDocument();
+  });
 });

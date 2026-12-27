@@ -17,5 +17,6 @@ export function useGithubProfile(username: string | null | undefined) {
     queryKey: profileQueryKey(login, !!token),
     queryFn: ({ signal }) => fetchProfile(login, { signal, token, onRateLimit: setRateLimit }),
     enabled: login.length > 0,
+    meta: { persist: !token },
   });
 }

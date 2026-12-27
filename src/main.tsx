@@ -1,7 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { queryClient, queryPersister, CACHE_MAX_AGE } from "./lib/queryClient";
+import { queryClient, queryPersister, CACHE_MAX_AGE, shouldPersistQuery } from "./lib/queryClient";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/geist-mono";
@@ -38,21 +39,29 @@ removeLegacyToken();
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element #root not found");
 
+const appContent = (
+  <StrictMode>
+    <App />
+  </StrictMode>
+);
+
 createRoot(root).render(
   <PwaRegistrationProvider>
-    <StrictMode>
+    {queryPersister ? (
       <PersistQueryClientProvider
         client={queryClient}
         persistOptions={{
-          persister: queryPersister!,
+          persister: queryPersister,
           maxAge: CACHE_MAX_AGE,
           buster: "v1",
-          // Never write the GitHub token (meta.persist === false) to localStorage.
-          dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.persist !== false },
+          // Never write tokens or authenticated GitHub responses (meta.persist === false) to localStorage.
+          dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
         }}
       >
-        <App />
+        {appContent}
       </PersistQueryClientProvider>
-    </StrictMode>
+    ) : (
+      <QueryClientProvider client={queryClient}>{appContent}</QueryClientProvider>
+    )}
   </PwaRegistrationProvider>,
 );

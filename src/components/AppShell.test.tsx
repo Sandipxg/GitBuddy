@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { PwaRegistrationContext } from "../lib/pwaRegistrationContext";
 import AppShell from "./AppShell";
 
 vi.mock("../lib/router", () => ({
@@ -26,9 +27,11 @@ beforeAll(() => {
 
 function renderShell(children: ReactNode = <button type="button">Focus target</button>) {
   return render(
-    <AppShell route={{ name: "home" }}>
-      {children}
-    </AppShell>,
+    <PwaRegistrationContext.Provider value={{ needRefresh: false, updateServiceWorker: vi.fn() }}>
+      <AppShell route={{ name: "home" }}>
+        {children}
+      </AppShell>
+    </PwaRegistrationContext.Provider>,
   );
 }
 

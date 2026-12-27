@@ -13,6 +13,7 @@ export function useRepoInsights(owner: string | null, repo: string | null) {
     queryKey: ["repo", `${owner}/${repo}`.toLowerCase(), token ? "auth" : "anon"],
     queryFn: ({ signal }) => fetchRepoInsights(owner!, repo!, { signal, token, onRateLimit: setRateLimit }),
     enabled: !!owner && !!repo,
+    meta: { persist: !token },
   });
 }
 
@@ -24,6 +25,7 @@ export function useRepoSearch(query: string | null, sort: DiscoverSort) {
     queryFn: ({ signal }) => searchRepositories(query!, sort, { signal, token }),
     enabled: !!query,
     placeholderData: keepPreviousData,
+    meta: { persist: !token },
   });
 }
 
@@ -35,6 +37,7 @@ export function useIssueSearch(query: string | null, sort: IssueSort = "created"
     queryFn: ({ signal }) => searchIssues(query!, { signal, token }, issueSortParams(sort)),
     enabled: !!query,
     placeholderData: keepPreviousData,
+    meta: { persist: !token },
   });
 }
 
@@ -45,5 +48,6 @@ export function useContributions(username: string | null) {
     queryKey: ["contributions", username?.toLowerCase(), token ? "auth" : "anon"],
     queryFn: ({ signal }) => fetchContributions(username!, { signal, token }),
     enabled: !!username,
+    meta: { persist: !token },
   });
 }

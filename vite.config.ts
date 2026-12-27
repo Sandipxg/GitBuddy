@@ -3,7 +3,7 @@ import { createServer, defineConfig, loadEnv, type Plugin, type ViteDevServer } 
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { isCacheableGithubApiRequest } from "./src/lib/pwaCache";
+import { isCacheableGithubApiRequest, isSameOriginApiRequest } from "./src/lib/pwaCache";
 
 const SERVER_ENV = [
   "GITHUB_CLIENT_ID",
@@ -108,14 +108,14 @@ export default defineConfig({
         // --- App shell: cache all Vite-built JS / CSS / font files ---
         // These files have content-hash names so they are safe to cache forever.
         globPatterns: ["**/*.{js,css,woff2,html,png,svg,ico}"],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
 
         // --- Runtime caching rules ---
         runtimeCaching: [
           // 1. API ENDPOINTS — NEVER CACHE.
           //    Authentication and server endpoints must always go to the network.
           {
-            urlPattern: /\/api(?:\/|$)/,
+            urlPattern: isSameOriginApiRequest,
             handler: "NetworkOnly",
             options: { cacheName: "api-never-cache" },
           },

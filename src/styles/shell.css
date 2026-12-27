@@ -1,4 +1,4 @@
-﻿/* App shell: header, navigation, modal, settings, recents. */
+/* App shell: header, navigation, modal, settings, recents. */
 
 /* ----------------------------------------------------------- brand mark */
 .brand-mark {
@@ -873,7 +873,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-subtle);
-  /* Not an interactive item ΓÇö pointer events off */
+  /* Not an interactive item — pointer events off */
   pointer-events: none;
 }
 
@@ -1034,7 +1034,7 @@
   animation: modal-pop 0.2s var(--ease);
 }
 
-/* Offline notice ΓÇö amber warning */
+/* Offline notice — amber warning */
 .offline-banner--offline {
   background: color-mix(in srgb, var(--amber) 15%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
@@ -1050,7 +1050,7 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 25%, transparent);
 }
 
-/* Update notice ΓÇö brand purple */
+/* Update notice — brand purple */
 .offline-banner--update {
   background: color-mix(in srgb, var(--brand) 15%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--brand) 40%, transparent);

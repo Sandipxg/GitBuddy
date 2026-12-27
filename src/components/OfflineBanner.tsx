@@ -41,7 +41,7 @@ export default function OfflineBanner() {
       {isOffline && (
         <div className="offline-banner offline-banner--offline" role="status">
           <span className="offline-banner__dot" aria-hidden />
-          <span>You are offline. Showing cached data.</span>
+          <span>You are offline. Some data may be unavailable.</span>
         </div>
       )}
       {needRefresh && (

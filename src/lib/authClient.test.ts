@@ -48,7 +48,6 @@ describe("signOut", () => {
     expect(localStorage.getItem(QUERY_CACHE_KEY)).toBeNull();
     expect(sessionStorage.getItem(QUERY_CACHE_KEY)).toBeNull();
   });
-});
 
   it("clears local authentication and cached data even if server sign-out fails", async () => {
     queryClient.setQueryData(["github-profile", "octocat"], { login: "octocat" });
@@ -64,3 +63,4 @@ describe("signOut", () => {
     expect(localStorage.getItem(QUERY_CACHE_KEY)).toBeNull();
     expect(sessionStorage.getItem(QUERY_CACHE_KEY)).toBeNull();
   });
+});
