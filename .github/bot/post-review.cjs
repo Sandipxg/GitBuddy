@@ -6,9 +6,9 @@ const L = require("./lib.cjs");
 const VERDICTS = new Set(["approve", "request_changes", "comment"]);
 const BLOCKED_LABELS = (config) => new Set([...Object.values(config.labels), "good first issue", "duplicate", "invalid", "wontfix"]);
 
-function clean(text, max) {
-  return String(text || "").replace(/<!--[\s\S]*?-->/g, "").slice(0, max);
-}
+// Claude's text is posted as the owner: lib.cleanPosted strips hidden markers (nested ones too) and
+// breaks "@claude" mentions that would trigger owner-only commands.
+const clean = L.cleanPosted;
 
 module.exports = async ({ github, context, core }) => {
   const config = L.loadConfig();
@@ -63,6 +63,12 @@ module.exports = async ({ github, context, core }) => {
   }
 
   const risk = ["low", "medium", "high"].includes(review.risk) ? review.risk : "medium";
+  const issueLine = {
+    yes: "Linked issue: ✅ the change does what the issue asks",
+    partly: "Linked issue: ⚠️ only part of the issue is done",
+    no: "Linked issue: ❌ the change doesn't match the issue",
+    none: "Linked issue: none linked",
+  }[review.issue] || "";
   const highlights = (Array.isArray(review.highlights) ? review.highlights : []).slice(0, 6).map((h) => `- ${clean(h, 300)}`);
   await L.upsertComment(
     github,
@@ -70,16 +76,16 @@ module.exports = async ({ github, context, core }) => {
     pull_number,
     "review",
     [
-      "### GitBuddy Bot review",
+      "### Review",
       "",
       verdictText,
       "",
       clean(review.summary, 3000),
       ...(highlights.length ? ["", ...highlights] : []),
+      ...(issueLine ? ["", issueLine] : []),
       "",
       `Risk: **${risk}** · Reviewed commit \`${headSha.slice(0, 7)}\` · ${comments.length} inline comment${comments.length === 1 ? "" : "s"}`,
-      "",
-      "<sub>Maintainers: `/merge` merges once checks pass, `/review` re-runs this review, `/hold` blocks auto-merge.</sub>",
+
     ].join("\n"),
     { sha: headSha, verdict: review.verdict, risk },
   );
@@ -93,7 +99,9 @@ module.exports = async ({ github, context, core }) => {
     await L.removeLabel(github, repo, pull_number, config.labels.changesRequested);
   } else {
     await L.removeLabel(github, repo, pull_number, config.labels.lgtm);
+    // An old "changes requested" label must not outlive the problems it was about.
     if (review.verdict === "request_changes") wanted.push(config.labels.changesRequested);
+    else await L.removeLabel(github, repo, pull_number, config.labels.changesRequested);
   }
   if (wanted.length) await github.rest.issues.addLabels({ ...repo, issue_number: pull_number, labels: wanted });
   core.info(`Posted ${review.verdict} review with ${comments.length} inline comments.`);

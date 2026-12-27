@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkRank, LeaderboardError, LIMITS, readBoard, type FetchedProfile, type ProfileFetcher } from "./leaderboard";
+import { checkRank, LeaderboardError, LIMITS, rankAll, readBoard, type FetchedProfile, type ProfileFetcher } from "./leaderboard";
 import type { ActivityStats } from "./scoring";
 import { MemoryStore } from "./stores";
 
@@ -138,6 +138,24 @@ describe("ranking", () => {
     expect((await readBoard(store, 10, "a")).me).toMatchObject({ login: "a", rank: 3 });
     expect((await readBoard(store, 10, "nobody")).me).toBeNull();
     expect(top[1].score).toBe(top[2].score);
+  });
+
+  it("filters by league before the limit and keeps the overall ranks", async () => {
+    const { store } = setup();
+    for (let i = 0; i < 60; i++) {
+      await store.upsert({ login: `u${i}`, displayLogin: `u${i}`, name: null, avatarUrl: "x", ...activity(i) });
+    }
+    const all = rankAll(await store.all());
+    const last = all[all.length - 1];
+    const same = all.filter((e) => e.league === last.league);
+    expect(same[0].rank).toBeGreaterThan(1);
+    expect(same.length).toBeGreaterThan(2);
+
+    const board = await readBoard(store, 2, all[0].login, last.league);
+    expect(board.top.map((e) => e.rank)).toEqual(same.slice(0, 2).map((e) => e.rank));
+    expect(board.top.every((e) => e.league === last.league)).toBe(true);
+    expect(board.total).toBe(60);
+    expect(board.me).toMatchObject({ login: all[0].login, rank: 1 });
   });
 
   it("clamps the board size", async () => {

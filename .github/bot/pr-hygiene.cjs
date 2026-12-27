@@ -11,7 +11,7 @@ module.exports = async ({ github, context, core }) => {
 
   // Welcome first-time contributors once.
   const existing = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: pr.number, per_page: 100 });
-  const welcomed = existing.some((c) => c.user?.login === L.BOT_LOGIN && L.parseMarker(c.body, "welcome"));
+  const welcomed = existing.some((c) => L.isTrusted(c) && L.parseMarker(c.body, "welcome"));
   if (!welcomed && ["FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"].includes(pr.author_association)) {
     await L.comment(
       github,
@@ -22,8 +22,8 @@ module.exports = async ({ github, context, core }) => {
         "",
         "Here's what happens next:",
         "1. CI runs lint, typecheck, tests and a production build (a maintainer may need to approve the run for first-time contributors).",
-        "2. GitBuddy Bot reviews the change and leaves suggestions inline.",
-        "3. A maintainer takes a final look, usually within 48 hours.",
+        "2. I review the change and leave suggestions inline.",
+        "3. Once it's approved and the checks pass, I merge it.",
         "",
         "You can ignore the failing Vercel check on forks (\"Authorization required to deploy\"). Run `npm run check` locally before pushing more commits.",
       ].join("\n"),

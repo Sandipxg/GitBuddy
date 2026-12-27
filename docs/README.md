@@ -12,6 +12,7 @@ GitBuddy is a React + Vite app for developers, recruiters and first-time contrib
 | [Progress](./Progress.md) | Session-by-session log |
 | [Setup](./Setup.md) | Run, test, configure, deploy |
 | [Database](./Database.md) | Leaderboard schema and migrations |
+| [SWOC](./SWOC.md) | Social Winter of Code Season 7: dates, labels, points and rules |
 | [API](./API.md) | Server endpoints (sign-in, leaderboard) |
 | [Roadmap](./Roadmap.md) | Longer-term product ideas |
 | [Bot](./Bot.md) | GitBuddy Bot: PR reviews, auto-merge, triage, issue every other day |

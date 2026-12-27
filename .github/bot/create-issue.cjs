@@ -11,7 +11,7 @@ module.exports = async ({ github, context, core }) => {
   if (draft.skip) return core.info(`Claude skipped today: ${draft.reason || "no reason given"}`);
 
   const title = draft.title.trim().slice(0, 120);
-  const body = draft.body.replace(/<!--[\s\S]*?-->/g, "").trim().slice(0, 12000);
+  const body = L.cleanPosted(draft.body, 12000);
   if (title.length < 10 || body.length < 80) return core.setFailed("Issue draft is too short");
 
   const all = await github.paginate(github.rest.issues.listForRepo, { ...repo, state: "all", per_page: 100 });
@@ -27,6 +27,9 @@ module.exports = async ({ github, context, core }) => {
   if (difficulty === "easy") labels.add("good first issue");
   if (difficulty === "hard") labels.add("help wanted");
   for (const l of config.dailyIssue.extraLabels) labels.add(l);
+  // SWoC difficulty label (Easy / Medium / Hard), which sets the points per merged PR.
+  const trail = config.dailyIssue.trailLabels?.[difficulty];
+  if (trail) labels.add(trail);
   labels.add(config.labels.botIssue);
 
   const { data: created } = await github.rest.issues.create({

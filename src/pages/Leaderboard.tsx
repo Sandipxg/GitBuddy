@@ -6,6 +6,7 @@ import { SiteFooter, SiteNav } from "../components/SiteChrome";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient, signInWithGithub } from "../lib/authClient";
 import { formatNumber, formatRelative } from "../lib/format";
+import { navigate, useRoute } from "../lib/router";
 import {
   CHECK_AFTER_SIGN_IN,
   checkMyRank,
@@ -14,8 +15,11 @@ import {
   BADGE_RULES,
   LEAGUE_COLORS,
   LEAGUE_LABELS,
+  LEAGUE_MIN,
+  LEAGUES,
   readmeSnippet,
   type CheckResult,
+  type League,
   type RankedEntry,
 } from "../lib/leaderboard";
 
@@ -28,7 +32,7 @@ function avatar(url: string, size = 80): string {
 function RankBadge({ rank }: { rank: number }) {
   if (rank <= 3) {
     return (
-      <span className={`lb-rank lb-rank--${rank}`} aria-label={`Rank ${rank}`}>
+      <span className={`lb-rank lb-rank--${rank}`}>
         <Medal size={18} aria-hidden />
         {rank}
       </span>
@@ -38,6 +42,17 @@ function RankBadge({ rank }: { rank: number }) {
 }
 
 function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
+  // Without a label, a screen reader reads the numbers in the row one after another.
+  const details = [
+    `${LEAGUE_LABELS[entry.league]} league`,
+    `Pulse ${entry.score.toFixed(1)}`,
+    `level ${entry.level}`,
+    entry.currentStreak > 0 && `${entry.currentStreak}-day streak`,
+    entry.badges.length > 0 && `badges: ${entry.badges.map((b) => b.label).join(", ")}`,
+  ].filter(Boolean);
+  const label =
+    `Rank ${entry.rank}${me ? " (you)" : ""}: ${entry.name || entry.displayLogin} (@${entry.displayLogin}), ` +
+    `${details.join(", ")}. Opens GitHub profile.`;
   return (
     <li>
       <a
@@ -46,6 +61,7 @@ function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
         target="_blank"
         rel="noopener noreferrer"
         title={`Open @${entry.displayLogin} on GitHub`}
+        aria-label={label}
       >
         <RankBadge rank={entry.rank} />
         <img className="lb-avatar" src={avatar(entry.avatarUrl)} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" />
@@ -147,6 +163,43 @@ function ReadmeEmbed({ login }: { login: string }) {
   );
 }
 
+function LeagueLegend() {
+  return (
+    <details className="lb-leagues">
+      <summary>What do leagues mean?</summary>
+      <p>Your league depends on your Pulse, a score from 0 to 100.</p>
+      <ul>
+        {LEAGUES.map((l) => (
+          <li key={l}>
+            <span className="lb-leagues__name" style={{ color: LEAGUE_COLORS[l] }}>
+              {LEAGUE_LABELS[l]}
+            </span>
+            {LEAGUE_MIN[l]}+
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function LeagueFilter({ league }: { league: League | null }) {
+  return (
+    <div className="lb-filter" role="group" aria-label="Filter by league">
+      {[null, ...LEAGUES].map((l) => (
+        <button
+          key={l ?? "all"}
+          type="button"
+          className="chip"
+          aria-pressed={league === l}
+          onClick={() => navigate({ name: "leaderboard", league: l ?? undefined }, { replace: true, scroll: false })}
+        >
+          {l ? LEAGUE_LABELS[l] : "All"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: number; result: CheckResult | null }) {
   const earned = new Set(entry?.badges.map((b) => b.id));
   return (
@@ -230,6 +283,8 @@ function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: nu
 export default function LeaderboardPage() {
   useDocumentTitle("Leaderboard");
   const qc = useQueryClient();
+  const route = useRoute();
+  const league = (route.name === "leaderboard" && route.league) || null;
   const { data: session, error: sessionError } = authClient.useSession();
   // Sessions from before the login fix carry no GitHub login; they still count as signed in.
   const signedIn = !!session?.user;
@@ -249,13 +304,19 @@ export default function LeaderboardPage() {
 
   const meLogin = login?.toLowerCase() ?? null;
   const board = useQuery({
-    queryKey: ["leaderboard", LIMIT, meLogin],
-    queryFn: ({ signal }) => fetchBoard(LIMIT, meLogin, signal),
+    queryKey: ["leaderboard", LIMIT, meLogin, league],
+    queryFn: ({ signal }) => fetchBoard(LIMIT, meLogin, signal, league),
+    // Going back to a league loads it again, instead of showing its old rows as live.
+    staleTime: 0,
     refetchInterval: 20_000,
     refetchIntervalInBackground: false,
     meta: { persist: false },
     retry: (n, e) => !(e instanceof LeaderboardApiError && e.status === 503) && n < 2,
   });
+
+  // Your entry and the total don't depend on the league: keep them while another one loads or fails.
+  const [latest, setLatest] = useState(board.data);
+  if (board.data && board.data !== latest) setLatest(board.data);
 
   const check = useMutation({
     mutationFn: ({ username, dev = false }: { username: string; dev?: boolean }) => checkMyRank(username, dev),
@@ -289,7 +350,9 @@ export default function LeaderboardPage() {
   const top = board.data?.top ?? [];
   const meInTop = !!me && top.some((e) => e.login === me);
   // Freshest first: the board (refreshes every 20 s), then the last check.
-  const myEntry = (me && top.find((e) => e.login === me)) || board.data?.me || result?.entry || null;
+  const myEntry = (me && top.find((e) => e.login === me)) || (latest?.me?.login === me && latest?.me) || result?.entry || null;
+  // Below a league's rows, your own row belongs only if you are in that league.
+  const showMine = !!myEntry && !meInTop && (!league || myEntry.league === league);
   const notConfigured = board.error instanceof LeaderboardApiError && board.error.status === 503;
   const err =
     localError ??
@@ -417,13 +480,18 @@ export default function LeaderboardPage() {
         <div className="lb-layout">
         <section className="lb-board" aria-labelledby="lb-board-title">
           <div className="lb-board__head">
-            <h2 id="lb-board-title">Top {LIMIT}</h2>
+            <h2 id="lb-board-title">
+              Top {LIMIT}
+              {league && ` in ${LEAGUE_LABELS[league]}`}
+            </h2>
             <span className="lb-live">
               <Radio size={14} aria-hidden /> Live
-              {board.data && <> · {formatNumber(board.data.total)} developers</>}
+              {latest && <> · {formatNumber(latest.total)} developers</>}
               {board.dataUpdatedAt > 0 && <> · updated {formatRelative(new Date(board.dataUpdatedAt).toISOString())}</>}
             </span>
           </div>
+          <LeagueFilter league={league} />
+          <LeagueLegend />
 
           {board.isPending ? (
             <ol className="lb-list" aria-busy="true">
@@ -437,6 +505,8 @@ export default function LeaderboardPage() {
             <p className="lb-empty">The leaderboard isn't set up on this deployment yet.</p>
           ) : board.isError ? (
             <p className="lb-empty">Couldn't load the leaderboard. It'll retry in a few seconds.</p>
+          ) : top.length === 0 && league ? (
+            <p className="lb-empty">No one is in the {LEAGUE_LABELS[league]} league right now.</p>
           ) : top.length === 0 ? (
             <p className="lb-empty">No one is on the board yet. Check your rank and be the first.</p>
           ) : (
@@ -444,7 +514,7 @@ export default function LeaderboardPage() {
               {top.map((e) => (
                 <Row key={e.login} entry={e} me={e.login === me} />
               ))}
-              {myEntry && !meInTop && (
+              {showMine && (
                 <>
                   <li className="lb-gap" aria-hidden>
                     ···
@@ -456,7 +526,7 @@ export default function LeaderboardPage() {
           )}
         </section>
         <div ref={cardRef} className={`lb-me-wrap${myEntry ? " has-entry" : ""}`}>
-          <MyCard entry={myEntry} total={board.data?.total ?? result?.total ?? 0} result={result} />
+          <MyCard entry={myEntry} total={latest?.total ?? result?.total ?? 0} result={result} />
         </div>
         </div>
       </main>
