@@ -517,12 +517,14 @@ interface RawSearchIssue {
 export async function searchIssues(
   query: string,
   opts?: RequestOptions,
-  { sort = "created", order = "desc" }: { sort?: "created" | "updated" | "comments"; order?: "asc" | "desc" } = {},
+  { sort = "created", order = "desc", page, perPage = 30 }: { page?: number; perPage?: number; sort?: "created" | "updated" | "comments"; order?: "asc" | "desc" } = {},
 ): Promise<DiscoverIssueResult> {
-  const params = new URLSearchParams({ q: query, sort, order, per_page: "30" });
-  const body = await request<{ total_count: number; items: RawSearchIssue[] }>(`/search/issues?${params}`, opts);
+  const params = new URLSearchParams({ q: query, sort, order, per_page: String(perPage) });
+  if (page) params.set("page", String(page));
+  const body = await request<{ total_count: number; incomplete_results?: boolean; items: RawSearchIssue[] }>(`/search/issues?${params}`, opts);
   return {
     total: body.total_count,
+    ...(body.incomplete_results ? { incomplete: true } : {}),
     items: body.items.map<DiscoverIssue>((i) => ({
       id: i.id,
       number: i.number,

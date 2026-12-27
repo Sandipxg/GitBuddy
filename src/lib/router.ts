@@ -11,6 +11,7 @@ export type Route =
   | { name: "leaderboard"; league?: League }
   /** App home at `/app`. */
   | { name: "home" }
+  | { name: "watchlist" }
   | { name: "analyze"; username: string | null }
   | { name: "compare"; first: string | null; second: string | null }
   | { name: "repo"; owner: string | null; repo: string | null }
@@ -47,6 +48,7 @@ export function parseRoute(pathname: string, search = ""): Route {
     };
   }
   if (rest.length > 0) return { name: "not_found" };
+  if (head === "watchlist" && !a) return { name: "watchlist" };
   if (head === "app" && !a) return { name: "home" };
   if (head === "signin" && !a) return { name: "signin" };
   if (head === "leaderboard" && !a) {
@@ -73,6 +75,8 @@ export function buildPath(route: Route): string {
     case "landing":
     case "not_found":
       return "/";
+    case "watchlist":
+      return "/watchlist";
     case "home":
       return "/app";
     case "signin":

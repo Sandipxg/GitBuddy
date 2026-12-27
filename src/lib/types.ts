@@ -204,6 +204,7 @@ export interface DiscoverIssue {
 }
 
 export interface DiscoverIssueResult {
+  incomplete?: boolean;
   total: number;
   items: DiscoverIssue[];
 }

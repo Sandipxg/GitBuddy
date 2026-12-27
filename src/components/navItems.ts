@@ -5,6 +5,7 @@
  */
 import {
   Award,
+  Eye,
   BookOpenCheck,
   GitCompareArrows,
   House,
@@ -43,6 +44,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   {
     title: "Open source",
     items: [
+      { label: "Watchlist", icon: Eye, to: { name: "watchlist" }, match: ["watchlist"] },
       { label: "Repo Buddy",    icon: Sparkles,         to: { name: "repo",        owner: null, repo: null },       match: ["repo"] },
       { label: "Compare repos", icon: GitCompareArrows, to: { name: "repoCompare", first: null, second: null },     match: ["repoCompare"] },
       { label: "Programs",      icon: BookOpenCheck,    to: { name: "programs",    id: null,    org: null },        match: ["programs"] },
