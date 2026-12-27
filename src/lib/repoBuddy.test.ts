@@ -2,14 +2,16 @@ import {
   activityStats,
   assessRepo,
   buildDiscoverQuery,
+  buildSimilarReposQuery,
   DEFAULT_DISCOVER,
+  filterSimilarRepos,
   issueStats,
   languageShares,
   pullStats,
   verdictFor,
 } from "./repoBuddy";
 import { parseRepoRef } from "./github";
-import type { RepoInsights } from "./types";
+import type { DiscoverRepo, RepoInsights } from "./types";
 
 const NOW = Date.parse("2026-06-01T00:00:00Z");
 const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
@@ -198,5 +200,49 @@ describe("buildDiscoverQuery", () => {
       'help-wanted-issues:>=3 stars:100..5000 pushed:>=2026-05-02 archived:false is:public language:"Jupyter Notebook"',
     );
     expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, stars: "1; drop" }, NOW)).toContain("stars:>=10 ");
+  });
+});
+
+describe("buildSimilarReposQuery / filterSimilarRepos", () => {
+  it("builds a query from language and up to 2 normalized topics", () => {
+    expect(buildSimilarReposQuery({ language: "TypeScript", topics: ["React", "UI Components", "Extra"] }, NOW)).toBe(
+      "good-first-issues:>=1 pushed:>=2026-03-03 archived:false fork:false is:public language:TypeScript topic:react topic:ui-components"
+    );
+    expect(buildSimilarReposQuery({ language: "Jupyter Notebook", topics: [] }, NOW)).toBe(
+      'good-first-issues:>=1 pushed:>=2026-03-03 archived:false fork:false is:public language:"Jupyter Notebook"'
+    );
+    expect(buildSimilarReposQuery({ language: null, topics: ["hacktoberfest"] }, NOW)).toBe(
+      "good-first-issues:>=1 pushed:>=2026-03-03 archived:false fork:false is:public topic:hacktoberfest"
+    );
+    expect(buildSimilarReposQuery({ language: null, topics: [] }, NOW)).toBeNull();
+  });
+
+  it("excludes the current repo case-insensitively and caps results", () => {
+    const item = (id: number, full_name: string): DiscoverRepo => ({
+      id,
+      full_name,
+      html_url: `https://github.com/${full_name}`,
+      description: null,
+      owner: { login: full_name.split("/")[0], avatar_url: "" },
+      language: "TypeScript",
+      topics: [],
+      stargazers_count: 100,
+      forks_count: 10,
+      open_issues_count: 5,
+      pushed_at: null,
+    });
+    const list = [
+      item(1, "Acme/Proj"),
+      item(2, "org/one"),
+      item(3, "org/two"),
+      item(4, "org/three"),
+      item(5, "org/four"),
+      item(6, "org/five"),
+      item(7, "org/six"),
+      item(8, "org/seven"),
+    ];
+    const filtered = filterSimilarRepos(list, "acme/proj");
+    expect(filtered).toHaveLength(6);
+    expect(filtered.map((r) => r.full_name)).toEqual(["org/one", "org/two", "org/three", "org/four", "org/five", "org/six"]);
   });
 });

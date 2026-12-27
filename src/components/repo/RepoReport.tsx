@@ -5,8 +5,9 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import ErrorState from "../ErrorState";
 import Skeleton from "../Skeleton";
 import { chartTooltipStyle } from "../chartStyles";
-import { useRepoInsights } from "../../hooks/useRepoInsights";
-import { assessRepo, BEGINNER_LABEL_RE, languageShares, type Assessment, type Check } from "../../lib/repoBuddy";
+import { useRepoInsights, useRepoSearch } from "../../hooks/useRepoInsights";
+import { assessRepo, BEGINNER_LABEL_RE, buildSimilarReposQuery, filterSimilarRepos, languageShares, type Assessment, type Check } from "../../lib/repoBuddy";
+import RepoResultCard from "./RepoResultCard";
 import { formatCompact, formatDate, formatNumber, formatSizeKb } from "../../lib/format";
 import { RelativeTime } from "../RelativeTime";
 import { languageColor } from "../../lib/languageColors";
@@ -461,6 +462,38 @@ function ReportSkeleton() {
   );
 }
 
+function SimilarReposPanel({ data, a }: { data: RepoInsights; a: Assessment }) {
+  const query = useMemo(() => buildSimilarReposQuery(data.repo), [data.repo]);
+  const { data: results, isPending, error } = useRepoSearch(query, "stars");
+  const similar = useMemo(() => filterSimilarRepos(results?.items ?? [], data.repo.full_name, 6), [results, data.repo.full_name]);
+
+  if (!query || error || (!isPending && similar.length === 0)) return null;
+
+  return (
+    <section className="card-vignette repo-panel repo-panel--wide">
+      <h3>Similar beginner-friendly repositories</h3>
+      <p className="repo-panel__sub">
+        {a.verdict.id === "avoid" || a.verdict.id === "maybe"
+          ? "Looking for a better fit? Active projects with a similar stack and open beginner issues."
+          : "Active projects with a similar stack and open beginner issues."}
+      </p>
+      {isPending ? (
+        <div className="repo-results">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} height="160px" style={{ borderRadius: "var(--radius)" }} />
+          ))}
+        </div>
+      ) : (
+        <ul className="repo-results">
+          {similar.map((r) => (
+            <RepoResultCard key={r.id} repo={r} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** Full Repo Buddy report for one repository. */
 export default function RepoReport({ owner, repo }: { owner: string; repo: string }) {
   const { data, error, isPending, refetch } = useRepoInsights(owner, repo);
@@ -486,6 +519,7 @@ export default function RepoReport({ owner, repo }: { owner: string; repo: strin
         <LanguagesPanel data={data} />
         <ContributorsPanel data={data} />
         {!data.repo.archived && <NextSteps data={data} a={assessment} />}
+        <SimilarReposPanel data={data} a={assessment} />
       </div>
     </motion.div>
   );

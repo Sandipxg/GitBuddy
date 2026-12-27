@@ -1,5 +1,5 @@
 # GitBuddy Bot · issues and comments
-#  - triage:   Claude labels each new issue, answers it from the code, and flags duplicates
+#  - triage:   Claude labels each new issue (except the owner's), answers it from the code, and flags duplicates
 #  - commands: /assign, /unassign for everyone; /merge, /review, /hold, /close, /label ... for maintainers
 #  - answer:   when a contributor comments on an issue and mentions the owner or asks a question,
 #              Claude drafts a reply from the code and it is posted as the owner (BOT_TOKEN), unsigned
@@ -23,7 +23,10 @@ on:
 
 jobs:
   triage:
-    if: github.event_name == 'issues' && github.event.issue.user.type != 'Bot'
+    # The owner's issues are skipped. That includes the bot's own, which are posted with the owner's token.
+    if: >-
+      github.event_name == 'issues' && github.event.issue.user.type != 'Bot' &&
+      github.event.issue.author_association != 'OWNER'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

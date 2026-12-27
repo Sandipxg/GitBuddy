@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { parseLeague, type League } from "../server/scoring";
 import { normalizeUsername, parseRepoRef } from "./github";
 
 export type Route =
@@ -6,8 +7,8 @@ export type Route =
   | { name: "landing" }
   /** Sign-in page at `/signin` (public; reads ?next= and ?error=). */
   | { name: "signin" }
-  /** Public live leaderboard at `/leaderboard` (no sign-in). */
-  | { name: "leaderboard"; user?: string }
+  /** Public leaderboard; optional league filter and shared user. */
+  | { name: "leaderboard"; league?: League; user?: string }
   /** App home at `/app`. */
   | { name: "home" }
   | { name: "analyze"; username: string | null }
@@ -50,7 +51,8 @@ export function parseRoute(pathname: string, search = ""): Route {
   if (head === "signin" && !a) return { name: "signin" };
   if (head === "leaderboard" && !a) {
     const user = normalizeUsername(params.get("user"));
-    return user ? { name: "leaderboard", user } : { name: "leaderboard" };
+    const league = parseLeague(params.get("league"));
+    return { name: "leaderboard", ...(league ? { league } : {}), ...(user ? { user } : {}) };
   }
   if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
   if (head === "contributions" && !b) return { name: "contributions", username: normalizeUsername(a) };
@@ -76,8 +78,12 @@ export function buildPath(route: Route): string {
       return "/app";
     case "signin":
       return "/signin";
-    case "leaderboard":
-      return route.user ? `/leaderboard?user=${encodeURIComponent(route.user)}` : "/leaderboard";
+    case "leaderboard": {
+      const params = new URLSearchParams();
+      if (route.league) params.set("league", route.league);
+      if (route.user) params.set("user", route.user);
+      return params.size ? `/leaderboard?${params}` : "/leaderboard";
+    }
     case "analyze":
       return route.username ? `/analyze/${encodeURIComponent(route.username)}` : "/analyze";
     case "compare":
@@ -120,11 +126,11 @@ function subscribe(listener: () => void) {
 
 const getLocationKey = () => window.location.pathname + window.location.search;
 
-export function navigate(to: Route | string, { replace = false } = {}) {
+export function navigate(to: Route | string, { replace = false, scroll = true } = {}) {
   const path = typeof to === "string" ? to : buildPath(to);
   if (path === getLocationKey()) return;
   window.history[replace ? "replaceState" : "pushState"](null, "", path);
-  window.scrollTo({ top: 0 });
+  if (scroll) window.scrollTo({ top: 0 });
   notify();
 }
 

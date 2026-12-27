@@ -216,6 +216,7 @@ function shouldReply({ body, author, authorType, association }, owner) {
 function cleanPosted(text, max) {
   return String(text || "")
     .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<!--/g, "") // what is left when markers were nested to survive the line above
     .replace(/@claude/gi, "@\u200bclaude")
     .trim()
     .slice(0, max);

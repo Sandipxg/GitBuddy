@@ -60,7 +60,8 @@ async function botApproved(github, repo, pr, config) {
   if (pr.additions + pr.deletions > rules.maxChangedLines) return { ok: false, why: `more than ${rules.maxChangedLines} changed lines` };
   if (L.daysBetween(pr.created_at, new Date()) * 24 < rules.minAgeHours) return { ok: false, why: `younger than ${rules.minAgeHours} h` };
   const files = await github.paginate(github.rest.pulls.listFiles, { ...repo, pull_number: pr.number, per_page: 100 });
-  const prot = L.touchedProtected(files.map((f) => f.filename), rules.protectedPaths);
+  // A rename counts for both names, so moving a protected file away is protected too.
+  const prot = L.touchedProtected(files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean)), rules.protectedPaths);
   if (prot.length) return { ok: false, why: `touches protected paths (${prot.slice(0, 3).join(", ")})` };
   return { ok: true, why: "GitBuddy Bot approved the latest commit" };
 }

@@ -7,7 +7,7 @@ import { SiteFooter, SiteNav } from "../components/SiteChrome";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient, signInWithGithub } from "../lib/authClient";
 import { formatNumber, formatRelative } from "../lib/format";
-import { useRoute } from "../lib/router";
+import { navigate, useRoute } from "../lib/router";
 import {
   CHECK_AFTER_SIGN_IN,
   checkMyRank,
@@ -20,6 +20,7 @@ import {
   LEAGUES,
   readmeSnippet,
   type CheckResult,
+  type League,
   type RankedEntry,
 } from "../lib/leaderboard";
 
@@ -184,6 +185,24 @@ function LeagueLegend() {
   );
 }
 
+function LeagueFilter({ league, user }: { league: League | null; user?: string }) {
+  return (
+    <div className="lb-filter" role="group" aria-label="Filter by league">
+      {[null, ...LEAGUES].map((l) => (
+        <button
+          key={l ?? "all"}
+          type="button"
+          className="chip"
+          aria-pressed={league === l}
+          onClick={() => navigate({ name: "leaderboard", league: l ?? undefined, user }, { replace: true, scroll: false })}
+        >
+          {l ? LEAGUE_LABELS[l] : "All"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: number; result: CheckResult | null }) {
   const earned = new Set(entry?.badges.map((b) => b.id));
   return (
@@ -269,7 +288,9 @@ export default function LeaderboardPage() {
   useDocumentTitle("Leaderboard");
   const qc = useQueryClient();
   const route = useRoute();
-  const sharedLogin = route.name === "leaderboard" ? route.user?.toLowerCase() ?? null : null;
+  const sharedUser = route.name === "leaderboard" ? route.user : undefined;
+  const sharedLogin = sharedUser?.toLowerCase() ?? null;
+  const league = (route.name === "leaderboard" && route.league) || null;
   const { data: session, error: sessionError } = authClient.useSession();
   // Sessions from before the login fix carry no GitHub login; they still count as signed in.
   const signedIn = !!session?.user;
@@ -289,13 +310,19 @@ export default function LeaderboardPage() {
 
   const meLogin = login?.toLowerCase() ?? null;
   const board = useQuery({
-    queryKey: ["leaderboard", LIMIT, meLogin],
-    queryFn: ({ signal }) => fetchBoard(LIMIT, meLogin, signal),
+    queryKey: ["leaderboard", LIMIT, meLogin, league],
+    queryFn: ({ signal }) => fetchBoard(LIMIT, meLogin, signal, league),
+    // Going back to a league loads it again, instead of showing its old rows as live.
+    staleTime: 0,
     refetchInterval: 20_000,
     refetchIntervalInBackground: false,
     meta: { persist: false },
     retry: (n, e) => !(e instanceof LeaderboardApiError && e.status === 503) && n < 2,
   });
+
+  // Your entry and the total don't depend on the league: keep them while another one loads or fails.
+  const [latest, setLatest] = useState(board.data);
+  if (board.data && board.data !== latest) setLatest(board.data);
 
   const check = useMutation({
     mutationFn: ({ username, dev = false }: { username: string; dev?: boolean }) => checkMyRank(username, dev),
@@ -329,24 +356,24 @@ export default function LeaderboardPage() {
   const top = board.data?.top ?? [];
   const meInTop = !!me && top.some((e) => e.login === me);
   // Freshest first: the board (refreshes every 20 s), then the last check.
-  const myEntry = (me && top.find((e) => e.login === me)) || board.data?.me || result?.entry || null;
-  // The primary query is always for the signed-in reader. A separate, public
-  // lookup retrieves a shared user beyond the top 50 without replacing "You".
+  const myEntry = (me && top.find((e) => e.login === me)) || (latest?.me?.login === me && latest?.me) || result?.entry || null;
+  // The primary query belongs to the reader. Look up the linked user separately,
+  // even outside the current league, without changing the reader's card.
   const sharedInTop = !!sharedLogin && top.some((e) => e.login === sharedLogin);
   const sharedIsMe = !!sharedLogin && sharedLogin === me;
   const sharedBoard = useQuery({
     queryKey: ["leaderboard", "shared", sharedLogin],
     queryFn: ({ signal }) => fetchBoard(1, sharedLogin, signal),
-    enabled: !!sharedLogin && !!board.data && !sharedInTop && sharedLogin !== meLogin && !sharedIsMe,
+    enabled: !!sharedLogin && !!board.data && !sharedInTop && !sharedIsMe,
     meta: { persist: false },
   });
   const sharedEntry = sharedIsMe ? myEntry : sharedBoard.data?.me ?? null;
   const extraEntries = [myEntry && !meInTop ? myEntry : null, sharedEntry && !sharedInTop && !sharedIsMe ? sharedEntry : null]
-    .filter((entry): entry is RankedEntry => entry !== null)
+    .filter((entry): entry is RankedEntry => entry !== null && (!league || entry.league === league))
     .sort((a, b) => a.rank - b.rank);
   const sharedRow = useRef<HTMLAnchorElement>(null);
   const scrolledLogin = useRef<string | null>(null);
-  const hasSharedRow = sharedInTop || extraEntries.some((e) => e.login === sharedLogin);
+  const hasSharedRow = !!board.data && !board.isError && (sharedInTop || extraEntries.some((e) => e.login === sharedLogin));
   useEffect(() => {
     if (!sharedLogin || !hasSharedRow) {
       scrolledLogin.current = null;
@@ -483,17 +510,21 @@ export default function LeaderboardPage() {
         <div className="lb-layout">
         <section className="lb-board" aria-labelledby="lb-board-title">
           <div className="lb-board__head">
-            <h2 id="lb-board-title">Top {LIMIT}</h2>
+            <h2 id="lb-board-title">
+              Top {LIMIT}
+              {league && ` in ${LEAGUE_LABELS[league]}`}
+            </h2>
             <span className="lb-live">
               <Radio size={14} aria-hidden /> Live
-              {board.data && <> · {formatNumber(board.data.total)} developers</>}
+              {latest && <> · {formatNumber(latest.total)} developers</>}
               {board.dataUpdatedAt > 0 && <> · updated {formatRelative(new Date(board.dataUpdatedAt).toISOString())}</>}
             </span>
           </div>
+          <LeagueFilter league={league} user={sharedUser} />
           <LeagueLegend />
 
           {sharedLogin && !hasSharedRow && board.data && (sharedIsMe ? !board.isFetching : sharedBoard.isFetched) && (
-            <p className="lb-notice" role="status">{sharedBoard.isError ? "Couldn't load the shared rank." : `@${sharedLogin} isn't on the board yet.`}</p>
+            <p className="lb-notice" role="status">{sharedBoard.isError ? "Couldn't load the shared rank." : sharedEntry && league && sharedEntry.league !== league ? `@${sharedLogin} isn't in the ${LEAGUE_LABELS[league]} league.` : `@${sharedLogin} isn't on the board yet.`}</p>
           )}
           {board.isPending ? (
             <ol className="lb-list" aria-busy="true">
@@ -507,6 +538,8 @@ export default function LeaderboardPage() {
             <p className="lb-empty">The leaderboard isn't set up on this deployment yet.</p>
           ) : board.isError ? (
             <p className="lb-empty">Couldn't load the leaderboard. It'll retry in a few seconds.</p>
+          ) : top.length === 0 && extraEntries.length === 0 && league ? (
+            <p className="lb-empty">No one is in the {LEAGUE_LABELS[league]} league right now.</p>
           ) : top.length === 0 && extraEntries.length === 0 ? (
             <p className="lb-empty">No one is on the board yet. Check your rank and be the first.</p>
           ) : (
@@ -524,7 +557,7 @@ export default function LeaderboardPage() {
           )}
         </section>
         <div ref={cardRef} className={`lb-me-wrap${myEntry ? " has-entry" : ""}`}>
-          <MyCard entry={myEntry} total={board.data?.total ?? result?.total ?? 0} result={result} />
+          <MyCard entry={myEntry} total={latest?.total ?? result?.total ?? 0} result={result} />
         </div>
         </div>
       </main>

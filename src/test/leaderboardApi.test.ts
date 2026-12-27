@@ -83,6 +83,17 @@ describe("leaderboard API", () => {
     expect(res.headers.get("cache-control")).toContain("s-maxage=10");
   });
 
+  it("accepts a league in any case and refuses an unknown one", async () => {
+    const api = await load({});
+    const get = (q: string) => api.GET(new Request(`https://gitbuddy.test/api/leaderboard?league=${q}`));
+    expect((await get("Comet")).status).toBe(200);
+    expect((await get("")).status).toBe(200);
+    const bad = await get("gold");
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toMatchObject({ error: "invalid_league" });
+    expect(bad.headers.get("cache-control")).toBe("no-store");
+  });
+
   it("rejects other methods", async () => {
     const api = await load({});
     const res = await api.handle(new Request("https://gitbuddy.test/api/leaderboard", { method: "DELETE" }));

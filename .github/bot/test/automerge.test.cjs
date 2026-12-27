@@ -19,7 +19,7 @@ function fakeGithub({ pr = {}, comments = [], reviews = [], files = ["src/lib/fo
   const lists = {
     comments: comments.map((c) => (typeof c === "string" ? { user: { login: L.BOT_LOGIN }, body: c } : c)),
     reviews,
-    files: files.map((filename) => ({ filename })),
+    files: files.map((f) => (typeof f === "string" ? { filename: f } : f)),
     checks: checks.map(([name, conclusion], i) => ({ name, status: conclusion ? "completed" : "in_progress", conclusion, started_at: `2026-01-01T00:0${i}:00Z` })),
   };
   const rest = {
@@ -66,6 +66,14 @@ test("protected paths need a maintainer", async () => {
   const r = await tryMerge(github, core, repo, 7);
   assert.equal(r.merged, false);
   assert.match(r.why, /protected/);
+});
+
+test("renaming a protected file away still needs a maintainer", async () => {
+  const { github, calls } = fakeGithub({ comments: [approve], files: [{ filename: "src/lib/old.ts", previous_filename: "api/auth.ts" }] });
+  const r = await tryMerge(github, core, repo, 7);
+  assert.equal(r.merged, false);
+  assert.match(r.why, /protected/);
+  assert.equal(calls.merged, false);
 });
 
 test("maintainer label merges protected changes", async () => {

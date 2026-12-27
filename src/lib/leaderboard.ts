@@ -1,4 +1,5 @@
 import type { CheckResult, RankedEntry } from "../server/leaderboard";
+import type { League } from "../server/scoring";
 import { authClient } from "./authClient";
 import { buildPath } from "./router";
 
@@ -58,8 +59,8 @@ async function parse<T>(res: Response): Promise<T> {
   return body as T;
 }
 
-export async function fetchBoard(limit = 50, user?: string | null, signal?: AbortSignal): Promise<Board> {
-  const q = `limit=${limit}${user ? `&user=${encodeURIComponent(user)}` : ""}`;
+export async function fetchBoard(limit = 50, user?: string | null, signal?: AbortSignal, league?: League | null): Promise<Board> {
+  const q = `limit=${limit}${user ? `&user=${encodeURIComponent(user)}` : ""}${league ? `&league=${league}` : ""}`;
   return parse<Board>(await fetch(`/api/leaderboard?${q}`, { signal }));
 }
 

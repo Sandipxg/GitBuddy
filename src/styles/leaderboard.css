@@ -770,6 +770,12 @@
 .lb-embed__head {
   justify-content: flex-end;
 }
+.lb-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.6rem;
+}
 .lb-leagues {
   margin-bottom: 0.6rem;
   color: var(--text-muted);
@@ -810,14 +816,14 @@
     grid-template-columns: minmax(0, 1fr) 22rem;
   }
   .lb-list {
-    max-height: calc(100vh - 17rem);
+    max-height: calc(100vh - 19.5rem);
     min-height: 16rem;
     overflow-y: auto;
     padding-right: 0.25rem;
     scrollbar-width: thin;
   }
   .lb-leagues[open] + .lb-list {
-    max-height: calc(100vh - 21rem);
+    max-height: calc(100vh - 23.5rem);
   }
   .lb-me-wrap {
     max-height: calc(100vh - 6rem);

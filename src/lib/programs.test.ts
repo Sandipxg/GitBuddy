@@ -11,6 +11,9 @@ describe("programs", () => {
       expect(p.issueScope).toMatch(/label:/);
     }
     expect(findProgram("cncf")?.short).toBe("CNCF");
+    expect(findProgram("lfx-mentorship")?.short).toBe("LFX");
+    expect(findProgram("outreachy")?.short).toBe("Outreachy");
+    expect(findProgram("mlh-fellowship")?.short).toBe("MLH");
     expect(findProgram("nope")).toBeUndefined();
   });
 
@@ -30,5 +33,11 @@ describe("programs", () => {
     // Past GSoC participation alone doesn't claim current membership.
     expect(programsForRepo("sympy/sympy", []).map((p) => p.id)).toEqual([]);
     expect(programsForRepo("sympy/sympy", ["gsoc"]).map((p) => p.id)).toEqual(["gsoc"]);
+    // LFX Mentorship, Outreachy, and MLH Fellowship require explicit evidence.
+    expect(programsForRepo("someone/app", ["lfx-mentorship"]).map((p) => p.id)).toEqual(["lfx-mentorship"]);
+    expect(programsForRepo("someone/app", ["outreachy"]).map((p) => p.id)).toEqual(["outreachy"]);
+    expect(programsForRepo("someone/app", ["mlh-fellowship"]).map((p) => p.id)).toEqual(["mlh-fellowship"]);
+    expect(programsForRepo("MLH-Fellowship/orientation-project", []).map((p) => p.id)).toEqual(["mlh-fellowship"]);
+    expect(programsForRepo("someone/app", []).map((p) => p.id)).toEqual([]);
   });
 });

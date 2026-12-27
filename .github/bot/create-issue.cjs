@@ -11,7 +11,7 @@ module.exports = async ({ github, context, core }) => {
   if (draft.skip) return core.info(`Claude skipped today: ${draft.reason || "no reason given"}`);
 
   const title = draft.title.trim().slice(0, 120);
-  const body = draft.body.replace(/<!--[\s\S]*?-->/g, "").trim().slice(0, 12000);
+  const body = L.cleanPosted(draft.body, 12000);
   if (title.length < 10 || body.length < 80) return core.setFailed("Issue draft is too short");
 
   const all = await github.paginate(github.rest.issues.listForRepo, { ...repo, state: "all", per_page: 100 });
