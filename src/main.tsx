@@ -21,16 +21,10 @@ import "./styles/polish.css";
 import App from "./App";
 import { removeLegacyToken } from "./stores/settings";
 
-{
-  const key = "gpa-theme";
-  const stored = localStorage.getItem(key);
-  document.documentElement.dataset.theme =
-    stored === "light" || stored === "dark"
-      ? stored
-      : window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
-}
+import { initializeTheme } from "./hooks/useTheme";
+
+const disposeTheme = initializeTheme();
+if (import.meta.hot) import.meta.hot.dispose(disposeTheme);
 
 removeLegacyToken();
 

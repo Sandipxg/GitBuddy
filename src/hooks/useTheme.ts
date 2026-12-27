@@ -1,44 +1,44 @@
-import { useState, useCallback, useLayoutEffect } from "react";
+import { create } from "zustand";
 
 const STORAGE_KEY = "gpa-theme";
-
-function readTheme(): Theme {
-  if (typeof window === "undefined") return "dark";
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored === "light" || stored === "dark") return stored;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
-}
-
 export type Theme = "light" | "dark";
 
-function applyTheme(theme: Theme) {
-  document.documentElement.dataset.theme = theme;
+function storedTheme() {
+  const value = localStorage.getItem(STORAGE_KEY);
+  return value === "light" || value === "dark" ? value : null;
 }
 
-export function useTheme() {
-  const [theme, setThemeState] = useState(readTheme);
+interface ThemeState {
+  theme: Theme;
+  setTheme: (next: Theme) => void;
+  toggleTheme: () => void;
+}
 
-  useLayoutEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
-
-  const setTheme = useCallback((next: Theme) => {
+export const useTheme = create<ThemeState>((set, get) => ({
+  theme: "dark",
+  setTheme(next) {
     if (next !== "light" && next !== "dark") return;
     localStorage.setItem(STORAGE_KEY, next);
-    setThemeState(next);
-    applyTheme(next);
-  }, []);
+    set({ theme: next });
+  },
+  toggleTheme() {
+    get().setTheme(get().theme === "dark" ? "light" : "dark");
+  },
+}));
 
-  const toggleTheme = useCallback(() => {
-    setThemeState((t) => {
-      const next: Theme = t === "dark" ? "light" : "dark";
-      localStorage.setItem(STORAGE_KEY, next);
-      applyTheme(next);
-      return next;
-    });
-  }, []);
-
-  return { theme, setTheme, toggleTheme };
+/** Run before React mounts so the first paint uses the selected theme. */
+export function initializeTheme() {
+  const system = window.matchMedia("(prefers-color-scheme: dark)");
+  const sync = () => {
+    useTheme.setState({ theme: storedTheme() ?? (system.matches ? "dark" : "light") });
+  };
+  const unsubscribe = useTheme.subscribe(({ theme }) => {
+    document.documentElement.dataset.theme = theme;
+  });
+  sync();
+  system.addEventListener("change", sync);
+  return () => {
+    unsubscribe();
+    system.removeEventListener("change", sync);
+  };
 }
