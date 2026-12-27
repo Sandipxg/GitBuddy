@@ -72,7 +72,13 @@ describe("ContributionGraph", () => {
 
     expect(await screen.findByText("12 contributions in the last year")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "octocat's GitHub contribution calendar" })).toBeInTheDocument();
-    expect(screen.getByText("4 contributions on May 4, 2026")).toBeInTheDocument();
+    const date = new Date("2026-05-04T00:00:00Z").toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    expect(screen.getByText(`4 contributions on ${date}`)).toBeInTheDocument();
   });
 
   it("shows empty message on 404 without flashing fallback image", async () => {

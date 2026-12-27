@@ -70,6 +70,17 @@ curl -s https://reactbits.dev/r/<Name>-TS-CSS.json
 ## CI
 `.github/workflows/ci.yml` runs lint → typecheck → test → build on every pull request and on pushes to `main`.
 
+### Lighthouse CI
+The same workflow audits the production build on desktop at `/` and `/signin`, with three runs per page and GPU acceleration disabled. It fails if the median Performance score is below 85, Accessibility is below 95, or a page's combined JavaScript transfer is over 250 KB. The Lighthouse report link is added to the CI job summary.
+
+CI uploads reports to Lighthouse's temporary public storage so the link can be opened without a token; anyone with the link can view it and the reports expire after a few days. For a local run that keeps reports on your machine:
+
+```bash
+npm ci
+npm run build
+npm run lighthouse -- --upload.target=filesystem
+```
+
 ## Deploy
 Vercel deploys `main` automatically: the Vite build in `dist/` plus one serverless function, `api/auth.ts`.
 1. Create the production GitHub OAuth App (above).
