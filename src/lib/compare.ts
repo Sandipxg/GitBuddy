@@ -54,3 +54,79 @@ export function tally(a: Record<MetricKey, number>, b: Record<MetricKey, number>
   }
   return result;
 }
+
+function sideLabel(side: Side, firstLogin: string, secondLogin: string): string {
+  if (side === "first") return firstLogin;
+  if (side === "second") return secondLogin;
+  return "Tie";
+}
+
+function sanitizeSegment(name: string): string {
+  const s = name.replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "");
+  return s.slice(0, 80) || "export";
+}
+
+export function escapeCsvCell(value: string | number): string {
+  const str = String(value);
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function comparisonExportFilename(
+  firstLogin: string,
+  secondLogin: string,
+  ext: "json" | "csv",
+  date = new Date()
+): string {
+  const a = sanitizeSegment(firstLogin);
+  const b = sanitizeSegment(secondLogin);
+  const ymd = date.toISOString().slice(0, 10);
+  return `github-comparison-${a}-vs-${b}-${ymd}.${ext}`;
+}
+
+export function buildComparisonExport(
+  first: GitHubProfile,
+  second: GitHubProfile,
+  generatedAt = new Date().toISOString()
+) {
+  const a = compareValues(first);
+  const b = compareValues(second);
+  return {
+    generatedAt,
+    source: "https://api.github.com",
+    developers: {
+      first: {
+        login: first.user.login,
+        name: first.user.name,
+        html_url: first.user.html_url,
+      },
+      second: {
+        login: second.user.login,
+        name: second.user.name,
+        html_url: second.user.html_url,
+      },
+    },
+    tally: tally(a, b),
+    overallWinner: sideLabel(winner(a.score, b.score), first.user.login, second.user.login),
+    metrics: COMPARE_METRICS.map((m) => ({
+      key: m.key,
+      label: m.label,
+      first: a[m.key],
+      second: b[m.key],
+      winner: m.key === "following" ? null : sideLabel(winner(a[m.key], b[m.key]), first.user.login, second.user.login),
+    })),
+  };
+}
+
+export function buildComparisonCsv(first: GitHubProfile, second: GitHubProfile): string {
+  const a = compareValues(first);
+  const b = compareValues(second);
+  const header = ["metric", first.user.login, second.user.login, "winner"].map(escapeCsvCell).join(",");
+  const rows = COMPARE_METRICS.map((m) => {
+    const win = m.key === "following" ? "" : sideLabel(winner(a[m.key], b[m.key]), first.user.login, second.user.login);
+    return [m.label, a[m.key], b[m.key], win].map(escapeCsvCell).join(",");
+  });
+  return [header, ...rows].join("\n");
+}

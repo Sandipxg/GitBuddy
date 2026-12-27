@@ -3,6 +3,7 @@ import EmptyState from "../components/EmptyState";
 import { useEffect, useRef, useState } from "react";
 import ComparisonSearch from "../components/ComparisonSearch";
 import ComparisonMetrics from "../components/ComparisonMetrics";
+import ExportComparisonButtons from "../components/ExportComparisonButtons";
 import ExportPdfButton from "../components/ExportPdfButton";
 import ShareButton from "../components/ShareButton";
 import { RecentComparisons } from "../components/RecentSearches";
@@ -46,6 +47,7 @@ export default function ComparisonView({ first, second }: { first: string | null
         {both && (
           <div className="hero-pdf-row hero-pdf-row--wide">
             <ShareButton url={absoluteUrl({ name: "compare", first, second })} title={`${first} vs ${second}`} />
+            <ExportComparisonButtons first={a.data} second={b.data} />
             <ExportPdfButton
               targetRef={pdfRef}
               filename={`github-comparison-${safeFilenameSegment(first)}-vs-${safeFilenameSegment(second)}.pdf`}
