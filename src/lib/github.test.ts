@@ -2,6 +2,7 @@ import {
   CONTRIBUTION_META_REPOS,
   describeError,
   fetchContributions,
+  fetchEvents,
   fetchProfile,
   fetchRateLimit,
   GitHubApiError,
@@ -375,5 +376,28 @@ describe("fetchProfile", () => {
     await expect(fetchProfile("x", { fetchImpl: fetchImpl as typeof fetch })).rejects.toMatchObject({
       kind: "network",
     });
+  });
+});
+
+describe("fetchEvents", () => {
+  it("fetches public events in a single request and handles non-array payloads", async () => {
+    const events = [{ id: "1", type: "WatchEvent", repo: { name: "octo/repo" }, created_at: "2026-12-27T00:00:00Z" }];
+    const fetchImpl = vi.fn(async (_url: string | URL | Request) => jsonResponse(events));
+
+    const result = await fetchEvents("@octocat", { fetchImpl: fetchImpl as typeof fetch });
+    expect(result).toEqual(events);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(String(fetchImpl.mock.calls[0][0])).toContain("/users/octocat/events/public?per_page=30");
+
+    const nonArrayFetch = vi.fn(async () => jsonResponse({ unexpected: true }));
+    await expect(fetchEvents("octocat", { fetchImpl: nonArrayFetch as typeof fetch })).resolves.toEqual([]);
+  });
+
+  it("rejects invalid usernames without making a request", async () => {
+    const fetchImpl = vi.fn();
+    await expect(fetchEvents("not valid", { fetchImpl: fetchImpl as typeof fetch })).rejects.toMatchObject({
+      kind: "invalid",
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

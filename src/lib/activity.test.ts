@@ -75,8 +75,12 @@ describe("groupEventsByDay", () => {
     const grouped = groupEventsByDay(events);
     expect(grouped).toHaveLength(2);
     expect(grouped[0].date).toBe("2026-12-27");
+    expect(grouped[0].label).toContain("27");
+    expect(grouped[0].label).toContain("2026");
     expect(grouped[0].items.map((i) => i.id)).toEqual(["1", "2"]);
     expect(grouped[1].date).toBe("2026-12-26");
+    expect(grouped[1].label).toContain("26");
+    expect(grouped[1].label).toContain("2026");
     expect(grouped[1].items.map((i) => i.id)).toEqual(["4"]);
   });
 });

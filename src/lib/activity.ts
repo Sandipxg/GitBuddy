@@ -131,7 +131,7 @@ export function groupEventsByDay(events: readonly GitHubEvent[]): ActivityDay[] 
   }
   return Array.from(days.entries()).map(([date, items]) => ({
     date,
-    label: formatDate(`${date}T00:00:00Z`, { month: "short", day: "numeric", year: "numeric" }),
+    label: formatDate(`${date}T00:00:00Z`, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }),
     items,
   }));
 }
