@@ -77,7 +77,7 @@ describe("ContributionGraph", () => {
       timeZone: "UTC",
     });
 
-    expect(await screen.findByText("12 contributions in the last year")).toBeInTheDocument();
+    expect(await screen.findByText(`${(12).toLocaleString()} contributions in the last year`)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "octocat's GitHub contribution calendar" })).toBeInTheDocument();
     expect(screen.getByText(`4 contributions on ${expectedDate}`)).toBeInTheDocument();
   });
