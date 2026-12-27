@@ -1,4 +1,4 @@
-import { auditRepos, computeTotals, getPersona, getTier, languageStats, scoreBreakdown } from "../lib/analytics";
+import { auditRepos, computeTotals, getPersona, getTier, languageStats, normalizedScore, scoreBreakdown } from "../lib/analytics";
 import { achievements } from "../lib/insights";
 import type { GitHubProfile } from "../lib/types";
 
@@ -13,6 +13,7 @@ export default function ExportDataButton({ profile }: { profile: GitHubProfile }
       user,
       summary: {
         score: breakdown.total,
+        normalizedScore: normalizedScore(breakdown.total),
         scoreBreakdown: breakdown.parts,
         tier: getTier(breakdown.total).name,
         persona: getPersona(repos),

@@ -187,9 +187,10 @@ Issue queries add `is:open no:assignee archived:false`, newest first. Filters (`
 
 ### Developer score
 ```
-score = stars × 2 + forks + followers + original (non-fork) repos × 3
+points = stars × 2 + forks + followers + original (non-fork) repos × 3
+normalizedScore = Math.round(100 * (1 - Math.exp(-Math.log10(1 + points) / 2.2)))
 ```
-Implemented once in `scoreBreakdown()` and used by both analyzer and comparison ([D-006](./Decisions.md#d-006--one-developer-score-everywhere)).
+Implemented once in `scoreBreakdown()` and `normalizedScore()` in `src/lib/analytics.ts`, and used by both analyzer and comparison ([D-006](./Decisions.md#d-006--one-developer-score-everywhere)). Raw points are shown underneath the `0–100` headline score and determine tiers:
 
 | Tier | Score above |
 |---|---|

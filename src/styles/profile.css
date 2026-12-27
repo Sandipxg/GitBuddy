@@ -165,6 +165,17 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
 }
+.score-badge__scale {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.score-badge__raw {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.1rem;
+}
 .score-badge p {
   margin-top: 0.2rem;
   padding: 0.15rem 0.65rem;

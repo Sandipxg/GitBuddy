@@ -65,7 +65,7 @@ Analyse any public GitHub profile, put two developers side by side, ask **Repo B
 ## Features
 
 **Profile analyzer** (`/analyze/:user`)
-- **Developer score and tier.** Score = stars × 2 + forks + followers + original repos × 3. The page shows the breakdown and your progress to the next tier.
+- **Developer score and tier.** Raw points = stars × 2 + forks + followers + original repos × 3, mapped onto a log-scaled `0–100` headline score (`normalizedScore`). The page shows both numbers, the point breakdown, and your progress to the next tier.
 - **Highlights.** Achievements earned from real data (Mega star, Influencer, Polyglot, Veteran, On fire, and others) plus your top three original repositories.
 - **Charts.**
   - Language mix (donut chart and bars).

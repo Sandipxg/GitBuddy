@@ -6,7 +6,7 @@ import { PrimaryCta, SiteFooter, SiteNav } from "../components/SiteChrome";
 import GithubIcon from "../components/GithubIcon";
 import { TOOLS } from "../components/tools";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { SCORE_WEIGHTS, TIERS } from "../lib/analytics";
+import { normalizedScore, SCORE_WEIGHTS, TIERS } from "../lib/analytics";
 import { onNavClick } from "../lib/navClick";
 import { PROGRAMS } from "../lib/programs";
 import { buildPath } from "../lib/router";
@@ -67,7 +67,7 @@ const FAQ = [
   },
   {
     q: "How is the developer score calculated?",
-    a: "Stars, forks, followers and original repositories, each with a published weight. Every analysis shows exactly where the points come from.",
+    a: "Stars, forks, followers and original repositories, each with a published weight, then mapped onto a log-scaled 0–100 score. Every analysis shows both the 0–100 score and the raw points.",
   },
   {
     q: "How does Repo Buddy decide if a repo is beginner friendly?",
@@ -435,17 +435,17 @@ export default function Landing() {
             <div>
               <span className="eyebrow">Transparent scoring</span>
               <h2>No black box</h2>
-              <p>The developer score is a published formula. Every analysis shows where each point comes from, and comparisons use the same maths.</p>
+              <p>The developer score is a published formula: raw points are mapped onto a log-scaled 0–100 score so every account is easy to compare, with full point breakdowns underneath.</p>
             </div>
             <div className="lp-formula">
               <code>
-                score = stars × {SCORE_WEIGHTS.stars} + forks + followers + original repos × {SCORE_WEIGHTS.originalRepos}
+                points = stars × {SCORE_WEIGHTS.stars} + forks + followers + original repos × {SCORE_WEIGHTS.originalRepos} · score = 100 × (1 − e^(−log10(1 + points) / 2.2))
               </code>
               <ol>
                 {[...TIERS].reverse().map((t) => (
                   <li key={t.id} className={`tier--${t.id}`}>
                     <strong>{t.name}</strong>
-                    <span>{Number.isFinite(t.above) ? `> ${t.above}` : "0+"}</span>
+                    <span>{Number.isFinite(t.above) ? `> ${t.above} pts (${normalizedScore(t.above + 1)}/100+)` : "0+ pts"}</span>
                   </li>
                 ))}
               </ol>
