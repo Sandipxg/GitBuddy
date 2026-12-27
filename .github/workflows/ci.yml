@@ -26,3 +26,7 @@ jobs:
       - name: GitBuddy Bot tests
         run: node --test .github/bot/test/*.test.cjs
       - run: npx vite build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E smoke tests
+        run: npm run e2e -- --trace off
