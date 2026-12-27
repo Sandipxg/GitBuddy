@@ -10,6 +10,7 @@ import TimelineChart from "./TimelineChart";
 import RepoAuditPanel from "./RepoAuditPanel";
 import RepoList from "./RepoList";
 import Skeleton from "./Skeleton";
+import ActivityFeed from "./ActivityFeed";
 import ContributionGraph from "./ContributionGraph";
 import ErrorState from "./ErrorState";
 import Highlights from "./Highlights";
@@ -216,6 +217,7 @@ export default function ProfileCard({ username, onExportReady }: Props) {
       <div className="analysis-insights">
         <Highlights profile={data} />
         <ContributionGraph username={user.login} />
+        <ActivityFeed username={user.login} />
         <div className="card-vignette analysis-chart-panel">
           <LanguageChart repos={repos} />
         </div>
