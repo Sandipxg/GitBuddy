@@ -34,6 +34,67 @@ export const LIMITS = {
   blockSec: 24 * 60 * 60,
 } as const;
 
+const BOARD_TTL_MS = 5_000;
+
+interface BoardCache {
+  ranked: RankedEntry[] | null;
+  expiresAt: number;
+  version: number;
+  inflight: Promise<RankedEntry[]> | null;
+}
+
+const boardCaches = new WeakMap<Store, BoardCache>();
+
+function getCache(store: Store): BoardCache {
+  let cache = boardCaches.get(store);
+  if (!cache) {
+    cache = { ranked: null, expiresAt: 0, version: 0, inflight: null };
+    boardCaches.set(store, cache);
+  }
+  return cache;
+}
+
+function cloneEntry(entry: RankedEntry): RankedEntry {
+  return { ...entry, badges: entry.badges.map((b) => ({ ...b })) };
+}
+
+function invalidateBoard(store: Store): void {
+  const cache = boardCaches.get(store);
+  if (!cache) return;
+  cache.version += 1;
+  cache.ranked = null;
+  cache.expiresAt = 0;
+  cache.inflight = null;
+}
+
+async function getRankedBoard(store: Store, joinInflight = true): Promise<RankedEntry[]> {
+  const cache = getCache(store);
+  if (cache.ranked && cache.expiresAt > Date.now()) {
+    return cache.ranked;
+  }
+  if (joinInflight && cache.inflight) {
+    return cache.inflight;
+  }
+
+  const version = cache.version;
+  const load = (async () => {
+    try {
+      const ranked = rankAll(await store.all());
+      // Skip writing if an upsert invalidated the cache while this read was in flight.
+      if (cache.version === version) {
+        cache.ranked = ranked;
+        cache.expiresAt = Date.now() + BOARD_TTL_MS;
+      }
+      return ranked;
+    } finally {
+      if (cache.version === version && joinInflight) cache.inflight = null;
+    }
+  })();
+
+  if (joinInflight) cache.inflight = load;
+  return load;
+}
+
 export interface EntryInput extends ActivityStats {
   login: string; // lower-case
   displayLogin: string;
@@ -143,7 +204,7 @@ export async function checkRank(
   const profile = await fetchProfile(login);
   const id = profile.login.toLowerCase();
 
-  const before = rankAll(await store.all()).find((e) => e.login === id);
+  const before = (await getRankedBoard(store, false)).find((e) => e.login === id);
   await store.upsert({
     login: id,
     displayLogin: profile.login,
@@ -158,12 +219,13 @@ export async function checkRank(
     reviews: profile.reviews,
     repos: profile.repos,
   });
-  const ranked = rankAll(await store.all());
+  invalidateBoard(store);
+  const ranked = await getRankedBoard(store);
   const entry = ranked.find((e) => e.login === id);
   if (!entry) throw new Error("Entry missing after upsert");
   if (store.cleanup && Math.random() < 0.05) await store.cleanup().catch(() => {});
   return {
-    entry,
+    entry: cloneEntry(entry),
     total: ranked.length,
     previousRank: before?.rank ?? null,
     checksLeft: Math.max(0, LIMITS.perUserChecks - userHits),
@@ -186,16 +248,22 @@ export async function readBoard(
   league?: League,
 ): Promise<{ top: RankedEntry[]; total: number; me?: RankedEntry | null }> {
   const n = Math.min(50, Math.max(1, Math.floor(limit) || 10));
-  const ranked = rankAll(await store.all());
+  const ranked = await getRankedBoard(store);
   const shown = league ? ranked.filter((e) => e.league === league) : ranked;
-  const board: { top: RankedEntry[]; total: number; me?: RankedEntry | null } = { top: shown.slice(0, n), total: ranked.length };
-  if (user) board.me = ranked.find((e) => e.login === user.toLowerCase()) ?? null;
+  const board: { top: RankedEntry[]; total: number; me?: RankedEntry | null } = {
+    top: shown.slice(0, n).map(cloneEntry),
+    total: ranked.length,
+  };
+  if (user) {
+    const me = ranked.find((e) => e.login === user.toLowerCase());
+    board.me = me ? cloneEntry(me) : null;
+  }
   return board;
 }
 
 /** One user's place on the board (for the README card), or null if they haven't checked their rank. */
 export async function readEntry(store: Store, login: string): Promise<{ entry: RankedEntry; total: number } | null> {
-  const ranked = rankAll(await store.all());
+  const ranked = await getRankedBoard(store);
   const entry = ranked.find((e) => e.login === login.toLowerCase());
-  return entry ? { entry, total: ranked.length } : null;
+  return entry ? { entry: cloneEntry(entry), total: ranked.length } : null;
 }
