@@ -22,7 +22,7 @@ A single-page app with one serverless function. The browser talks directly to th
 ## System overview
 ```mermaid
 flowchart LR
-  U[Browser] --> R[router.ts<br/>/ landing · /app · /analyze/:user · /compare/:a/:b · /repo/:owner/:name · /repo-compare/… · /programs/:id · /contributions/:user]
+  U[Browser] --> R[router.ts<br/>/ landing · /docs · /app · /me · /card/:user · /analyze/:user · /compare/:a/:b · /repo/:owner/:name · /repo-compare/… · /programs/:id · /contributions/:user]
   R --> P[Pages]
   P --> H[useGithubProfile<br/>useRepoInsights · useRepoSearch]
   H --> Q[(TanStack Query cache<br/>sessionStorage)]
@@ -43,13 +43,14 @@ api/
   auth.ts            # Vercel function: Better Auth handler for /api/auth/* (GitHub OAuth, cookie sessions); sessionLogin()
   leaderboard.ts     # Vercel function: GET board, POST rank check for the signed-in user
   card.ts            # Vercel function: SVG rank card for GitHub READMEs
+middleware.ts        # Vercel routing middleware: per-page link previews for preview bots (shareMeta.ts)
 db/
   migrations/        # idempotent SQL for Neon Postgres (leaderboard tables)
 src/
   App.tsx            # landing, /signin, or AuthGate + AppShell + route switch
   main.tsx           # providers (Query persister), theme bootstrap
-  server/            # imported by api/: relative imports need .js extensions (native ESM on Vercel); leaderboard rules (limits, blocks), Pulse scoring, titles and tiered badges, shared icon shapes (icons.ts), badge patch art (patch.ts), SVG card, GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
-  pages/             # Landing (/), SignIn (/signin), Leaderboard (/leaderboard), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
+  server/            # imported by api/: relative imports need .js extensions (native ESM on Vercel); leaderboard rules (limits, blocks), Pulse scoring, titles and tiered badges, shared icon shapes (icons.ts), badge patch art (patch.ts), SVG card and its PNG (cardPng.ts, fonts/), GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
+  pages/             # Landing (/), SignIn (/signin), Leaderboard (/leaderboard), Docs (/docs), Home (/app), MyProfile (/me), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
   components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, HeroBoard (landing live top 3), MovingRibbon (scrolling curved ribbon), leaderboard/ (Medal, RankingGuide), charts, dialogs…)
     reactbits/       #   vendored React Bits sources (TS + CSS): Aurora, CountUp, LogoLoop, RotatingText, ShinyText, SpotlightCard, StarBorder, TiltedCard, GradientText
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard

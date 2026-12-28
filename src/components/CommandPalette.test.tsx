@@ -34,7 +34,7 @@ describe("CommandPalette", () => {
 
     await user.keyboard("{ArrowDown}{Enter}");
 
-    expect(navigate).toHaveBeenCalledWith({ name: "leaderboard" });
+    expect(navigate).toHaveBeenCalledWith({ name: "me" });
   });
 
   it("wraps upward to the last result", async () => {

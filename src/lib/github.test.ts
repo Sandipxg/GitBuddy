@@ -6,6 +6,7 @@ import {
   fetchEvents,
   fetchProfile,
   fetchRateLimit,
+  fetchRepoInsights,
   GitHubApiError,
   MAX_REPOS,
   normalizeUsername,
@@ -416,6 +417,80 @@ describe("fetchEvents", () => {
       kind: "invalid",
     });
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchRepoInsights", () => {
+  const filler = (count: number) => Array.from({ length: count }, (_, i) => ({ name: `area: ${i}` }));
+  const issue = (number: number, label: string) => ({
+    number,
+    title: `Issue ${number}`,
+    html_url: `https://github.com/acme/app/issues/${number}`,
+    created_at: "2026-01-01T00:00:00Z",
+    comments: 0,
+    labels: [{ name: label }],
+  });
+
+  /** Serves a repo with the given labels page, and issues by lower-case label name. */
+  function api(labels: { name: string }[], issuesByLabel: Record<string, () => Response>) {
+    const requested: string[] = [];
+    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/repos/acme/app") {
+        return jsonResponse({
+          id: 1,
+          name: "app",
+          full_name: "acme/app",
+          html_url: "https://github.com/acme/app",
+          owner: { login: "acme", avatar_url: "avatar", type: "Organization" },
+          default_branch: "main",
+          created_at: "2025-01-01T00:00:00Z",
+          updated_at: "2026-01-01T00:00:00Z",
+        });
+      }
+      if (url.pathname.endsWith("/labels")) return jsonResponse(labels);
+      const label = url.searchParams.get("labels");
+      if (label !== null) {
+        requested.push(label);
+        return issuesByLabel[label.toLowerCase()]?.() ?? jsonResponse([]);
+      }
+      return jsonResponse(/languages|community/.test(url.pathname) ? {} : []);
+    });
+    return { requested, fetchImpl: fetchImpl as typeof fetch };
+  }
+
+  it("asks only for the repo's own labels when they fit on one page", async () => {
+    const { requested, fetchImpl } = api([...filler(98), { name: "beginner" }], {
+      beginner: () => jsonResponse([issue(1, "beginner")]),
+    });
+    const { openIssues } = await fetchRepoInsights("acme", "app", { fetchImpl });
+    expect(requested).toEqual(["beginner"]);
+    expect(openIssues?.map((i) => i.number)).toEqual([1]);
+  });
+
+  it("asks for the common labels by name when the first page is full", async () => {
+    const { requested, fetchImpl } = api(filler(100), {
+      "good first issue": () => jsonResponse([issue(2, "good first issue")]),
+      "help wanted": () => jsonResponse([issue(3, "help wanted")]),
+    });
+    const { openIssues } = await fetchRepoInsights("acme", "app", { fetchImpl });
+    expect(requested).toEqual(["good first issue", "help wanted"]);
+    expect(openIssues?.map((i) => i.number)).toEqual([2, 3]);
+  });
+
+  it("does not ask twice for a common label already on a full first page", async () => {
+    const { requested, fetchImpl } = api([...filler(99), { name: "Good First Issue" }], {});
+    await fetchRepoInsights("acme", "app", { fetchImpl });
+    expect(requested).toEqual(["Good First Issue", "help wanted"]);
+  });
+
+  it("keeps the other issues when a common label is missing or fails", async () => {
+    const { fetchImpl } = api([...filler(99), { name: "beginner" }], {
+      beginner: () => jsonResponse([issue(4, "beginner")]),
+      "help wanted": () => jsonResponse({ message: "Validation Failed" }, { status: 422 }),
+    });
+    const { openIssues } = await fetchRepoInsights("acme", "app", { fetchImpl });
+    expect(openIssues?.map((i) => i.number)).toEqual([4]);
   });
 });
 

@@ -11,8 +11,17 @@ describe("patchSvg", () => {
     expect(gold).toContain('id="t-th"');
     expect(gold.match(/<polygon/g)?.length).toBe(2); // two embroidered stars
     expect(legendary).toContain("bp-spin");
-    expect(legendary).toContain("prefers-reduced-motion");
-    expect(legendary).toContain('filter="url(#t-gl)"');
+    expect(legendary).toContain("LEGEND");
+    // Static art: no per-badge animation or SVG filters (they made the board lag).
+    expect(legendary).not.toContain("<style>");
+    expect(legendary).not.toContain("<filter");
+  });
+
+  it("drops invisible details at small sizes", () => {
+    const small = patchSvg({ ...base, tier: 4, size: 24 });
+    const big = patchSvg({ ...base, tier: 4, size: 48 });
+    expect(small.length).toBeLessThan(big.length);
+    expect(small).not.toContain("LEGEND");
   });
 
   it("draws a stitched outline when locked", () => {

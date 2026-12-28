@@ -1,5 +1,37 @@
 # Decisions
 
+## D-028 — Card customization stored on the server
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** The owner wanted users to customize their card (colours, which badges) from a small Customize window.
+- **Decision:** Settings live in a `card_prefs` table (one JSON row per login, validated by `parseCardPrefs`), so the README card and link previews follow them, not just the page. `renderCard` takes the settings; the Customize window renders the real card in the browser with the same function for a live preview, then saves with `POST /api/card` (session cookie, own card only, must be on the board). A link's `?theme=` still wins over the saved theme.
+- **Alternatives considered:** settings in the URL (README links would need editing after every change); browser-only settings (wouldn't reach the README or previews).
+- **Consequences:** README cards update within the CDN cache time (30 minutes).
+
+## D-027 — Card previews as server-rendered PNGs
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** The owner wanted shared cards to show the card as the link preview, before anyone opens the link, while the card page itself stays behind sign-in. Preview images must be PNG or JPEG.
+- **Decision:** `/api/card?format=png` renders the existing card SVG with `@resvg/resvg-js` and five Onest weights bundled in `src/server/fonts` (no system fonts on Vercel). Shares point at `/card/:login` (signed in). For preview bots, `middleware.ts` serves that page's meta with the PNG as `og:image` and a large Twitter card.
+- **Alternatives considered:** `@vercel/og` (would mean redrawing the card in JSX); a headless browser (slow, heavy); a public card page (the owner wants sign-in).
+- **Consequences:** One native dependency in the card function. PNGs are cached like the SVG (30 minutes).
+
+## D-026 — My Profile page and a redesigned rank card
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** The owner wanted the signed-in sidebar to lead to the user's own profile (badges and a shareable card) instead of the public leaderboard, the big rank card moved off the leaderboard, and a better card.
+- **Decision:** `/me` (behind sign-in) shows the card, rank, Pulse breakdown, level and all badges, and can re-check the rank. The card is the server-rendered SVG from `/api/card`, redesigned as a "player card", so what you see is exactly what you share, download as PNG (drawn to a canvas in the browser) or embed in a README. The leaderboard keeps a one-line "you" strip linking to My Profile.
+- **Alternatives considered:** a separate HTML card on the page (would drift from the README card); generating PNGs on the server (needs an image library in the function).
+- **Consequences:** The command palette's first tool is now My Profile; the leaderboard stays in the public nav and links from My Profile.
+
+## D-025 — Link previews through routing middleware, only for preview bots
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** Shared links all previewed as the generic "GitBuddy" page, because the app is a single page with one index.html.
+- **Decision:** A Vercel routing middleware (`middleware.ts`) runs on `/analyze`, `/compare`, `/contributions` and `/repo` links. Only when the user agent is a link-preview bot does it return index.html with that page's title, description and the GitHub avatar as image. People get the untouched static page.
+- **Alternatives considered:** server-rendering every page (a framework change); calling the GitHub API for richer previews (rate limits, slower); generated preview images (more moving parts).
+- **Consequences:** Preview text names the user or repo from the URL only, no live numbers. The logic is pure and unit-tested (`src/server/shareMeta.ts`).
+
 ## D-024 — Remove team dashboards; programs show only live work
 - **Date:** 2026-12-28
 - **Status:** Accepted
@@ -9,6 +41,7 @@
 - **Consequences:** `/team` links now show Not found. Program issue counts are smaller but live.
 
 ## D-023 — Embroidered patch badges and a Legendary tier
+- **Update (2026-12-28):** the Legendary shimmer now runs only on hover; a board full of always-animating patches with SVG blur filters made the page lag.
 - **Date:** 2026-12-28
 - **Status:** Accepted (replaces the round medals of D-022; badge families stay)
 - **Context:** The owner wanted better badge art. Out of twelve proposals on the design canvas (pins, picture medals, photo medals, pixel, stickers, crests, buddies, stamps, polaroids, coins, patches, neon) they picked **C5, embroidered patches**, and asked that bronze look normal, silver good, gold better and a legendary tier feel special.

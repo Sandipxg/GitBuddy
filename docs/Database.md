@@ -85,3 +85,13 @@ Thresholds were set from the real board on 2026-12-28 (median: 17 PRs, 334 commi
 Reading all rows is fine for thousands of entries; past that, cache the ranked board or precompute it on a schedule.
 
 Migrations 002 and 003 each cleared the board, because the stored activity changed meaning; users re-check to rejoin.
+
+
+## `card_prefs` (D-028)
+| Column | Type | Notes |
+|---|---|---|
+| login | text, primary key | references `leaderboard_entries.login`, deleted with it |
+| prefs | jsonb | `{ color, theme, badges, stats }`, validated by `src/server/cardPrefs.ts` |
+| updated_at | timestamptz | |
+
+Migration: `db/migrations/004_card_prefs.sql`.

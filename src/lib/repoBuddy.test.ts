@@ -9,6 +9,7 @@ import {
   languageShares,
   pullStats,
   verdictFor,
+  STAR_RANGES,
 } from "./repoBuddy";
 import { parseRepoRef } from "./github";
 import type { DiscoverRepo, RepoInsights } from "./types";
@@ -200,6 +201,32 @@ describe("buildDiscoverQuery", () => {
       'help-wanted-issues:>=3 stars:100..5000 pushed:>=2026-05-02 archived:false is:public language:"Jupyter Notebook"',
     );
     expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, stars: "1; drop" }, NOW)).toContain("stars:>=10 ");
+  });
+
+  it("uses the chosen minimum for the two counted labels", () => {
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, minIssues: 1 }, NOW)).toMatch(/^good-first-issues:>=1 /);
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, signal: "help-wanted-issues", minIssues: 10 }, NOW)).toMatch(/^help-wanted-issues:>=10 /);
+    // Anything odd falls back to 3.
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, minIssues: 0 }, NOW)).toMatch(/^good-first-issues:>=3 /);
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, minIssues: Number.NaN }, NOW)).toMatch(/^good-first-issues:>=3 /);
+  });
+
+  it("searches beginner topics without a label count, alongside the user's topic", () => {
+    const q = buildDiscoverQuery({ ...DEFAULT_DISCOVER, signal: "first-timers-only", topic: "react" }, NOW);
+    expect(q).toBe("topic:first-timers-only stars:100..5000 pushed:>=2026-05-02 archived:false is:public topic:react");
+    expect(q).not.toContain("issues:>=");
+  });
+
+  it("adds no beginner qualifier for Any, and falls back to good first issue for unknown signals", () => {
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, signal: "any" }, NOW)).toBe(
+      "stars:100..5000 pushed:>=2026-05-02 archived:false is:public",
+    );
+    const unknown = { ...DEFAULT_DISCOVER, signal: "label:anything" as unknown as typeof DEFAULT_DISCOVER.signal };
+    expect(buildDiscoverQuery(unknown, NOW)).toMatch(/^good-first-issues:>=3 /);
+  });
+
+  it("accepts every star range offered in the form", () => {
+    for (const r of STAR_RANGES) expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, stars: r.value }, NOW)).toContain(`stars:${r.value} `);
   });
 });
 

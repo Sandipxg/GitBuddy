@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import type { Entry, EntryInput, Store } from "./leaderboard.js";
+import { parseCardPrefs, type CardPrefs } from "./cardPrefs.js";
 
 /* ----------------------------------------------------------------------------
  * In-memory store: tests and local development without a database.
@@ -9,6 +10,7 @@ export class MemoryStore implements Store {
   private counters = new Map<string, { hits: number; endsAt: number }>();
   private blocks = new Map<string, { until: number; reason: string }>();
   private entries = new Map<string, Entry>();
+  private cards = new Map<string, CardPrefs>();
 
   constructor(private readonly clock: () => number = () => Date.now()) {}
 
@@ -46,6 +48,15 @@ export class MemoryStore implements Store {
 
   async all(): Promise<Entry[]> {
     return [...this.entries.values()].map((e) => ({ ...e }));
+  }
+
+  async getCardPrefs(login: string): Promise<CardPrefs | null> {
+    return this.cards.get(login.toLowerCase()) ?? null;
+  }
+
+  async setCardPrefs(login: string, prefs: CardPrefs): Promise<void> {
+    if (!this.entries.has(login.toLowerCase())) throw new Error("not on the board");
+    this.cards.set(login.toLowerCase(), prefs);
   }
 
   async cleanup(): Promise<void> {
@@ -151,6 +162,17 @@ export class NeonStore implements Store {
         repos = excluded.repos,
         checks = leaderboard_entries.checks + 1,
         last_checked_at = now()`;
+  }
+
+  async getCardPrefs(login: string): Promise<CardPrefs | null> {
+    const rows = (await this.sql`select prefs from card_prefs where login = ${login.toLowerCase()}`) as { prefs: unknown }[];
+    return rows.length ? parseCardPrefs(rows[0].prefs) : null;
+  }
+
+  async setCardPrefs(login: string, prefs: CardPrefs): Promise<void> {
+    await this.sql`
+      insert into card_prefs (login, prefs) values (${login.toLowerCase()}, ${JSON.stringify(prefs)}::jsonb)
+      on conflict (login) do update set prefs = excluded.prefs, updated_at = now()`;
   }
 
   async all(): Promise<Entry[]> {

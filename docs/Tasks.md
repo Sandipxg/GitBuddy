@@ -12,6 +12,18 @@ _Last updated: 2026-12-28_
 - [ ] Recent activity (events API) feed
 
 ## ✅ Done (recent)
+- [x] T-044 My Profile: "Add on your GitHub" copy button replaces the README dropdown (2026-12-28)
+- [x] T-043 Responsive pass: all pages at 360/390/768 px; Compare score label and stacking (2026-12-28)
+- [x] T-042 Compare results cleanup: flat sections, no tiles or nested cards (2026-12-28)
+- [x] T-041 Analyze page cleanup (no nested boxes); Compare start view centred (2026-12-28)
+- [x] T-040 Card customization window; landing Badges and Your card sections (2026-12-28)
+- [x] T-039 Shareable card page with PNG link previews; social icons (2026-12-28)
+- [x] T-038 New launch film in the Demo section (2026-12-28)
+- [x] T-037 Badge shelf: every tier as its own medal, locked ones in black and white (2026-12-28)
+- [x] T-036 My Profile page, card redesign and share options; leaderboard card moved (2026-12-28)
+- [x] T-035 Sharing fixed: copy fallbacks, shared-link sign-in, link previews (2026-12-28)
+- [x] T-034 Docs page (/docs) with the ranking guide; FAQ removed (2026-12-28)
+- [x] T-033 Leaderboard performance and alignment fixes (2026-12-28)
 - [x] T-032 Remove team dashboard, star link and API pill; sidebar regroup; Programs fixed and SWoC added (2026-12-28)
 - [x] T-031 Landing ribbon text moves along the curve (2026-12-28)
 - [x] T-030 Embroidered patch badges with a Legendary tier (2026-12-28)

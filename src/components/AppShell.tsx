@@ -18,6 +18,7 @@ import UserMenu from "./UserMenu";
 
 /** Section and page names for the top bar breadcrumb. */
 function crumbs(route: Route): string[] {
+  if (route.name === "card") return ["Shared card", `@${route.username}`];
   for (const group of NAV) {
     const item = group.items.find((i) => i.match.includes(route.name));
     if (item) return group.title === item.label ? [item.label] : [group.title, item.label];

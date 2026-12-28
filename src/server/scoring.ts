@@ -335,6 +335,33 @@ export function badgeProgress(c: BadgeContext): BadgeProgress[] {
   });
 }
 
+export interface TierState {
+  tier: BadgeTier;
+  threshold: number;
+  /** Name of this tier, e.g. "25 PRs". */
+  label: string;
+  earned: boolean;
+  /** When it unlocks, in words: "Unlocks at 100 PRs (you have 17)". */
+  unlock: string;
+}
+
+/** Every tier of every badge family, earned or not: one medal each on My Profile. */
+export function tierStates(c: BadgeContext): { family: BadgeFamily; value: number | null; tiers: TierState[] }[] {
+  return BADGE_FAMILIES.map((f) => {
+    const value = f.value(c);
+    const tiers = f.thresholds.map((t, i) => {
+      const earned = value !== null && meets(f, value, t);
+      let unlock: string;
+      if (earned) unlock = describe(f, t);
+      else if (f.id === "founder") unlock = "Only for the first 100 developers to join the board";
+      else if (f.id === "rank") unlock = `Unlocks in the ${t === 1 ? "number 1 spot" : `top ${t}`}${value ? ` (you're #${n(value)})` : ""}`;
+      else unlock = `Unlocks at ${f.label(t)}${f.label(t).includes(n(t)) ? "" : ` (${n(t)} ${f.unit})`} · you have ${n(value ?? 0)}`;
+      return { tier: tierAt(f, i), threshold: t, label: f.label(t), earned, unlock };
+    });
+    return { family: f, value, tiers };
+  });
+}
+
 /** Earned badges (the highest tier of each family), gold first, then family order. */
 export function badgesFor(stats: ActivityStats, rank: number | null, joinOrder: number | null = null): Badge[] {
   return badgeProgress({ stats, rank, joinOrder })

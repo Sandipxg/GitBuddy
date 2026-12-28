@@ -5,7 +5,26 @@ const L = require("./lib.cjs");
 module.exports = async ({ github, context, core }) => {
   const config = L.loadConfig();
   const repo = context.repo;
-  const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: Number(process.env.PR_NUMBER) });
+  let { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: Number(process.env.PR_NUMBER) });
+
+  // Contributors' PRs go into the contribution branch; `main` is the owner's deployment branch.
+  if (L.shouldRetarget(pr, config)) {
+    const from = pr.base.ref;
+    try {
+      ({ data: pr } = await github.rest.pulls.update({ ...repo, pull_number: pr.number, base: config.contributionBranch }));
+      await L.comment(
+        github,
+        repo,
+        pr.number,
+        `@${pr.user.login} I've moved this pull request from \`${from}\` to \`${config.contributionBranch}\`. All contributions go into \`${config.contributionBranch}\` (\`${from}\` is the deployment branch). Please base future branches on \`${config.contributionBranch}\` and open pull requests against it. If this one now shows conflicts or unrelated commits, merge \`${config.contributionBranch}\` into your branch.`,
+        "retarget",
+        { from },
+      );
+      core.info(`#${pr.number}: moved from ${from} to ${config.contributionBranch}`);
+    } catch (e) {
+      core.warning(`#${pr.number}: could not move to ${config.contributionBranch}: ${e.message}`);
+    }
+  }
   const author = pr.user.login;
   if (pr.user.type === "Bot") return;
 
