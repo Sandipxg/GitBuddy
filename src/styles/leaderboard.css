@@ -1088,6 +1088,9 @@
 .lb-row__badges {
   gap: 0.3rem;
 }
+.lb-row__badge {
+  display: inline-flex;
+}
 .lb-row__more {
   margin-left: 0.3rem;
   color: var(--text-subtle);
