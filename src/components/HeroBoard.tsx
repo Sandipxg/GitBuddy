@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
 import { authClient } from "../lib/authClient";
 import { onNavClick } from "../lib/navClick";
 import { fetchBoard, LEAGUE_LABELS, type RankedEntry } from "../lib/leaderboard";
@@ -48,12 +47,7 @@ export default function HeroBoard() {
   return (
     <section className="hb" aria-label="Live leaderboard, top 3">
       <div className="hb-head">
-        <div className="hb-head__title">
-          <h2>Top 3</h2>
-          <a className="hb-head__link" href="/leaderboard" onClick={onNavClick({ name: "leaderboard" })}>
-            See the leaderboard <ArrowRight size={14} aria-hidden />
-          </a>
-        </div>
+        <h2>Top 3</h2>
         <span className="hb-live">
           <span aria-hidden /> LIVE
         </span>

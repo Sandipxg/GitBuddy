@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, Check, FileDown, GitPullRequestArrow, Search } from "lucide-react";
-import { PrimaryCta, SiteActions, SiteFooter } from "../components/SiteChrome";
+import { PrimaryCta, SiteFooter, SiteNav } from "../components/SiteChrome";
 import HeroBoard from "../components/HeroBoard";
 import MovingRibbon from "../components/MovingRibbon";
 import { BadgesSection, CardSection } from "../components/LandingShowcase";
@@ -83,13 +83,7 @@ export default function Landing() {
       <a className="skip-link" href="#top">
         Skip to content
       </a>
-
-      {/* No navbar on the landing page: just the GitHub link, theme toggle and sign-in, top right. */}
-      <div className="lp-topbar">
-        <div className="lp-container lp-topbar__inner">
-          <SiteActions />
-        </div>
-      </div>
+      <SiteNav current="landing" />
 
       <main id="top">
         <section className="lp-hero">
@@ -291,7 +285,7 @@ export default function Landing() {
         <CardSection />
       </main>
 
-      <SiteFooter landing />
+      <SiteFooter />
     </div>
   );
 }

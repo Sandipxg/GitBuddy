@@ -71,24 +71,6 @@
   gap: 0.5rem;
 }
 
-/* Landing page only: the actions without the rest of the navbar. Scrolls away with the page. */
-.lp-topbar {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 300;
-  pointer-events: none;
-}
-.lp-topbar__inner {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.5rem;
-  padding-top: 1rem;
-}
-.lp-topbar__inner > * {
-  pointer-events: auto;
-}
-
 /* ----------------------------------------------------------------- hero */
 .lp-hero {
   position: relative;
