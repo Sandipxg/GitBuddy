@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-28 — Moving ribbon
+- The curved ribbon behind the landing hero now scrolls: its words keep moving forward along the curve in a seamless loop (`MovingRibbon`). Paused off screen, static under reduced motion. Phones get the same motion on the short ribbon.
+
 ## 2026-12-28 — Embroidered badges
 - Proposed 12 badge designs in two rounds on the design canvas; the owner picked embroidered patches (C5).
 - New badge art (D-023) in the app and on the README card, with a new **Legendary** tier: bronze plain, silver satin, gold with gold thread and stars, legendary with a shimmering rainbow border, glow, crown star and "LEGEND" ribbon.

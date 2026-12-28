@@ -3,6 +3,9 @@ import { motion } from "motion/react";
 import { ArrowRight, Check, FileDown, GitPullRequestArrow, Search } from "lucide-react";
 import { PrimaryCta, SiteFooter, SiteNav } from "../components/SiteChrome";
 import HeroBoard from "../components/HeroBoard";
+import MovingRibbon from "../components/MovingRibbon";
+
+const RIBBON = "LIVE LEADERBOARD ✦ SWOC SEASON 7 ✦ CHECK YOUR RANK ✦ EARN BADGES ✦ ANALYZE ANY PROFILE ✦ FIND YOUR FIRST PR ✦ ";
 import { TOOLS } from "../components/tools";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { normalizedScore, SCORE_WEIGHTS, TIERS } from "../lib/analytics";
@@ -111,29 +114,25 @@ export default function Landing() {
 
       <main id="top">
         <section className="lp-hero">
-          <svg className="lp-ribbon" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <path id="lp-ribbon-path" d="M -160 790 C 200 650, 560 880, 920 700 S 1320 300, 1620 240" />
-            </defs>
-            <use href="#lp-ribbon-path" className="lp-ribbon__band" />
-            <text className="lp-ribbon__text" dominantBaseline="central">
-              <textPath href="#lp-ribbon-path" startOffset="20">
-                LIVE LEADERBOARD ✦ SWOC SEASON 7 ✦ CHECK YOUR RANK ✦ EARN BADGES ✦ ANALYZE ANY PROFILE ✦ FIND YOUR FIRST PR ✦ LIVE LEADERBOARD
-              </textPath>
-            </text>
-          </svg>
+          <MovingRibbon
+            className="lp-ribbon"
+            id="lp-ribbon-path"
+            viewBox="0 0 1440 900"
+            preserveAspectRatio="xMidYMid slice"
+            d="M -160 790 C 200 650, 560 880, 920 700 S 1320 300, 1620 240"
+            phrase={RIBBON}
+            speed={70}
+          />
           {/* Phones: a shorter curve under the board, where the wide one would be cropped away. */}
-          <svg className="lp-ribbon lp-ribbon--mobile" aria-hidden="true" viewBox="0 0 400 200" preserveAspectRatio="none">
-            <defs>
-              <path id="lp-ribbon-path-m" d="M -40 150 C 60 100, 150 180, 250 120 S 380 40, 460 60" />
-            </defs>
-            <use href="#lp-ribbon-path-m" className="lp-ribbon__band" />
-            <text className="lp-ribbon__text" dominantBaseline="central">
-              <textPath href="#lp-ribbon-path-m" startOffset="10">
-                LIVE LEADERBOARD ✦ SWOC SEASON 7 ✦ CHECK YOUR RANK ✦ EARN BADGES
-              </textPath>
-            </text>
-          </svg>
+          <MovingRibbon
+            className="lp-ribbon lp-ribbon--mobile"
+            id="lp-ribbon-path-m"
+            viewBox="0 0 400 200"
+            preserveAspectRatio="none"
+            d="M -40 150 C 60 100, 150 180, 250 120 S 380 40, 460 60"
+            phrase={RIBBON}
+            speed={35}
+          />
           <div className="lp-container lp-hero__inner">
             <div className="lp-hero__copy">
               <motion.p className="lp-note lp-note--top" variants={fade} initial="hidden" animate="visible">
