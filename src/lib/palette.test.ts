@@ -21,15 +21,15 @@ describe("buildPaletteItems", () => {
   });
 
   it("filters tool and recent results by a case-insensitive substring", () => {
-    const items = buildPaletteItems("LEADER", {
+    const items = buildPaletteItems("PROFILE", {
       ...recents,
-      profiles: [{ login: "leader-user", avatarUrl: "", name: null, viewedAt: 1 }],
+      profiles: [{ login: "profile-fan", avatarUrl: "", name: null, viewedAt: 1 }],
       comparisons: [],
       repos: [],
     }, NAV);
 
-    expect(items.filter((item) => item.kind === "tool").map((item) => item.label)).toEqual(["Leaderboard"]);
-    expect(items.filter((item) => item.kind === "recent").map((item) => item.label)).toEqual(["leader-user"]);
+    expect(items.filter((item) => item.kind === "tool").map((item) => item.label)).toEqual(["My Profile", "Analyze profile", "Compare profiles"]);
+    expect(items.filter((item) => item.kind === "recent").map((item) => item.label)).toEqual(["profile-fan"]);
   });
 
   it("adds a Go to item for usernames and repositories", () => {

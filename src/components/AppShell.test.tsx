@@ -7,7 +7,6 @@ vi.mock("../lib/router", () => ({
   navigate: vi.fn(),
 }));
 vi.mock("./BrandMark", () => ({ default: () => null }));
-vi.mock("./RateLimitIndicator", () => ({ default: () => null }));
 vi.mock("./SettingsDialog", () => ({
   default: ({ open }: { open: boolean }) => (open ? <div role="dialog" aria-label="Settings" /> : null),
 }));
@@ -67,9 +66,9 @@ describe("AppShell command-palette shortcut", () => {
 
     expect(within(trigger).getByText(hint)).toBeInTheDocument();
     if (hasCommandIcon) {
-      expect(trigger.querySelector("svg")).toBeInTheDocument();
+      expect(trigger.querySelector(".cmd-palette-trigger__cmd")).toBeInTheDocument();
     } else {
-      expect(trigger.querySelector("svg")).toBeNull();
+      expect(trigger.querySelector(".cmd-palette-trigger__cmd")).toBeNull();
     }
   });
 

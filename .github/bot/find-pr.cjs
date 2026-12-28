@@ -1,13 +1,22 @@
 // Works out which pull requests a bot-pr.yml run should handle and which of them need a (new) review.
 //  - workflow_run: the PR whose head commit fired the trigger (nothing the trigger produced is trusted)
 //  - workflow_dispatch: the PR given by number, always reviewed
-//  - schedule: a sweep of open PRs whose latest commit has no review yet. This catches PRs from
-//    first-time contributors, whose trigger run waits for a maintainer's approval.
+//  - sweep (schedule, or any CI run finishing): open PRs whose latest commit has no review yet. This
+//    catches PRs from first-time contributors, whose trigger run waits for a maintainer's approval.
+//    GitHub runs schedules hours late, so CI runs (any PR, or a push to main) also start a sweep.
 // Outputs JSON arrays of PR numbers: `hygiene` (checklist and labels) and `review` (Claude review).
 const L = require("./lib.cjs");
 
-const SWEEP_MAX = 3; // reviews per scheduled run
+const SWEEP_MAX = 3; // reviews per sweep
 const SWEEP_QUIET_MINUTES = 15; // leave very fresh pushes to the trigger path
+const TRIGGER_WORKFLOW = ".github/workflows/bot-pr-trigger.yml";
+
+// "dispatch" (one PR by number), "trigger" (the PR whose event fired bot-pr-trigger.yml) or "sweep".
+function runMode(eventName, workflowRun) {
+  if (eventName === "workflow_dispatch") return "dispatch";
+  if (eventName === "workflow_run" && workflowRun?.path === TRIGGER_WORKFLOW) return "trigger";
+  return "sweep";
+}
 
 async function reviewedHead(github, repo, pr) {
   const comments = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: pr.number, per_page: 100 });
@@ -24,7 +33,10 @@ module.exports = async ({ github, context, core }) => {
   const hygiene = [];
   const review = [];
 
-  if (context.eventName === "workflow_dispatch") {
+  const mode = runMode(context.eventName, context.payload.workflow_run);
+  core.info(`Mode: ${mode}`);
+
+  if (mode === "dispatch") {
     const n = Number(process.env.PR_NUMBER);
     if (!Number.isInteger(n) || n <= 0) return core.setFailed("pr_number must be a number");
     const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: n });
@@ -32,7 +44,7 @@ module.exports = async ({ github, context, core }) => {
       hygiene.push(n);
       review.push(n);
     }
-  } else if (context.eventName === "schedule") {
+  } else if (mode === "sweep") {
     const open = await github.paginate(github.rest.pulls.list, { ...repo, state: "open", sort: "created", direction: "asc", per_page: 100 });
     for (const pr of open) {
       if (review.length >= SWEEP_MAX) break;
@@ -62,3 +74,4 @@ module.exports = async ({ github, context, core }) => {
   core.setOutput("hygiene", JSON.stringify(hygiene));
   core.setOutput("review", JSON.stringify(review));
 };
+module.exports.runMode = runMode;

@@ -8,20 +8,17 @@ import { useState, useEffect } from "react";
  * `exportReady` is false until we have a data URL or give up on fetch (HTTPS fallback).
  */
 export function useExportableAvatarSrc(avatarUrl: string) {
-  const [src, setSrc] = useState(avatarUrl || "");
-  const [exportReady, setExportReady] = useState(() => !avatarUrl);
+  // The finished load, tagged with the URL it belongs to. src and exportReady are derived from it
+  // during render, so the effect only sets state from async callbacks (no synchronous resets).
+  const [loaded, setLoaded] = useState<{ url: string; src: string } | null>(null);
 
   useEffect(() => {
-    if (!avatarUrl) {
-      setSrc("");
-      setExportReady(true);
-      return;
-    }
+    if (!avatarUrl) return;
 
     let cancelled = false;
-
-    setExportReady(false);
-    setSrc(avatarUrl);
+    const finish = (src: string) => {
+      if (!cancelled) setLoaded({ url: avatarUrl, src });
+    };
 
     (async () => {
       try {
@@ -31,26 +28,11 @@ export function useExportableAvatarSrc(avatarUrl: string) {
         if (cancelled) return;
 
         const reader = new FileReader();
-        reader.onloadend = () => {
-          if (cancelled) return;
-          if (typeof reader.result === "string") {
-            setSrc(reader.result);
-            setExportReady(true);
-          } else {
-            setSrc(avatarUrl);
-            setExportReady(true);
-          }
-        };
-        reader.onerror = () => {
-          if (cancelled) return;
-          setSrc(avatarUrl);
-          setExportReady(true);
-        };
+        reader.onloadend = () => finish(typeof reader.result === "string" ? reader.result : avatarUrl);
+        reader.onerror = () => finish(avatarUrl);
         reader.readAsDataURL(blob);
       } catch {
-        if (cancelled) return;
-        setSrc(avatarUrl);
-        setExportReady(true);
+        finish(avatarUrl);
       }
     })();
 
@@ -59,5 +41,7 @@ export function useExportableAvatarSrc(avatarUrl: string) {
     };
   }, [avatarUrl]);
 
-  return { src, exportReady };
+  if (!avatarUrl) return { src: "", exportReady: true };
+  if (loaded?.url === avatarUrl) return { src: loaded.src, exportReady: true };
+  return { src: avatarUrl, exportReady: false };
 }

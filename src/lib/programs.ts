@@ -8,7 +8,7 @@
  * eligibility, the current list of participating organizations).
  */
 
-import { Award, Cloud, Code2, Compass, Feather, Flame, Flower2, Globe, HeartHandshake, Sprout, Sun, type LucideIcon } from "lucide-react";
+import { Award, Cloud, Code2, Compass, Feather, Flame, Flower2, Globe, HeartHandshake, Snowflake, Sprout, Sun, type LucideIcon } from "lucide-react";
 
 export interface ProgramLink {
   label: string;
@@ -39,6 +39,11 @@ export interface Program {
   note?: string;
   /** Repo topics that mark membership (for "Part of" badges on repo reports). */
   topics?: RegExp;
+  /**
+   * Only list projects that have open good first issues. Used for topic-based
+   * programs, where anyone can add the topic (awesome-lists, personal repos).
+   */
+  beginnerReposOnly?: boolean;
 }
 
 /** Labels most projects use for newcomer issues (GitHub search OR syntax). */
@@ -88,6 +93,26 @@ export const GSOC_PAST_ORGS = [
 
 export const PROGRAMS: Program[] = [
   {
+    id: "swoc",
+    name: "Social Winter of Code",
+    short: "SWoC",
+    icon: Snowflake,
+    color: "var(--cyan)",
+    kind: "Program",
+    tagline: "A winter open-source program for beginners, with points for merged PRs.",
+    description:
+      "Season 7 runs through the winter of 2026–27: registrations close on 31 December 2026 and coding runs from 1 January to 30 March 2027. Selected projects label issues by difficulty, and merged pull requests earn points on the SWoC leaderboard. GitBuddy is one of the selected projects.",
+    links: [
+      { label: "Official site", url: "https://www.swoc.in/" },
+      { label: "GitBuddy's SWoC issues", url: "https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3ASWoC27" },
+      { label: "How to take part here", url: "https://github.com/Sandipxg/GitBuddy/blob/main/docs/SWOC.md" },
+    ],
+    repoScope: "topic:swoc,swoc27,swoc2026,social-winter-of-code",
+    issueScope: 'label:SWoC27,swoc,swoc27,swoc2026,swoc-2026,"social winter of code"',
+    note: "Register on swoc.in before you start, and comment on an issue to get it assigned. Points only count for issues assigned to you.",
+    topics: /^(swoc|social-winter-of-code)/,
+  },
+  {
     id: "gsoc",
     name: "Google Summer of Code",
     short: "GSoC",
@@ -103,12 +128,13 @@ export const PROGRAMS: Program[] = [
       { label: "Contributor guide", url: "https://google.github.io/gsocguides/student/" },
     ],
     repoScope: "topic:gsoc",
-    issueScope: 'label:gsoc,"google summer of code",gsoc2025,gsoc2026',
+    issueScope: 'label:gsoc,"google summer of code",gsoc2026,gsoc2027',
     orgs: GSOC_PAST_ORGS,
     orgsTitle: "Organizations that mentored in past editions",
     orgsArePast: true,
     note: "The list of organizations changes every year. Check the official site for this year's participants.",
     topics: /^(gsoc|google-summer-of-code)/,
+    beginnerReposOnly: true,
   },
   {
     id: "gssoc",
@@ -123,10 +149,11 @@ export const PROGRAMS: Program[] = [
     links: [
       { label: "Official site", url: "https://gssoc.girlscript.tech/" },
     ],
-    repoScope: "topic:gssoc",
-    issueScope: "label:gssoc,gssoc24,gssoc25,gssoc-ext,GSSoC24,GSSoC25",
+    repoScope: "topic:gssoc,gssoc26,gssoc2026",
+    issueScope: "label:gssoc,gssoc26,gssoc2026,GSSoC26,GSSoC2026,gssoc-26,gssoc-ext,gssoc25,GSSoC25",
     note: "Issues usually need to be assigned by a project admin first. Comment on the issue and wait for assignment.",
     topics: /^gssoc/,
+    beginnerReposOnly: true,
   },
   {
     id: "cncf",
@@ -164,6 +191,7 @@ export const PROGRAMS: Program[] = [
     repoScope: "topic:hacktoberfest",
     issueScope: "label:hacktoberfest",
     topics: /^hacktoberfest/,
+    beginnerReposOnly: true,
   },
   {
     id: "apache",
@@ -199,6 +227,7 @@ export const PROGRAMS: Program[] = [
     repoScope: "topic:first-timers-only",
     issueScope: 'label:"first-timers-only","first timers only","first-timer"',
     topics: /^(first-timers|beginner-friendly)/,
+    beginnerReposOnly: true,
   },
   {
     id: "mozilla",
@@ -305,14 +334,20 @@ export function orgProgramScope(login: string): { repoScope: string; issueScope:
   return { repoScope: `org:${login}`, issueScope: `label:${BEGINNER_LABELS} org:${login}` };
 }
 
-/** Repository search for a program: active, not archived, sorted by stars by the caller. */
-export function programRepoQuery(scope: string, now = Date.now(), activeWithinDays = 180): string {
-  return `${scope} archived:false pushed:>=${sinceDate(activeWithinDays, now)}`;
+/**
+ * Repository search for a program: active, not archived, sorted by stars by the
+ * caller. With `beginnerOnly`, only repositories with open good first issues.
+ */
+export function programRepoQuery(scope: string, now = Date.now(), activeWithinDays = 180, beginnerOnly = false): string {
+  return `${scope} archived:false pushed:>=${sinceDate(activeWithinDays, now)}${beginnerOnly ? " good-first-issues:>=1" : ""}`;
 }
 
-/** Open, unassigned issues for a program. */
-export function programIssueQuery(scope: string): string {
-  return `is:issue is:open no:assignee archived:false ${scope}`;
+/**
+ * Open, unassigned issues for a program that someone touched in the last six
+ * months. Older ones are usually abandoned, and they crowded out live issues.
+ */
+export function programIssueQuery(scope: string, now = Date.now(), activeWithinDays = 180): string {
+  return `is:issue is:open no:assignee archived:false updated:>=${sinceDate(activeWithinDays, now)} ${scope}`;
 }
 
 /** Programs a repository visibly belongs to (by topic or owner organization). */

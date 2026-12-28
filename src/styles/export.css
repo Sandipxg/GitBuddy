@@ -241,6 +241,10 @@ html[data-theme="light"] .pdf-preview-sheet {
 .pdf-capture-active .audit-metrics-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
 }
+.pdf-capture-active .collab-facts--wide {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.pdf-capture-active .collab-grid,
 .pdf-capture-active .analysis-insights,
 .pdf-capture-active .repo-list {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -264,6 +268,9 @@ html[data-theme="light"] .pdf-preview-sheet {
   display: none !important;
 }
 .pdf-capture-active .score-breakdown__part,
+.pdf-capture-active .collab-outcomes h4 span,
+.pdf-capture-active .collab-legend li,
+.pdf-capture-active .activity-feed__meta,
 .pdf-capture-active .profile-kicker,
 .pdf-capture-active .badge {
   white-space: nowrap !important;

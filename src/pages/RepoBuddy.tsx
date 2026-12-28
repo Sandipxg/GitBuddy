@@ -97,7 +97,7 @@ export default function RepoBuddy({ owner, repo }: { owner: string | null; repo:
           <div className="repo-programs-strip">
             <div>
               <h2>Contribute through a program</h2>
-              <p>GSoC, GSSoC, CNCF, Hacktoberfest and more, or any GitHub organization.</p>
+              <p>SWoC, GSoC, GSSoC, CNCF, Hacktoberfest and more, or any GitHub organization.</p>
             </div>
             <div className="repo-presets">
               {PROGRAMS.map((p) => {

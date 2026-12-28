@@ -1,5 +1,52 @@
 # Progress
 
+## 2026-12-28 — My Profile
+- New **My Profile** page (`/me`) in the signed-in app, replacing Leaderboard in the sidebar: your shareable card, rank with "Check again", Pulse breakdown, level and title, and every badge with its progress.
+- The rank card that sat beside the leaderboard moved here. The leaderboard is now a full-width board with a "You · #18 · My Profile →" strip.
+- Card redesigned (D-026): league-coloured header band with avatar, name, title, league and rank; Pulse ring; four stat tiles; progress to the next league; up to ten badge patches. Same SVG for My Profile, the PNG download and GitHub READMEs.
+- Sharing the card: Download PNG (2×), Share, Copy image link, Post on X, Share on LinkedIn, README snippet.
+
+## 2026-12-28 — Sharing fixed
+- Share button: on touch devices a failed share sheet now falls back to copying; copying falls back to the old copy command; if a browser blocks both (LinkedIn and other in-app browsers), the link is shown selected to copy by hand. Before, nothing happened.
+- Opening a shared profile, comparison, contributions or Repo Buddy link while signed out now says what was shared ("Someone shared @octocat's profile analysis with you") with avatars, instead of a generic sign-in page.
+- Link previews: `middleware.ts` gives preview bots (LinkedIn, WhatsApp, X, Slack…) a title, description and avatar that name the shared profile or repo (`src/server/shareMeta.ts`).
+
+## 2026-12-28 — Docs page, FAQ removed
+- The "How ranking works" guide moved from the bottom of /leaderboard to a new public **Docs** page at `/docs`, linked in the top nav where FAQ was and in the footer. The leaderboard keeps only the "How ranking works" link; the "What do leagues, titles and badges mean?" link is gone.
+- The landing page FAQ section was removed.
+
+## 2026-12-28 — Leaderboard speed and layout
+- The board lagged: every Legendary patch animated non-stop with an SVG blur, and the sticky nav used a live backdrop blur. Measured idle main-thread work went from ~337 ms to ~12 ms per 3 s.
+- Legendary patches are static (shimmer only on hover, off with reduced motion), small patches skip invisible stitch details, rows re-render only when their data changes, rows use CSS containment, and the guide renders only when scrolled near.
+- Layout: fixed columns so badges, league and score line up on every row; centred header; locked badges on the card say "Bronze at …" instead of long paragraphs.
+
+## 2026-12-28 — Cleanup and Programs fix
+- Removed the team dashboard, the "Star on GitHub" sidebar link and the "API requests left" pill (D-024).
+- Sidebar: Home, Leaderboard and My contributions grouped at the top; Profiles and Open source below.
+- Programs: SWoC added (first, with GitBuddy's SWoC issues and guide); GSSoC 2026 and GSoC 2027 labels; only issues updated in the last six months; topic-based programs list only projects with open good first issues; clearer empty and error messages.
+- 20 new SWoC27 issues (#191–#210): 15 Easy, 3 Medium, 2 Hard.
+
+## 2026-12-28 — Moving ribbon
+- The curved ribbon behind the landing hero now scrolls: its words keep moving forward along the curve in a seamless loop (`MovingRibbon`). Paused off screen, static under reduced motion. Phones get the same motion on the short ribbon.
+
+## 2026-12-28 — Embroidered badges
+- Proposed 12 badge designs in two rounds on the design canvas; the owner picked embroidered patches (C5).
+- New badge art (D-023) in the app and on the README card, with a new **Legendary** tier: bronze plain, silver satin, gold with gold thread and stars, legendary with a shimmering rainbow border, glow, crown star and "LEGEND" ribbon.
+- Guide, card and board rows updated; tests for the patch art and the legendary tier.
+
+## 2026-12-28 — Mobile pass
+- Audited every page at 360 and 390 px (no sideways scroll, no page errors) and fixed what looked wrong on phones.
+- Leaderboard: the score stays on the row (the league moves under the name); your card folds the Pulse breakdown, level and locked badges behind "Show Pulse breakdown and all badges", and shows earned badges as a row of medals.
+- Landing: a shorter curved ribbon under the Top 3 card on phones (the wide one was cropped away); FAQ questions get side padding; the final call to action is a plain button (the star border drew a double frame).
+- App top bar: the "Ctrl K" hint becomes a search icon on phones; profile score no longer breaks "66 / 100" over two lines; bigger tap targets for footer links and guide links.
+
+## 2026-12-28 — Ranking v2
+- Badges redesigned (D-022): ten families, bronze/silver/gold medals with icons, plain names, thresholds tuned to the real board. New Founding 100 and Top 25/10/3 badges.
+- Level titles (Newcomer → Legend) on rows, your card, the hero board and the README card.
+- Your card: Pulse breakdown by part, gap to the next league, level progress, and progress to every next badge tier.
+- "How ranking works" guide on /leaderboard; league filter link points to it.
+- README card draws badges as medals with icons and shows the league icon and title.
+
 ## 2026-12-28 — Visitor analytics
 - Leaderboard grew from 3 to 90 ranked users in one morning (SWoC launch), but there was no way to count visitors.
 - Enabled Vercel Web Analytics on the project and added `@vercel/analytics` (D-021). FAQ updated.

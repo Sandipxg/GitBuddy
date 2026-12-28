@@ -86,4 +86,6 @@ Then:
 
 Stuck? Ask in the issue you're working on. Questions are welcome, and asking early saves time.
 
+Found a security problem? Please don't open a public issue: report it privately as described in [SECURITY.md](SECURITY.md).
+
 By contributing you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).

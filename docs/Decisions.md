@@ -1,5 +1,56 @@
 # Decisions
 
+## D-026 — My Profile page and a redesigned rank card
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** The owner wanted the signed-in sidebar to lead to the user's own profile (badges and a shareable card) instead of the public leaderboard, the big rank card moved off the leaderboard, and a better card.
+- **Decision:** `/me` (behind sign-in) shows the card, rank, Pulse breakdown, level and all badges, and can re-check the rank. The card is the server-rendered SVG from `/api/card`, redesigned as a "player card", so what you see is exactly what you share, download as PNG (drawn to a canvas in the browser) or embed in a README. The leaderboard keeps a one-line "you" strip linking to My Profile.
+- **Alternatives considered:** a separate HTML card on the page (would drift from the README card); generating PNGs on the server (needs an image library in the function).
+- **Consequences:** The command palette's first tool is now My Profile; the leaderboard stays in the public nav and links from My Profile.
+
+## D-025 — Link previews through routing middleware, only for preview bots
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** Shared links all previewed as the generic "GitBuddy" page, because the app is a single page with one index.html.
+- **Decision:** A Vercel routing middleware (`middleware.ts`) runs on `/analyze`, `/compare`, `/contributions` and `/repo` links. Only when the user agent is a link-preview bot does it return index.html with that page's title, description and the GitHub avatar as image. People get the untouched static page.
+- **Alternatives considered:** server-rendering every page (a framework change); calling the GitHub API for richer previews (rate limits, slower); generated preview images (more moving parts).
+- **Consequences:** Preview text names the user or repo from the URL only, no live numbers. The logic is pure and unit-tested (`src/server/shareMeta.ts`).
+
+## D-024 — Remove team dashboards; programs show only live work
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** The owner asked to remove the team dashboard (added by a contributor in #189), the "Star on GitHub" sidebar link and the "API requests left" pill, and to fix Programs. Programs searched GSSoC's 2024/2025 labels (2026 issues use `gssoc26`), listed issues nobody had touched in a year, and showed topic-tagged "awesome lists" with no beginner issues as projects. SWoC, which GitBuddy is part of, was missing.
+- **Decision:** Remove `/team` and its components (keeping the general improvements that came with it: the profile query helper, `MAX_REPOS`, and the session cache dropping its oldest entries when full). Sidebar top group: Home, Leaderboard, My contributions. Programs: add SWoC first; update GSSoC and GSoC labels; only issues updated in the last six months; for topic-based programs (GSoC, GSSoC, Hacktoberfest, First-timers) only projects with open good first issues.
+- **Alternatives considered:** keep team dashboards behind a link (owner wanted it gone); a hand-curated list of program repositories (goes stale every season).
+- **Consequences:** `/team` links now show Not found. Program issue counts are smaller but live.
+
+## D-023 — Embroidered patch badges and a Legendary tier
+- **Update (2026-12-28):** the Legendary shimmer now runs only on hover; a board full of always-animating patches with SVG blur filters made the page lag.
+- **Date:** 2026-12-28
+- **Status:** Accepted (replaces the round medals of D-022; badge families stay)
+- **Context:** The owner wanted better badge art. Out of twelve proposals on the design canvas (pins, picture medals, photo medals, pixel, stickers, crests, buddies, stamps, polaroids, coins, patches, neon) they picked **C5, embroidered patches**, and asked that bronze look normal, silver good, gold better and a legendary tier feel special.
+- **Decision:**
+  - Every badge is an embroidered patch: a circle, rounded square or octagon per family, twill fabric in the family colour, a stitched border and the icon as thread.
+  - Bronze: plain copper border. Silver: satin silver border with a sheen and an outlined icon. Gold: gold satin border, gold-thread icon and two embroidered stars. **Legendary (new tier 4):** midnight velvet with sparkles, a slowly turning rainbow border, a glowing gold icon, a crown star and a "LEGEND" ribbon at 40 px and up. The shimmer is CSS inside the SVG and stops under `prefers-reduced-motion`.
+  - Legendary thresholds are rare on purpose (for example #1 on the board, 250 PRs, a 200-day streak, active every week of the year).
+  - One function, `patchSvg` in `src/server/patch.ts`, draws the art for both the app and the README card.
+- **Alternatives considered:** the other eleven canvas proposals; photo (avatar) medals, which repeat the same face on every badge.
+- **Consequences:** `BadgeTier` is now 1–4. The old `.bm` medal CSS is gone. Number 1 on the board now shows "Number 1" (Legendary) instead of "Podium".
+
+## D-022 — Ranking v2: tiered icon badges, titles and a guide
+- **Date:** 2026-12-28
+- **Status:** Accepted (replaces the badge list in D-018; Pulse and leagues are unchanged)
+- **Context:** With 90 people on the board after the SWoC launch, the owner said badge names were hard to understand and showed as plain text, and asked for a better ranking ecosystem with titles and a guide.
+- **Decision:**
+  - Ten badge families with up to three tiers (Bronze, Silver, Gold), each drawn as a medal with a Lucide icon. Names say what they mean ("30-day streak", "25 PRs", "Top 10") instead of nicknames ("Marathon", "PR Pro"). Thresholds come from the real board's spread.
+  - New badges: Founding 100 (first 100 to join, by join order) and tiered "Top of the board" (top 25/10/3).
+  - Level titles from Newcomer to Legend.
+  - Your card shows the Pulse breakdown, the gap to the next league, level progress and progress to every next badge tier.
+  - A "How ranking works" guide on the leaderboard page.
+  - Icon shapes live in one module (`src/server/icons.ts`) used by both React and the server-rendered README card, so they always match.
+- **Alternatives considered:** keep single-tier badges with a tooltip guide only (still text, no sense of progress); emoji badges (look different on every platform and in GitHub's image proxy); changing the Pulse formula too (would reshuffle everyone's rank mid-SWoC).
+- **Consequences:** Badge objects gain `tier` and `icon`; entries gain `title` and `joinOrder`. Old badge ids are gone, but badges are computed on read, so no data migration.
+
 ## D-021 — Vercel Web Analytics
 - **Date:** 2026-12-28
 - **Status:** Accepted

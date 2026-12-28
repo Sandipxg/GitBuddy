@@ -1,14 +1,8 @@
+import { median } from "./stats";
 import type { DiscoverRepo, RepoDetails, RepoInsights, RepoIssue, RepoPull } from "./types";
 
 const DAY = 24 * 3600 * 1000;
 const daysBetween = (from: string | number, to: number) => (to - new Date(from).getTime()) / DAY;
-
-function median(values: number[]): number | null {
-  if (values.length === 0) return null;
-  const s = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(s.length / 2);
-  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
-}
 
 /* ----------------------------------------------------------------------------
  * Activity
