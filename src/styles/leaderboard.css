@@ -1216,6 +1216,7 @@ html[data-theme="dark"] .bm--t3 {
 }
 .lb-tier--pill {
   color: var(--lg);
+  white-space: nowrap;
 }
 .lb-pulse__next {
   color: var(--text-muted);
@@ -1559,4 +1560,80 @@ html[data-theme="dark"] .lb-tiername--3 {
   .lb-guide__titles li {
     grid-template-columns: 6rem 5rem minmax(0, 1fr);
   }
+}
+
+/* ================================================== mobile polish (T-029) */
+.lb-me__toggle {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .lb-me__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    color: var(--brand-text);
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+  .lb-me__toggle svg {
+    transition: transform 0.2s ease;
+  }
+  .lb-me.is-expanded .lb-me__toggle svg {
+    transform: rotate(180deg);
+  }
+  .lb-me:not(.is-expanded) .lb-parts,
+  .lb-me:not(.is-expanded) .lb-me__level,
+  .lb-me:not(.is-expanded) .lb-bgrid li.is-locked {
+    display: none;
+  }
+  /* Folded: earned badges as a row of medals, names on tap-and-hold (title). */
+  .lb-me:not(.is-expanded) .lb-bgrid ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .lb-me:not(.is-expanded) .lb-bgrid li {
+    padding: 0;
+    background: none;
+  }
+  .lb-me:not(.is-expanded) .lb-bgrid__text {
+    display: none;
+  }
+  /* Nothing earned yet (or not checked): a hint instead of an empty grid. */
+  .lb-me:not(.is-expanded) .lb-bgrid ul:not(:has(li.is-earned)) {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  /* Score stays on the row: the league moves under the name. */
+  .lb-row .lb-tier {
+    display: none;
+  }
+  .lb-guide-link {
+    min-height: 2.25rem;
+  }
+  .lb-guide {
+    margin-top: 2rem;
+  }
+  .lb-guide__card {
+    padding: 1rem;
+  }
+  .lb-guide__titles li {
+    grid-template-columns: 5.5rem 4.75rem minmax(0, 1fr);
+    font-size: 0.78rem;
+  }
+  .lb-guide__families > li {
+    padding: 0.75rem;
+    gap: 0.65rem;
+  }
+  .lb-parts li {
+    grid-template-columns: 7.4rem minmax(0, 1fr) 3rem;
+  }
+}
+.lb-me .lb-tier--pill {
+  display: inline-flex;
 }

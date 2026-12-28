@@ -12,7 +12,6 @@ import { buildPath } from "../lib/router";
 import { useDocumentTheme } from "../hooks/useDocumentTheme";
 import LogoLoop from "../components/reactbits/LogoLoop/LogoLoop";
 import SpotlightCard from "../components/reactbits/SpotlightCard/SpotlightCard";
-import StarBorder from "../components/reactbits/StarBorder/StarBorder";
 
 
 const fade = {
@@ -120,6 +119,18 @@ export default function Landing() {
             <text className="lp-ribbon__text" dominantBaseline="central">
               <textPath href="#lp-ribbon-path" startOffset="20">
                 LIVE LEADERBOARD ✦ SWOC SEASON 7 ✦ CHECK YOUR RANK ✦ EARN BADGES ✦ ANALYZE ANY PROFILE ✦ FIND YOUR FIRST PR ✦ LIVE LEADERBOARD
+              </textPath>
+            </text>
+          </svg>
+          {/* Phones: a shorter curve under the board, where the wide one would be cropped away. */}
+          <svg className="lp-ribbon lp-ribbon--mobile" aria-hidden="true" viewBox="0 0 400 200" preserveAspectRatio="none">
+            <defs>
+              <path id="lp-ribbon-path-m" d="M -40 150 C 60 100, 150 180, 250 120 S 380 40, 460 60" />
+            </defs>
+            <use href="#lp-ribbon-path-m" className="lp-ribbon__band" />
+            <text className="lp-ribbon__text" dominantBaseline="central">
+              <textPath href="#lp-ribbon-path-m" startOffset="10">
+                LIVE LEADERBOARD ✦ SWOC SEASON 7 ✦ CHECK YOUR RANK ✦ EARN BADGES
               </textPath>
             </text>
           </svg>
@@ -342,9 +353,9 @@ export default function Landing() {
           <div className="lp-container lp-cta__inner">
             <h2>Ready to find your next contribution?</h2>
             <p>Free and open source. Sign in with GitHub and you're in.</p>
-            <StarBorder as="div" className="lp-cta__star" color="#ff5a1f" theme={theme} radius={14} hover="brighten">
+            <div className="lp-cta__star">
               <PrimaryCta label="Continue with GitHub" />
-            </StarBorder>
+            </div>
           </div>
         </section>
       </main>

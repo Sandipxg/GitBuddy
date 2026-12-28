@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, BookOpen, Check, Copy, ExternalLink, Flame, Loader2, Medal as MedalIcon, Radio, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Check, ChevronDown, Copy, ExternalLink, Flame, Loader2, Medal as MedalIcon, Radio, Trophy } from "lucide-react";
 import { Medal, Shape } from "../components/leaderboard/Medal";
 import RankingGuide from "../components/leaderboard/RankingGuide";
 import { partValue } from "../components/leaderboard/partValue";
@@ -341,8 +341,10 @@ function BadgeGrid({ entry }: { entry: RankedEntry | null }) {
 }
 
 function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: number; result: CheckResult | null }) {
+  // Phones and tablets: the breakdown, level and locked badges fold away so the board stays close.
+  const [expanded, setExpanded] = useState(false);
   return (
-    <aside className="lb-me" aria-label="Your rank card">
+    <aside className={`lb-me${expanded ? " is-expanded" : ""}`} aria-label="Your rank card">
       {entry ? (
         <>
           {result && <Movement result={result} />}
@@ -371,6 +373,11 @@ function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: nu
       )}
 
       <BadgeGrid entry={entry} />
+
+      <button type="button" className="lb-me__toggle" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+        {expanded ? "Show less" : entry ? "Show Pulse breakdown and all badges" : "See all badges you can earn"}
+        <ChevronDown size={16} aria-hidden />
+      </button>
 
       {entry && <ReadmeEmbed login={entry.displayLogin} />}
     </aside>
