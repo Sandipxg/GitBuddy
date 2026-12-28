@@ -4,11 +4,11 @@ import { ArrowRight, Check, FileDown, GitPullRequestArrow, Search } from "lucide
 import { PrimaryCta, SiteFooter, SiteNav } from "../components/SiteChrome";
 import HeroBoard from "../components/HeroBoard";
 import MovingRibbon from "../components/MovingRibbon";
+import { BadgesSection, CardSection } from "../components/LandingShowcase";
 
 const RIBBON = "LIVE LEADERBOARD ✦ SWOC SEASON 7 ✦ CHECK YOUR RANK ✦ EARN BADGES ✦ ANALYZE ANY PROFILE ✦ FIND YOUR FIRST PR ✦ ";
 import { TOOLS } from "../components/tools";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { normalizedScore, SCORE_WEIGHTS, TIERS } from "../lib/analytics";
 import { onNavClick } from "../lib/navClick";
 import { PROGRAMS } from "../lib/programs";
 import { buildPath } from "../lib/router";
@@ -281,38 +281,8 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="lp-section lp-section--alt">
-          <div className="lp-container lp-split lp-split--center">
-            <div>
-              <span className="eyebrow">Transparent scoring</span>
-              <h2>No black box</h2>
-              <p>The developer score is a published formula: raw points are mapped onto a log-scaled 0–100 score so every account is easy to compare, with full point breakdowns underneath.</p>
-            </div>
-            <div className="lp-formula">
-              <code>
-                points = stars × {SCORE_WEIGHTS.stars} + forks + followers + original repos × {SCORE_WEIGHTS.originalRepos} · score = 100 × (1 − e^(−log10(1 + points) / 2.2))
-              </code>
-              <ol>
-                {[...TIERS].reverse().map((t) => (
-                  <li key={t.id} className={`tier--${t.id}`}>
-                    <strong>{t.name}</strong>
-                    <span>{Number.isFinite(t.above) ? `> ${t.above} pts (${normalizedScore(t.above + 1)}/100+)` : "0+ pts"}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        </section>
-
-        <section className="lp-cta">
-          <div className="lp-container lp-cta__inner">
-            <h2>Ready to find your next contribution?</h2>
-            <p>Free and open source. Sign in with GitHub and you're in.</p>
-            <div className="lp-cta__star">
-              <PrimaryCta label="Continue with GitHub" />
-            </div>
-          </div>
-        </section>
+        <BadgesSection />
+        <CardSection />
       </main>
 
       <SiteFooter />

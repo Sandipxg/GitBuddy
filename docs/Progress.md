@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-28 — Card customization; landing sections
+- **Customize** on My Profile opens a window with a live preview of the real card: colour (League, Orange, Blue, Purple, Green, Pink, Mono), theme, which badges to show and in what order (up to 10), and the stat tiles on or off. Saved per user (D-028) and used everywhere the card appears: My Profile, link previews (PNG), README embeds.
+- New table `card_prefs` (`db/migrations/004_card_prefs.sql`, applied to Neon). `POST /api/card` saves your own settings (signed in, on the board); `GET /api/card?user=…&format=prefs` reads them.
+- Landing: the "No black box" scoring section and the final "Ready to find your next contribution?" call to action are replaced by **Badges** (five badges with all four tiers, real patch art) and **Your card** (an example card with customize, share and README points, and "Get your card").
+
 ## 2026-12-28 — Shareable card with a preview
 - Shared cards now open `/card/<login>`, which needs sign-in (like the rest of the app). Its link preview on WhatsApp, LinkedIn, X and Slack is the card itself, as a 1200 px PNG, so people see it before opening the link (D-027).
 - `/api/card?…&format=png` renders the same SVG to PNG with resvg and the bundled Onest font.

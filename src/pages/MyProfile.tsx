@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Download, Loader2, RefreshCw, Trophy } from "lucide-react";
+import { Check, Download, Loader2, Palette, RefreshCw, Trophy } from "lucide-react";
+import CardCustomizer from "../components/leaderboard/CardCustomizer";
+import { DEFAULT_CARD_PREFS, parseCardPrefs, type CardPrefs } from "../server/cardPrefs";
 import ErrorState from "../components/ErrorState";
 import Skeleton from "../components/Skeleton";
 import ShareButton from "../components/ShareButton";
@@ -66,7 +68,8 @@ export default function MyProfile() {
   const qc = useQueryClient();
   const { data: session } = authClient.useSession();
   const login = ((session?.user as { login?: string | null } | undefined)?.login ?? "").toLowerCase() || null;
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [themeChoice, setTheme] = useState<Theme | null>(null);
+  const [customizing, setCustomizing] = useState(false);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [bust, setBust] = useState(0);
   const [saving, setSaving] = useState<"idle" | "busy" | "done" | "failed">("idle");
@@ -78,6 +81,16 @@ export default function MyProfile() {
     meta: { persist: false },
     retry: (n, e) => !(e instanceof LeaderboardApiError && e.status === 503) && n < 2,
   });
+
+  const prefsQuery = useQuery({
+    queryKey: ["card-prefs", login],
+    queryFn: async ({ signal }) => parseCardPrefs(await (await fetch(`/api/card?user=${encodeURIComponent(login!)}&format=prefs`, { signal })).json()),
+    enabled: !!login,
+    meta: { persist: false },
+  });
+  const prefs: CardPrefs = prefsQuery.data ?? DEFAULT_CARD_PREFS;
+  // The card's own theme until you switch it here.
+  const theme: Theme = themeChoice ?? prefs.theme;
 
   const check = useMutation({
     mutationFn: () => checkMyRank(login!),
@@ -141,6 +154,9 @@ export default function MyProfile() {
               <section className="card me-cardpanel" aria-labelledby="me-card-title">
                 <div className="me-cardpanel__head">
                   <h2 id="me-card-title">Your card</h2>
+                  <button type="button" className="btn btn--sm me-customize" onClick={() => setCustomizing(true)}>
+                    <Palette size={15} aria-hidden /> Customize
+                  </button>
                   <div className="lb-embed__theme" role="group" aria-label="Card theme">
                     {(["dark", "light"] as const).map((t) => (
                       <button key={t} type="button" className={theme === t ? "is-on" : ""} aria-pressed={theme === t} onClick={() => setTheme(t)}>
@@ -181,6 +197,20 @@ export default function MyProfile() {
                 </div>
                 {saving === "failed" && <p className="lb-error">Couldn't make the PNG in this browser. Right-click the card and save the image instead.</p>}
                 <ReadmeEmbed login={entry.displayLogin} />
+                {customizing && (
+                  <CardCustomizer
+                    open
+                    onClose={() => setCustomizing(false)}
+                    entry={entry}
+                    total={total}
+                    initial={prefs}
+                    onSaved={(p) => {
+                      qc.setQueryData(["card-prefs", login], p);
+                      setTheme(null);
+                      setBust(Date.now());
+                    }}
+                  />
+                )}
               </section>
 
               <section className="card me-stats" aria-label="Your Pulse and level">

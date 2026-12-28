@@ -1,5 +1,13 @@
 # Decisions
 
+## D-028 — Card customization stored on the server
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** The owner wanted users to customize their card (colours, which badges) from a small Customize window.
+- **Decision:** Settings live in a `card_prefs` table (one JSON row per login, validated by `parseCardPrefs`), so the README card and link previews follow them, not just the page. `renderCard` takes the settings; the Customize window renders the real card in the browser with the same function for a live preview, then saves with `POST /api/card` (session cookie, own card only, must be on the board). A link's `?theme=` still wins over the saved theme.
+- **Alternatives considered:** settings in the URL (README links would need editing after every change); browser-only settings (wouldn't reach the README or previews).
+- **Consequences:** README cards update within the CDN cache time (30 minutes).
+
 ## D-027 — Card previews as server-rendered PNGs
 - **Date:** 2026-12-28
 - **Status:** Accepted

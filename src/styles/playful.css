@@ -740,3 +740,64 @@ html[data-theme="dark"] .lb-rank--3 {
     display: inline;
   }
 }
+
+/* ------------------------------------------------ landing: badges + card */
+.lp-badges {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.1rem;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: 0 6px 0 var(--border-strong);
+}
+.lp-badges__row {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.lp-badges__row strong {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+.lp-badges__tiers {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.lp-badges__tier {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+}
+.lp-badges__tier small {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.lp-card {
+  display: grid;
+  place-items: center;
+}
+.lp-card svg {
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  border-radius: 18px;
+  box-shadow: 0 8px 0 var(--border-strong), 0 30px 60px -30px rgba(20, 20, 40, 0.45);
+  transform: rotate(-2deg);
+}
+#card .btn {
+  margin-top: 1.25rem;
+}
+@media (max-width: 640px) {
+  .lp-badges__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-card svg {
+    transform: none;
+  }
+}

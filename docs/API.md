@@ -23,6 +23,9 @@ Public. Returns the top entries and the total number of ranked accounts. With `u
   "total": 128, "me": null }
 ```
 
+## `POST /api/card`
+Signed in (session cookie). Body `{ "prefs": { "color": "league|orange|blue|purple|green|pink|mono", "theme": "dark|light", "badges": ["streak", …] | null, "stats": true } }`. Saves your own card settings (D-028); unknown values fall back to defaults. `401 sign_in_required`, `404 not_ranked` before your first rank check. `GET /api/card?user=login&format=prefs` returns a user's settings.
+
 ## `GET /api/card?user=login[&theme=light][&format=png]`
 Public. The user's rank card as `image/svg+xml` (480 px wide) for a GitHub profile README: rank, Pulse, league (with icon), title and level, four stats and up to nine earned badges drawn as embroidered patches (bronze, silver, gold, legendary; D-023). The avatar is embedded as a `data:` URI because GitHub's image proxy won't load images nested in an SVG. Unranked users get an "isn't on the board yet" card. With `format=png` the same card comes back as a 1200 px wide PNG (link previews; D-027). Cached at the CDN for 30 minutes (5 minutes when unranked).
 

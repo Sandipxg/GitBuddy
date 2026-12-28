@@ -10,6 +10,7 @@ import { iconMarkup } from "./icons.js";
 import { patchSvg } from "./patch.js";
 import { LEAGUE_COLORS, LEAGUE_ICONS, LEAGUE_LABELS, LEAGUE_MIN, nextLeague, type Badge } from "./scoring.js";
 import type { RankedEntry } from "./leaderboard.js";
+import { CARD_COLORS, DEFAULT_CARD_PREFS, type CardPrefs } from "./cardPrefs.js";
 
 export type CardTheme = "dark" | "light";
 
@@ -54,15 +55,21 @@ ${defs}
 </svg>`;
 }
 
-/** The coloured header band: league colour into GitBuddy orange, with a dot grid. */
-const band = (color: string) =>
-  `<linearGradient id="band" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${ORANGE}"/></linearGradient>`;
+/** The coloured header band (league colour into GitBuddy orange by default), with a dot grid. */
+const band = (from: string, to = ORANGE) =>
+  `<linearGradient id="band" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`;
+
+const footer = (t: (typeof THEMES)[CardTheme], height: number) => `
+<line x1="${PAD}" y1="${height - 30}" x2="${W - PAD}" y2="${height - 30}" stroke="${t.border}"/>
+<text x="${PAD}" y="${height - 12}" font-size="10" font-weight="700" fill="${ORANGE}">gitbuddy-project.vercel.app</text>
+<text x="${W - PAD}" y="${height - 12}" font-size="10" text-anchor="end" fill="${t.muted}">Last 12 months · updated on each check</text>`;
 
 export function renderCard(
   data: { entry: RankedEntry; total: number } | null,
-  opts: { login: string; avatar: string | null; theme?: CardTheme },
+  opts: { login: string; avatar: string | null; theme?: CardTheme; prefs?: CardPrefs },
 ): string {
-  const t = THEMES[opts.theme ?? "dark"];
+  const prefs = opts.prefs ?? DEFAULT_CARD_PREFS;
+  const t = THEMES[opts.theme ?? prefs.theme];
   if (!data) {
     const body = `
 <rect width="${W}" height="${BAND - 40}" fill="url(#band)"/><rect width="${W}" height="${BAND - 40}" fill="url(#dots)"/>
@@ -74,7 +81,12 @@ export function renderCard(
 
   const { entry: e, total } = data;
   const league = LEAGUE_LABELS[e.league];
-  const color = LEAGUE_COLORS[e.league];
+  const leagueColor = LEAGUE_COLORS[e.league];
+  const custom = CARD_COLORS[prefs.color];
+  const bandFrom = prefs.color === "league" ? leagueColor : custom.from;
+  const bandTo = custom.to;
+  // Ring and progress follow the card's colour; the league keeps its own colour by default.
+  const color = prefs.color === "league" ? leagueColor : custom.to === "#141418" ? custom.from : custom.to;
   const name = e.name || e.displayLogin;
   const next = nextLeague(e.score);
 
@@ -119,7 +131,9 @@ ${avatar}
   ];
   const gap = 8;
   const tw = (W - PAD - x0 - gap * (stats.length - 1)) / stats.length;
-  stats.forEach(([label, value], i) => {
+  // Without the stat tiles, the progress bar moves up next to the ring.
+  const barY = prefs.stats ? BAND + 84 : BAND + 46;
+  if (prefs.stats) stats.forEach(([label, value], i) => {
     const x = x0 + i * (tw + gap);
     body += `
 <rect x="${x}" y="${BAND + 20}" width="${tw}" height="50" rx="10" fill="${t.panel}"/>
@@ -131,22 +145,32 @@ ${avatar}
   const floor = next ? LEAGUE_MIN[e.league] : 0;
   const prog = next ? Math.max(0.03, Math.min(1, (e.score - floor) / Math.max(1, next.min - floor))) : 1;
   body += `
-<rect x="${x0}" y="${BAND + 84}" width="${barW}" height="7" rx="3.5" fill="${t.track}"/>
-<rect x="${x0}" y="${BAND + 84}" width="${(barW * prog).toFixed(1)}" height="7" rx="3.5" fill="${color}"/>
-<text x="${x0}" y="${BAND + 106}" font-size="10.5" font-weight="600" fill="${t.muted}">${
+<rect x="${x0}" y="${barY}" width="${barW}" height="7" rx="3.5" fill="${t.track}"/>
+<rect x="${x0}" y="${barY}" width="${(barW * prog).toFixed(1)}" height="7" rx="3.5" fill="${color}"/>
+<text x="${x0}" y="${barY + 22}" font-size="10.5" font-weight="600" fill="${t.muted}">${
     next ? `${next.gap.toFixed(1)} Pulse to ${esc(LEAGUE_LABELS[next.league])}` : "Top league: Supernova"
   }</text>`;
 
-  // Badges: up to ten patches in one row.
+  // Badges: up to ten patches in one row, the ones the user picked, in their order.
+  const picked = prefs.badges
+    ? prefs.badges.map((id) => e.badges.find((b) => b.id === id)).filter((b): b is Badge => !!b)
+    : e.badges;
   let y = BAND + 136;
+  if (prefs.badges && picked.length === 0) {
+    // The user hid every badge: end the card after the Pulse row.
+    y = BAND + 120;
+    const height = y + 40;
+    body += footer(t, height);
+    return frame(height, t, `@${e.displayLogin}: #${e.rank} on GitBuddy, Pulse ${e.score.toFixed(1)}, ${league}`, band(bandFrom, bandTo), body);
+  }
   body += `
-<text x="${PAD}" y="${y}" font-size="10" font-weight="700" letter-spacing="0.1em" fill="${t.muted}">BADGES · ${e.badges.length}</text>`;
+<text x="${PAD}" y="${y}" font-size="10" font-weight="700" letter-spacing="0.1em" fill="${t.muted}">BADGES · ${picked.length}</text>`;
   y += 10;
-  if (e.badges.length === 0) {
+  if (picked.length === 0) {
     body += `<text x="${PAD}" y="${y + 18}" font-size="12" fill="${t.muted}">No badges yet. Open a pull request to earn your first.</text>`;
     y += 30;
   } else {
-    const shown = e.badges.slice(0, 10);
+    const shown = picked.slice(0, 10);
     const step = (W - 2 * PAD) / 10;
     shown.forEach((b, i) => {
       body += medal(b, PAD + step * i + step / 2, y + 20, 16, `b${i}`);
@@ -155,10 +179,7 @@ ${avatar}
   }
 
   const height = y + 40;
-  body += `
-<line x1="${PAD}" y1="${height - 30}" x2="${W - PAD}" y2="${height - 30}" stroke="${t.border}"/>
-<text x="${PAD}" y="${height - 12}" font-size="10" font-weight="700" fill="${ORANGE}">gitbuddy-project.vercel.app</text>
-<text x="${W - PAD}" y="${height - 12}" font-size="10" text-anchor="end" fill="${t.muted}">Last 12 months · updated on each check</text>`;
+  body += footer(t, height);
 
-  return frame(height, t, `@${e.displayLogin}: #${e.rank} on GitBuddy, Pulse ${e.score.toFixed(1)}, ${league}`, band(color), body);
+  return frame(height, t, `@${e.displayLogin}: #${e.rank} on GitBuddy, Pulse ${e.score.toFixed(1)}, ${league}`, band(bandFrom, bandTo), body);
 }
