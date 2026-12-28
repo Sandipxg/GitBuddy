@@ -6,7 +6,6 @@ import {
   buildDiscoverQuery,
   DEFAULT_DISCOVER,
   DISCOVER_LANGUAGES,
-  DISCOVER_PRESETS,
   STAR_RANGES,
   type DiscoverFilters,
 } from "../../lib/repoBuddy";
@@ -28,10 +27,6 @@ export default function RepoDiscover() {
   const { data, error, isPending, isFetching, refetch } = useRepoSearch(query, applied.sort);
 
   const set = <K extends keyof DiscoverFilters>(key: K, value: DiscoverFilters[K]) => setDraft((d) => ({ ...d, [key]: value }));
-  const apply = (next: DiscoverFilters) => {
-    setDraft(next);
-    setApplied(next);
-  };
 
   return (
     <section className="repo-discover" aria-labelledby="discover-title">
@@ -43,19 +38,6 @@ export default function RepoDiscover() {
             Open one to get its beginner report.
           </p>
         </div>
-      </div>
-
-      <div className="repo-presets" role="group" aria-label="Quick picks">
-        {DISCOVER_PRESETS.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            className="chip"
-            onClick={() => apply({ ...DEFAULT_DISCOVER, ...p.filters, sort: applied.sort, stars: applied.stars })}
-          >
-            {p.label}
-          </button>
-        ))}
       </div>
 
       <form

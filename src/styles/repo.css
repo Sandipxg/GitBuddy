@@ -462,49 +462,6 @@ a.badge:hover {
 }
 
 /* ------------------------------------------------------------ landing + discovery */
-.repo-criteria {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.85rem;
-  margin-bottom: 2.5rem;
-}
-.criteria-card {
-  padding: 1rem 1.05rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  background: var(--surface);
-}
-.criteria-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.8rem;
-}
-.criteria-card__icon {
-  display: grid;
-  place-items: center;
-  width: 1.875rem;
-  height: 1.875rem;
-  border-radius: 8px;
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.criteria-card small {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-subtle);
-}
-.criteria-card h3 {
-  margin-bottom: 0.3rem;
-  font-size: 0.92rem;
-  font-weight: 600;
-}
-.criteria-card p {
-  font-size: 0.82rem;
-  line-height: 1.5;
-  color: var(--text-muted);
-}
-
 .repo-discover {
   display: grid;
   gap: 1.1rem;
@@ -662,9 +619,6 @@ a.badge:hover {
 
 /* ------------------------------------------------------------ responsive */
 @media (max-width: 1100px) {
-  .repo-criteria {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .repo-filters {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -681,9 +635,6 @@ a.badge:hover {
     justify-items: center;
     text-align: center;
   }
-  .repo-criteria {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .repo-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -693,9 +644,6 @@ a.badge:hover {
 }
 @media (max-width: 480px) {
   .repo-hero__row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .repo-criteria {
     grid-template-columns: minmax(0, 1fr);
   }
   .repo-mini-stats strong {
@@ -741,29 +689,6 @@ a.badge:hover {
 .program-orgs .chip img {
   border-radius: 4px;
 }
-.repo-programs-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 2.5rem;
-  padding: 1.25rem 1.4rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  background:
-    radial-gradient(500px 160px at 0% 0%, var(--accent-soft), transparent 70%),
-    var(--surface);
-}
-.repo-programs-strip h2 {
-  font-size: 1rem;
-  font-weight: 600;
-}
-.repo-programs-strip p {
-  font-size: 0.88rem;
-  color: var(--text-muted);
-}
-
 .program-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

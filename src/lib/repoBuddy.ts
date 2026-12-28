@@ -413,17 +413,6 @@ export const STAR_RANGES = [
   { value: ">=10", label: "Any size" },
 ];
 
-export const DISCOVER_PRESETS: { label: string; filters: Partial<DiscoverFilters> }[] = [
-  { label: "JavaScript / TypeScript", filters: { language: "TypeScript" } },
-  { label: "Python", filters: { language: "Python" } },
-  { label: "Go", filters: { language: "Go" } },
-  { label: "Rust", filters: { language: "Rust" } },
-  { label: "Java", filters: { language: "Java" } },
-  { label: "Docs & websites", filters: { language: "", topic: "documentation" } },
-  { label: "Machine learning", filters: { language: "Python", topic: "machine-learning" } },
-  { label: "Hacktoberfest", filters: { language: "", topic: "hacktoberfest" } },
-];
-
 export const DISCOVER_LANGUAGES = [
   "JavaScript",
   "TypeScript",
