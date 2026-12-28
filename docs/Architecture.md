@@ -62,6 +62,8 @@ src/
     programs.ts      #   GSoC, GSSoC, CNCF… as GitHub search scopes; programsForRepo()
     repoCompare.ts   #   side-by-side rows, row winners, recommendation
     contributions.ts #   program credits per PR, summary, CV Markdown
+    stats.ts         #   shared maths (median)
+    collaboration.ts #   issue & PR outcomes, rates, median times, monthly trend
     issueFilters.ts  #   difficulty / age / comments / linked-PR filters → search qualifiers
     authClient.ts    #   Better Auth client, signInWithGithub(), signOut()
     router.ts        #   parse/build routes, navigate(), useRoute(), safeNextPath()
@@ -238,3 +240,6 @@ Average of four rates: original (not a fork), described, licensed, has a homepag
 
 ### My contributions
 `/contributions/:user` calls `fetchContributions`: a search for `is:pr author:X -user:X is:merged` (latest 100), a count of open PRs, and one repository search with `repo:` qualifiers for metadata (stars, language, topics) of the top 20 repos. `lib/contributions.ts` credits each PR to programs ([D-011](./Decisions.md#d-011--infer-program-credits-from-labels-topics-and-organizations)) and builds the summary and Markdown export.
+
+### Issue & PR analytics
+The profile page's "Issues & pull requests" panel calls `fetchCollaboration`: one search for the PRs a user opened, one for their issues (latest 100 each) and one count of PRs they reviewed for others. If a page doesn't hold everything, two one-item searches per kind get exact open and merged/completed counts, so a profile costs 3 to 7 search requests. `lib/collaboration.ts` derives the rest: totals and rates are exact, while median times, outside projects and the monthly chart use the latest 100 items, and the panel says so. Months that sample doesn't fully cover are left out of the chart. Organizations are skipped because they can't open PRs or issues.
