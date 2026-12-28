@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import type { Entry, EntryInput, Store } from "./leaderboard.js";
+import type { PeriodActivity } from "./scoring.js";
 
 /* ----------------------------------------------------------------------------
  * In-memory store: tests and local development without a database.
@@ -38,6 +39,10 @@ export class MemoryStore implements Store {
     const prev = this.entries.get(e.login);
     this.entries.set(e.login, {
       ...e,
+      week: e.week ? { ...e.week } : null,
+      month: e.month ? { ...e.month } : null,
+      weekScore: e.weekScore ?? null,
+      monthScore: e.monthScore ?? null,
       checks: (prev?.checks ?? 0) + 1,
       firstCheckedAt: prev?.firstCheckedAt ?? now,
       lastCheckedAt: now,
@@ -45,7 +50,11 @@ export class MemoryStore implements Store {
   }
 
   async all(): Promise<Entry[]> {
-    return [...this.entries.values()].map((e) => ({ ...e }));
+    return [...this.entries.values()].map((e) => ({
+      ...e,
+      week: e.week ? { ...e.week } : null,
+      month: e.month ? { ...e.month } : null,
+    }));
   }
 
   async cleanup(): Promise<void> {
@@ -72,12 +81,59 @@ interface Row {
   prs: number;
   reviews: number;
   repos: number;
+  week_score: number | null;
+  week_active_days: number | null;
+  week_longest_streak: number | null;
+  week_contributions: number | null;
+  week_commits: number | null;
+  week_prs: number | null;
+  week_reviews: number | null;
+  week_repos: number | null;
+  month_score: number | null;
+  month_active_days: number | null;
+  month_longest_streak: number | null;
+  month_contributions: number | null;
+  month_commits: number | null;
+  month_prs: number | null;
+  month_reviews: number | null;
+  month_repos: number | null;
   checks: number;
   first_checked_at: string | Date;
   last_checked_at: string | Date;
 }
 
 const iso = (v: string | Date) => (v instanceof Date ? v.toISOString() : new Date(v).toISOString());
+
+function toPeriodActivity(
+  activeDays: number | null,
+  longestStreak: number | null,
+  contributions: number | null,
+  commits: number | null,
+  prs: number | null,
+  reviews: number | null,
+  repos: number | null,
+): PeriodActivity | null {
+  if (
+    activeDays === null ||
+    longestStreak === null ||
+    contributions === null ||
+    commits === null ||
+    prs === null ||
+    reviews === null ||
+    repos === null
+  ) {
+    return null;
+  }
+  return {
+    activeDays: Number(activeDays),
+    longestStreak: Number(longestStreak),
+    contributions: Number(contributions),
+    commits: Number(commits),
+    prs: Number(prs),
+    reviews: Number(reviews),
+    repos: Number(repos),
+  };
+}
 
 function toEntry(r: Row): Entry {
   return {
@@ -93,6 +149,26 @@ function toEntry(r: Row): Entry {
     prs: Number(r.prs),
     reviews: Number(r.reviews),
     repos: Number(r.repos),
+    week: toPeriodActivity(
+      r.week_active_days,
+      r.week_longest_streak,
+      r.week_contributions,
+      r.week_commits,
+      r.week_prs,
+      r.week_reviews,
+      r.week_repos,
+    ),
+    month: toPeriodActivity(
+      r.month_active_days,
+      r.month_longest_streak,
+      r.month_contributions,
+      r.month_commits,
+      r.month_prs,
+      r.month_reviews,
+      r.month_repos,
+    ),
+    weekScore: r.week_score === null ? null : Number(r.week_score),
+    monthScore: r.month_score === null ? null : Number(r.month_score),
     checks: Number(r.checks),
     firstCheckedAt: iso(r.first_checked_at),
     lastCheckedAt: iso(r.last_checked_at),
@@ -132,11 +208,17 @@ export class NeonStore implements Store {
   }
 
   async upsert(e: EntryInput): Promise<void> {
+    const w = e.week ?? null;
+    const m = e.month ?? null;
     await this.sql`
       insert into leaderboard_entries
-        (login, display_login, name, avatar_url, active_weeks, current_streak, longest_streak, contributions, commits, prs, reviews, repos)
+        (login, display_login, name, avatar_url, active_weeks, current_streak, longest_streak, contributions, commits, prs, reviews, repos,
+         week_score, week_active_days, week_longest_streak, week_contributions, week_commits, week_prs, week_reviews, week_repos,
+         month_score, month_active_days, month_longest_streak, month_contributions, month_commits, month_prs, month_reviews, month_repos)
       values (${e.login}, ${e.displayLogin}, ${e.name}, ${e.avatarUrl}, ${e.activeWeeks}, ${e.currentStreak}, ${e.longestStreak},
-        ${e.contributions}, ${e.commits}, ${e.prs}, ${e.reviews}, ${e.repos})
+        ${e.contributions}, ${e.commits}, ${e.prs}, ${e.reviews}, ${e.repos},
+        ${e.weekScore ?? null}, ${w?.activeDays ?? null}, ${w?.longestStreak ?? null}, ${w?.contributions ?? null}, ${w?.commits ?? null}, ${w?.prs ?? null}, ${w?.reviews ?? null}, ${w?.repos ?? null},
+        ${e.monthScore ?? null}, ${m?.activeDays ?? null}, ${m?.longestStreak ?? null}, ${m?.contributions ?? null}, ${m?.commits ?? null}, ${m?.prs ?? null}, ${m?.reviews ?? null}, ${m?.repos ?? null})
       on conflict (login) do update set
         display_login = excluded.display_login,
         name = excluded.name,
@@ -149,6 +231,22 @@ export class NeonStore implements Store {
         prs = excluded.prs,
         reviews = excluded.reviews,
         repos = excluded.repos,
+        week_score = excluded.week_score,
+        week_active_days = excluded.week_active_days,
+        week_longest_streak = excluded.week_longest_streak,
+        week_contributions = excluded.week_contributions,
+        week_commits = excluded.week_commits,
+        week_prs = excluded.week_prs,
+        week_reviews = excluded.week_reviews,
+        week_repos = excluded.week_repos,
+        month_score = excluded.month_score,
+        month_active_days = excluded.month_active_days,
+        month_longest_streak = excluded.month_longest_streak,
+        month_contributions = excluded.month_contributions,
+        month_commits = excluded.month_commits,
+        month_prs = excluded.month_prs,
+        month_reviews = excluded.month_reviews,
+        month_repos = excluded.month_repos,
         checks = leaderboard_entries.checks + 1,
         last_checked_at = now()`;
   }
@@ -157,6 +255,8 @@ export class NeonStore implements Store {
     const rows = (await this.sql`
       select login, display_login, name, avatar_url, active_weeks, current_streak, longest_streak, contributions,
              commits, prs, reviews, repos,
+             week_score, week_active_days, week_longest_streak, week_contributions, week_commits, week_prs, week_reviews, week_repos,
+             month_score, month_active_days, month_longest_streak, month_contributions, month_commits, month_prs, month_reviews, month_repos,
              checks, first_checked_at, last_checked_at
       from leaderboard_entries`) as Row[];
     return rows.map(toEntry);

@@ -1,21 +1,25 @@
 /**
- * The last 12 months of a user's GitHub activity, for the leaderboard (D-018).
+ * The last 12 months (plus 30-day and 7-day slices) of a user's GitHub activity,
+ * for the leaderboard (D-018, D-020).
  *
- * One GraphQL request, made with the signed-in user's own token: the quota is
- * theirs, and private contributions they've chosen to show on their profile
- * count. The token is used for this request only and never stored.
+ * One GraphQL request using aliased `contributionsCollection` fields, made with
+ * the signed-in user's own token: the quota is theirs, and private contributions
+ * they've chosen to show on their profile count. The token is used for this
+ * request only and never stored.
  */
 import { LeaderboardError, type FetchedProfile } from "./leaderboard.js";
-import { currentStreak, longestStreak, type CalendarDay } from "./scoring.js";
+import { currentStreak, longestStreak, sliceCalendarDays, type CalendarDay, type PeriodActivity } from "./scoring.js";
+
+const DAY_MS = 86_400_000;
 
 const QUERY = `
-query GitBuddyActivity($login: String!, $since: DateTime!) {
+query GitBuddyActivity($login: String!, $yearSince: DateTime!, $monthSince: DateTime!, $weekSince: DateTime!) {
   viewer { login }
   user(login: $login) {
     login
     name
     avatarUrl
-    contributionsCollection(from: $since) {
+    year: contributionsCollection(from: $yearSince) {
       totalCommitContributions
       totalPullRequestContributions
       totalPullRequestReviewContributions
@@ -25,8 +29,36 @@ query GitBuddyActivity($login: String!, $since: DateTime!) {
         weeks { contributionDays { date contributionCount } }
       }
     }
+    month: contributionsCollection(from: $monthSince) {
+      totalCommitContributions
+      totalPullRequestContributions
+      totalPullRequestReviewContributions
+      totalRepositoriesWithContributedCommits
+      contributionCalendar {
+        totalContributions
+      }
+    }
+    week: contributionsCollection(from: $weekSince) {
+      totalCommitContributions
+      totalPullRequestContributions
+      totalPullRequestReviewContributions
+      totalRepositoriesWithContributedCommits
+      contributionCalendar {
+        totalContributions
+      }
+    }
   }
 }`;
+
+interface CollectionTotals {
+  totalCommitContributions: number;
+  totalPullRequestContributions: number;
+  totalPullRequestReviewContributions: number;
+  totalRepositoriesWithContributedCommits: number;
+  contributionCalendar: {
+    totalContributions: number;
+  };
+}
 
 interface Activity {
   viewer: { login: string } | null;
@@ -34,16 +66,14 @@ interface Activity {
     login: string;
     name: string | null;
     avatarUrl: string;
-    contributionsCollection: {
-      totalCommitContributions: number;
-      totalPullRequestContributions: number;
-      totalPullRequestReviewContributions: number;
-      totalRepositoriesWithContributedCommits: number;
+    year: CollectionTotals & {
       contributionCalendar: {
         totalContributions: number;
         weeks: { contributionDays: { date: string; contributionCount: number }[] }[];
       };
     };
+    month: CollectionTotals;
+    week: CollectionTotals;
   } | null;
 }
 
@@ -58,16 +88,31 @@ export interface StatsOptions {
 const githubDown = () =>
   new LeaderboardError(503, "github_unavailable", "GitHub isn't answering right now. Please try again in a few minutes.");
 
+function buildPeriodActivity(totals: CollectionTotals, days: CalendarDay[], windowDays: number, now: Date): PeriodActivity {
+  const sliced = sliceCalendarDays(days, windowDays, now);
+  return {
+    activeDays: sliced.filter((d) => d.count > 0).length,
+    longestStreak: longestStreak(sliced),
+    contributions: totals.contributionCalendar.totalContributions,
+    commits: totals.totalCommitContributions,
+    prs: totals.totalPullRequestContributions,
+    reviews: totals.totalPullRequestReviewContributions,
+    repos: totals.totalRepositoriesWithContributedCommits,
+  };
+}
+
 export async function fetchActivityStats(login: string, opts: StatsOptions): Promise<FetchedProfile> {
   const now = opts.now ?? new Date();
-  const since = new Date(now.getTime() - 365 * 86_400_000).toISOString();
+  const yearSince = new Date(now.getTime() - 365 * DAY_MS).toISOString();
+  const monthSince = new Date(now.getTime() - 30 * DAY_MS).toISOString();
+  const weekSince = new Date(now.getTime() - 7 * DAY_MS).toISOString();
 
   let res: Response;
   try {
     res = await (opts.fetchImpl ?? fetch)("https://api.github.com/graphql", {
       method: "POST",
       headers: { Authorization: `Bearer ${opts.token}`, "Content-Type": "application/json", "User-Agent": "GitBuddy-leaderboard" },
-      body: JSON.stringify({ query: QUERY, variables: { login, since } }),
+      body: JSON.stringify({ query: QUERY, variables: { login, yearSince, monthSince, weekSince } }),
     });
   } catch {
     throw githubDown();
@@ -90,7 +135,7 @@ export async function fetchActivityStats(login: string, opts: StatsOptions): Pro
     throw new LeaderboardError(404, "not_found", `There's no GitHub user called @${login}.`);
   }
 
-  const c = user.contributionsCollection;
+  const c = user.year;
   const weeks = c.contributionCalendar.weeks;
   const days: CalendarDay[] = weeks.flatMap((w) => w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount })));
 
@@ -106,5 +151,7 @@ export async function fetchActivityStats(login: string, opts: StatsOptions): Pro
     prs: c.totalPullRequestContributions,
     reviews: c.totalPullRequestReviewContributions,
     repos: c.totalRepositoriesWithContributedCommits,
+    month: buildPeriodActivity(user.month, days, 30, now),
+    week: buildPeriodActivity(user.week, days, 7, now),
   };
 }

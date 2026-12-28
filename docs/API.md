@@ -5,10 +5,11 @@ Three Vercel functions under `api/`. Everything else is the SPA calling the GitH
 ## `/api/auth/*` (Better Auth)
 GitHub sign-in, session and access token. See [Architecture → Sign-in](./Architecture.md#sign-in).
 
-## `GET /api/leaderboard?limit=10[&user=login]`
-Public. Returns the top entries and the total number of ranked accounts. With `user`, also that account's entry as `me` (`null` if it isn't ranked).
+## `GET /api/leaderboard?limit=10[&user=login][&period=week|month|year]`
+Public. Returns the top entries and the total number of ranked accounts for the requested period. With `user`, also that account's entry as `me` (`null` if it isn't ranked on that board).
 
 - `limit`: 1–50 (default 10).
+- `period`: `week` (last 7 days), `month` (last 30 days), or `year` (last 12 months, default). Any other value returns `400 invalid_period`. For `week` and `month`, only entries refreshed within the last 7 or 30 days are included.
 - Cached at the CDN for 10 s (`s-maxage=10, stale-while-revalidate=30`).
 
 ```json

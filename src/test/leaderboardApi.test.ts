@@ -43,12 +43,26 @@ describe("leaderboard API", () => {
             login: "Sandipxg",
             name: null,
             avatarUrl: "https://avatars.githubusercontent.com/u/1",
-            contributionsCollection: {
+            year: {
               totalCommitContributions: 5,
               totalPullRequestContributions: 1,
               totalPullRequestReviewContributions: 0,
               totalRepositoriesWithContributedCommits: 1,
               contributionCalendar: { totalContributions: 6, weeks: [] },
+            },
+            month: {
+              totalCommitContributions: 4,
+              totalPullRequestContributions: 1,
+              totalPullRequestReviewContributions: 0,
+              totalRepositoriesWithContributedCommits: 1,
+              contributionCalendar: { totalContributions: 5 },
+            },
+            week: {
+              totalCommitContributions: 2,
+              totalPullRequestContributions: 1,
+              totalPullRequestReviewContributions: 0,
+              totalRepositoriesWithContributedCommits: 1,
+              contributionCalendar: { totalContributions: 3 },
             },
           },
         },
@@ -63,6 +77,14 @@ describe("leaderboard API", () => {
       const own = await api.POST(post({ username: "sandipxg" }, auth));
       expect(own.status).toBe(200);
       expect(await own.json()).toMatchObject({ entry: { login: "sandipxg", rank: 1 } });
+
+      const weekRes = await api.GET(new Request("https://gitbuddy.test/api/leaderboard?period=week"));
+      expect(weekRes.status).toBe(200);
+      expect(await weekRes.json()).toMatchObject({ total: 1, top: [{ login: "sandipxg", rank: 1, commits: 2 }] });
+
+      const monthRes = await api.GET(new Request("https://gitbuddy.test/api/leaderboard?period=month"));
+      expect(monthRes.status).toBe(200);
+      expect(await monthRes.json()).toMatchObject({ total: 1, top: [{ login: "sandipxg", rank: 1, commits: 4 }] });
     } finally {
       vi.unstubAllGlobals();
     }
@@ -75,12 +97,21 @@ describe("leaderboard API", () => {
     expect(await get.json()).toMatchObject({ error: "not_configured" });
   });
 
-  it("serves an empty board from memory in development", async () => {
+  it("serves an empty board from memory in development and validates period", async () => {
     const api = await load({});
     const res = await api.GET(new Request("https://gitbuddy.test/api/leaderboard?limit=5"));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ top: [], total: 0 });
     expect(res.headers.get("cache-control")).toContain("s-maxage=10");
+
+    for (const period of ["week", "month", "year"]) {
+      const ok = await api.GET(new Request(`https://gitbuddy.test/api/leaderboard?period=${period}`));
+      expect(ok.status).toBe(200);
+    }
+
+    const bad = await api.GET(new Request("https://gitbuddy.test/api/leaderboard?period=quarter"));
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toMatchObject({ error: "invalid_period" });
   });
 
   it("rejects other methods", async () => {
