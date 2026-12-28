@@ -141,24 +141,24 @@ describe("LeaderboardPage", () => {
     expect(screen.queryByText("What do leagues, titles and badges mean?")).toBeNull();
   });
 
-it("shows tooltips for visible and hidden badges", async () => {
-  const badges = ["One", "Two", "Three", "Four", "Five"].map((label, i) => ({
-    id: `b${i}`, tier: 1, label, description: "", icon: "zap",
-  })) as unknown as RankedEntry["badges"];
+  it("shows tooltips for visible and hidden badges", async () => {
+    const badges = ["One", "Two", "Three", "Four", "Five"].map((label, i) => ({
+      id: `b${i}`, tier: 1, label, description: "", icon: "zap",
+    })) as unknown as RankedEntry["badges"];
 
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [entry({ badges })], total: 1 }))));
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <LeaderboardPage />
-    </QueryClientProvider>,
-  );
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [entry({ badges })], total: 1 }))));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LeaderboardPage />
+      </QueryClientProvider>,
+    );
 
-  expect(await screen.findByText("+2")).toHaveAttribute(
-    "title",
-    `${TIER_NAMES[1]} · Four\n${TIER_NAMES[1]} · Five`,
-  );
-  for (const name of ["One", "Two", "Three"]) {
-    expect(screen.getByTitle(name)).toBeInTheDocument();
-  }
-});
+    expect(await screen.findByText("+2")).toHaveAttribute(
+      "title",
+      `${TIER_NAMES[1]} · Four\n${TIER_NAMES[1]} · Five`,
+    );
+    for (const name of ["One", "Two", "Three"]) {
+      expect(screen.getByTitle(name)).toBeInTheDocument();
+    }
+  });
 });
