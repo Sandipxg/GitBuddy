@@ -10,7 +10,7 @@ import {
   House,
   Scale,
   Sparkles,
-  Trophy,
+  IdCard,
   UserRoundSearch,
   type LucideIcon,
 } from "lucide-react";
@@ -29,7 +29,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
     title: "Home",
     items: [
       { label: "Home",             icon: House,  to: { name: "home" },                          match: ["home"] },
-      { label: "Leaderboard",      icon: Trophy, to: { name: "leaderboard" },                   match: ["leaderboard"] },
+      { label: "My Profile",       icon: IdCard, to: { name: "me" },                            match: ["me"] },
       { label: "My contributions", icon: Award,  to: { name: "contributions", username: null }, match: ["contributions"] },
     ],
   },

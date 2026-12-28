@@ -13,6 +13,8 @@ export type Route =
   | { name: "docs" }
   /** App home at `/app`. */
   | { name: "home" }
+  /** Your own rank card, badges and progress (signed in). */
+  | { name: "me" }
   | { name: "analyze"; username: string | null }
   | { name: "compare"; first: string | null; second: string | null }
   | { name: "repo"; owner: string | null; repo: string | null }
@@ -50,6 +52,7 @@ export function parseRoute(pathname: string, search = ""): Route {
   }
   if (rest.length > 0) return { name: "not_found" };
   if (head === "app" && !a) return { name: "home" };
+  if (head === "me" && !a) return { name: "me" };
   if (head === "signin" && !a) return { name: "signin" };
   if (head === "docs" && !a) return { name: "docs" };
   if (head === "leaderboard" && !a) {
@@ -82,6 +85,8 @@ export function buildPath(route: Route): string {
       return "/signin";
     case "docs":
       return "/docs";
+    case "me":
+      return "/me";
     case "leaderboard":
       return route.league ? `/leaderboard?league=${route.league}` : "/leaderboard";
     case "analyze":

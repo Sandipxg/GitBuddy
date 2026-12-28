@@ -1,5 +1,13 @@
 # Decisions
 
+## D-026 — My Profile page and a redesigned rank card
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** The owner wanted the signed-in sidebar to lead to the user's own profile (badges and a shareable card) instead of the public leaderboard, the big rank card moved off the leaderboard, and a better card.
+- **Decision:** `/me` (behind sign-in) shows the card, rank, Pulse breakdown, level and all badges, and can re-check the rank. The card is the server-rendered SVG from `/api/card`, redesigned as a "player card", so what you see is exactly what you share, download as PNG (drawn to a canvas in the browser) or embed in a README. The leaderboard keeps a one-line "you" strip linking to My Profile.
+- **Alternatives considered:** a separate HTML card on the page (would drift from the README card); generating PNGs on the server (needs an image library in the function).
+- **Consequences:** The command palette's first tool is now My Profile; the leaderboard stays in the public nav and links from My Profile.
+
 ## D-025 — Link previews through routing middleware, only for preview bots
 - **Date:** 2026-12-28
 - **Status:** Accepted

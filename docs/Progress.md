@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-28 — My Profile
+- New **My Profile** page (`/me`) in the signed-in app, replacing Leaderboard in the sidebar: your shareable card, rank with "Check again", Pulse breakdown, level and title, and every badge with its progress.
+- The rank card that sat beside the leaderboard moved here. The leaderboard is now a full-width board with a "You · #18 · My Profile →" strip.
+- Card redesigned (D-026): league-coloured header band with avatar, name, title, league and rank; Pulse ring; four stat tiles; progress to the next league; up to ten badge patches. Same SVG for My Profile, the PNG download and GitHub READMEs.
+- Sharing the card: Download PNG (2×), Share, Copy image link, Post on X, Share on LinkedIn, README snippet.
+
 ## 2026-12-28 — Sharing fixed
 - Share button: on touch devices a failed share sheet now falls back to copying; copying falls back to the old copy command; if a browser blocks both (LinkedIn and other in-app browsers), the link is shown selected to copy by hand. Before, nothing happened.
 - Opening a shared profile, comparison, contributions or Repo Buddy link while signed out now says what was shared ("Someone shared @octocat's profile analysis with you") with avatars, instead of a generic sign-in page.

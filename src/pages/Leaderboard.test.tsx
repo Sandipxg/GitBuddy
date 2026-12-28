@@ -98,7 +98,7 @@ describe("LeaderboardPage", () => {
     expect(window.history.length).toBe(steps);
   });
 
-  it("keeps your card when a league fails to load and loads a league again when you return to it", async () => {
+  it("keeps your strip when a league fails to load and loads a league again when you return to it", async () => {
     const mine = entry({ login: "octocat", displayLogin: "Octocat", name: null, rank: 4, score: 50, league: "comet" });
     let comet = mine;
     const fetchMock = vi.fn(async (url: string) =>
@@ -118,7 +118,7 @@ describe("LeaderboardPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Spark" }));
     expect(await screen.findByText(/isn't set up on this deployment/)).toBeInTheDocument();
     expect(screen.getByText("#4")).toBeInTheDocument();
-    expect(screen.getByText("of 2")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /You're number 4\. Open My Profile/ })).toHaveAttribute("href", "/me");
 
     comet = { ...mine, rank: 2 };
     fireEvent.click(screen.getByRole("button", { name: "Comet" }));
