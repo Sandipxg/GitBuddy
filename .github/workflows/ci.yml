@@ -27,32 +27,26 @@ jobs:
         run: node --test .github/bot/test/*.test.cjs
       - run: npx vite build
       - name: Lighthouse CI
+        run: bash .github/scripts/lighthouse-ci.sh
+      - name: Upload Lighthouse reports
+        id: lighthouse-report
+        if: always() && hashFiles('lighthouse-reports/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: lighthouse-reports/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Add Lighthouse report link
+        if: always() && steps.lighthouse-report.outputs.artifact-url != ''
+        env:
+          REPORT_URL: ${{ steps.lighthouse-report.outputs.artifact-url }}
         run: |
-          set -o pipefail
-          lighthouse_log="$(mktemp)"
-          set +e
-          npx lhci collect 2>&1 | tee "$lighthouse_log"
-          collect_status=${PIPESTATUS[0]}
-          if [ "$collect_status" -ne 0 ]; then
-            exit "$collect_status"
-          fi
-          npx lhci assert 2>&1 | tee -a "$lighthouse_log"
-          assert_status=${PIPESTATUS[0]}
-          npx lhci upload 2>&1 | tee -a "$lighthouse_log"
-          upload_status=${PIPESTATUS[0]}
-          report_url="$(grep -Eo 'https?://[^[:space:]]+/reports/[^[:space:]]+' "$lighthouse_log" | tail -n 1 || true)"
-          if [ -z "$report_url" ]; then
-            echo "::error::Lighthouse CI did not return a report URL."
-            if [ "$assert_status" -ne 0 ]; then exit "$assert_status"; fi
-            exit 1
-          fi
           {
             echo "### Lighthouse CI"
             echo
-            echo "[Open the Lighthouse report]($report_url)"
+            echo "[Download the private Lighthouse reports]($REPORT_URL)"
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$assert_status" -ne 0 ]; then exit "$assert_status"; fi
-          exit "$upload_status"
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: E2E smoke tests

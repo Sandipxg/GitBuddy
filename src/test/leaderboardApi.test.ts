@@ -31,7 +31,7 @@ describe("leaderboard API", () => {
     const res = await api.POST(post({ username: "octocat" }));
     expect(res.status).toBe(401);
     expect(await res.json()).toMatchObject({ error: "sign_in_required" });
-  }, 15_000);
+  });
 
   it("ranks a typed username only with that user's own GitHub token", async () => {
     const api = await load({ VERCEL: "1", VERCEL_ENV: "preview" });

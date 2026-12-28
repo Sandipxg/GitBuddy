@@ -76,5 +76,5 @@ describe("GitHub sign-in", () => {
       }),
     );
     expect(res.status).toBe(404);
-  }, 15_000);
+  });
 });
