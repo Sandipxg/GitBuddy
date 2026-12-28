@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-28 — Leaderboard speed and layout
+- The board lagged: every Legendary patch animated non-stop with an SVG blur, and the sticky nav used a live backdrop blur. Measured idle main-thread work went from ~337 ms to ~12 ms per 3 s.
+- Legendary patches are static (shimmer only on hover, off with reduced motion), small patches skip invisible stitch details, rows re-render only when their data changes, rows use CSS containment, and the guide renders only when scrolled near.
+- Layout: fixed columns so badges, league and score line up on every row; centred header; locked badges on the card say "Bronze at …" instead of long paragraphs.
+
 ## 2026-12-28 — Cleanup and Programs fix
 - Removed the team dashboard, the "Star on GitHub" sidebar link and the "API requests left" pill (D-024).
 - Sidebar: Home, Leaderboard and My contributions grouped at the top; Profiles and Open source below.

@@ -264,8 +264,11 @@ a:focus-visible {
   background: transparent;
 }
 .lp-nav.is-scrolled {
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  /* Solid, not blurred: a live backdrop blur repaints the page under it on every scroll frame. */
+  background: color-mix(in srgb, var(--bg) 97%, transparent);
   border-bottom-color: var(--border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .lp-hero {
   position: relative;

@@ -9,6 +9,7 @@
 - **Consequences:** `/team` links now show Not found. Program issue counts are smaller but live.
 
 ## D-023 — Embroidered patch badges and a Legendary tier
+- **Update (2026-12-28):** the Legendary shimmer now runs only on hover; a board full of always-animating patches with SVG blur filters made the page lag.
 - **Date:** 2026-12-28
 - **Status:** Accepted (replaces the round medals of D-022; badge families stay)
 - **Context:** The owner wanted better badge art. Out of twelve proposals on the design canvas (pins, picture medals, photo medals, pixel, stickers, crests, buddies, stamps, polaroids, coins, patches, neon) they picked **C5, embroidered patches**, and asked that bronze look normal, silver good, gold better and a legendary tier feel special.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, BookOpen, Check, ChevronDown, Copy, ExternalLink, Flame, Loader2, Medal as MedalIcon, Radio, Trophy } from "lucide-react";
 import { Medal, Shape } from "../components/leaderboard/Medal";
@@ -51,7 +51,13 @@ function RankBadge({ rank }: { rank: number }) {
   return <span className="lb-rank">{rank}</span>;
 }
 
-function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
+/** What a row shows: when nothing here changes, the 20-second refresh skips the row. */
+const rowKey = (e: RankedEntry) =>
+  [e.login, e.displayLogin, e.name, e.avatarUrl, e.rank, e.score, e.league, e.level, e.title, e.currentStreak, e.badges.map((b) => b.id + b.tier).join(".")].join("|");
+
+const Row = memo(RowView, (a, b) => a.me === b.me && rowKey(a.entry) === rowKey(b.entry));
+
+function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
   // Without a label, a screen reader reads the numbers in the row one after another.
   const details = [
     `${LEAGUE_LABELS[entry.league]} league`,
@@ -324,7 +330,7 @@ function BadgeGrid({ entry }: { entry: RankedEntry | null }) {
                       ? `${TIER_NAMES[b.tier]} · maxed`
                       : f.id === "founder"
                         ? "The first 100 spots are taken"
-                        : f.how}
+                        : `Bronze at ${f.label(f.thresholds[0])}`}
                 </small>
                 {p?.next && (
                   <span className="lb-bar lb-bar--thin" role="presentation">

@@ -1055,8 +1055,20 @@
   height: 100%;
   overflow: visible;
 }
-.bp--t4 {
-  filter: drop-shadow(0 0 6px rgba(180, 140, 255, 0.45));
+/* Legendary shimmer: only while hovered, so a board full of legends stays smooth. */
+.bp-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bp--t4:hover .bp-spin {
+    animation: bp-spin 2.4s linear infinite;
+  }
+}
+@keyframes bp-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .lb-tiername--4 {
   background: linear-gradient(90deg, #ff4fc8, #e0a800, #13b37a, #2a9df4, #8b5cf6);
@@ -1596,4 +1608,56 @@ html[data-theme="dark"] .lb-tiername--3 {
 }
 .lb-me .lb-tier--pill {
   display: inline-flex;
+}
+
+/* ============================================ layout + performance (T-033) */
+/* Fixed columns so badges, league and score line up on every row. */
+.lb-row {
+  grid-template-columns: 2.5rem 2rem minmax(0, 1fr) 8.25rem 7.75rem 5.5rem 1rem;
+  min-height: 3.6rem;
+}
+.lb-row__badges {
+  justify-content: flex-end;
+}
+.lb-row .lb-tier {
+  justify-self: start;
+}
+.lb-score {
+  white-space: nowrap;
+}
+@media (max-width: 1280px) and (min-width: 901px) {
+  .lb-row {
+    grid-template-columns: 2.25rem 2rem minmax(0, 1fr) 7.5rem 7rem 5rem 1rem;
+    gap: 0.6rem;
+  }
+}
+@media (max-width: 900px) {
+  .lb-row {
+    grid-template-columns: 2.5rem 2rem minmax(0, 1fr) 7.5rem 5.5rem 1rem;
+  }
+}
+@media (max-width: 640px) {
+  .lb-row {
+    grid-template-columns: 1.75rem 2.25rem minmax(0, 1fr) auto;
+  }
+}
+/* Rows are independent boxes: the browser can skip work for rows that don't change. */
+.lb-list > li {
+  contain: layout paint;
+}
+/* The guide is far below the fold: render it only when it gets close. */
+.lb-guide {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 2200px;
+}
+/* Header: title block and the check form share one centred line. */
+.lb-top {
+  align-items: center;
+}
+.lb-head {
+  display: grid;
+  gap: 0.15rem;
+}
+.lb-board__head {
+  align-items: baseline;
 }
