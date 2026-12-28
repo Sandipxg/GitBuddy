@@ -1995,3 +1995,25 @@ html[data-theme="dark"] .lb-tiername--3 {
 .shelf__tiers li:last-child:focus .shelf__tip {
   transform: translate(0, 0);
 }
+.me-social svg {
+  flex: none;
+}
+.me-social--x:hover {
+  color: #000;
+}
+html[data-theme="dark"] .me-social--x:hover {
+  color: #fff;
+}
+.me-social--in svg {
+  color: #0a66c2;
+}
+.me-shared {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+.me-actions--center {
+  justify-content: center;
+}

@@ -25,6 +25,10 @@ describe("MyProfile", () => {
     expect(await screen.findByRole("img", { name: /GitBuddy card for @Octocat: number 1/ })).toHaveAttribute("src", "/api/card?user=Octocat");
     expect(screen.getByText("of 140 on the board")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Download PNG/ })).toBeInTheDocument();
+    // Shares point at the card page, whose link preview is the card.
+    expect(screen.getByRole("link", { name: "Post on X" }).getAttribute("href")).toContain(encodeURIComponent("https://gitbuddy-project.vercel.app/card/Octocat"));
+    expect(screen.getByRole("link", { name: "Share on LinkedIn" }).getAttribute("href")).toContain(encodeURIComponent("/card/Octocat"));
+    expect(screen.queryByText("Copy image link")).toBeNull();
     const shelf = screen.getByLabelText("Your badges");
     expect(shelf).toHaveTextContent("Founding 100");
     // Every tier is its own medal; a locked one says when it unlocks.

@@ -12,6 +12,7 @@ _Last updated: 2026-12-28_
 - [ ] Recent activity (events API) feed
 
 ## ✅ Done (recent)
+- [x] T-039 Shareable card page with PNG link previews; social icons (2026-12-28)
 - [x] T-038 New launch film in the Demo section (2026-12-28)
 - [x] T-037 Badge shelf: every tier as its own medal, locked ones in black and white (2026-12-28)
 - [x] T-036 My Profile page, card redesign and share options; leaderboard card moved (2026-12-28)

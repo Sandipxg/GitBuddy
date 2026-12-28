@@ -26,6 +26,8 @@ describe("router", () => {
     ["/team", "", { name: "not_found" }],
     ["/docs", "", { name: "docs" }],
     ["/me", "", { name: "me" }],
+    ["/card/Octocat", "", { name: "card", username: "Octocat" }],
+    ["/card", "", { name: "not_found" }],
     ["/docs/x", "", { name: "not_found" }],
     ["/repo-compare", "", { name: "repoCompare", first: null, second: null }],
     ["/repo-compare/a/b", "", { name: "repoCompare", first: "a/b", second: null }],

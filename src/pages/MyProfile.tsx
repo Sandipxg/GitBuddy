@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Download, Image as ImageIcon, Loader2, RefreshCw, Trophy } from "lucide-react";
+import { Check, Download, Loader2, RefreshCw, Trophy } from "lucide-react";
 import ErrorState from "../components/ErrorState";
 import Skeleton from "../components/Skeleton";
 import ShareButton from "../components/ShareButton";
@@ -44,6 +44,22 @@ async function downloadPng(login: string, theme: Theme) {
   }
 }
 
+/** Brand marks: X and LinkedIn (their official glyphs, drawn small). */
+function XLogo() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M18.9 1.2h3.7l-8 9.2 9.4 12.4h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.4h2L6.5 3.3H4.3l13.3 17.3Z" />
+    </svg>
+  );
+}
+function LinkedInLogo() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z" />
+    </svg>
+  );
+}
+
 /** Your own place on the board: the shareable card, Pulse breakdown, level and every badge. */
 export default function MyProfile() {
   useDocumentTitle("My Profile");
@@ -54,7 +70,6 @@ export default function MyProfile() {
   const [result, setResult] = useState<CheckResult | null>(null);
   const [bust, setBust] = useState(0);
   const [saving, setSaving] = useState<"idle" | "busy" | "done" | "failed">("idle");
-  const [imgCopied, setImgCopied] = useState(false);
 
   const board = useQuery({
     queryKey: ["leaderboard", "me", login],
@@ -74,6 +89,8 @@ export default function MyProfile() {
   });
 
   const entry = result?.entry ?? board.data?.me ?? null;
+  // Shared links open the card page, whose link preview is the card itself (middleware.ts).
+  const shareUrl = entry ? `${SITE_URL}/card/${encodeURIComponent(entry.displayLogin)}` : SITE_URL;
   const total = result?.total ?? board.data?.total ?? 0;
   const checkError = check.error instanceof LeaderboardApiError ? check.error.message : check.error ? "Something went wrong. Please try again." : null;
 
@@ -149,30 +166,17 @@ export default function MyProfile() {
                     {saving === "busy" ? <Loader2 className="spin" size={16} aria-hidden /> : saving === "done" ? <Check size={16} aria-hidden /> : <Download size={16} aria-hidden />}
                     {saving === "done" ? "Saved" : "Download PNG"}
                   </button>
-                  <ShareButton url={`${SITE_URL}/leaderboard`} title={`I'm #${entry.rank} on GitBuddy with a Pulse of ${entry.score.toFixed(1)}`} />
-                  <button
-                    type="button"
-                    className="pdf-export-btn"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(`${SITE_URL}${cardUrl(entry.displayLogin, theme)}`).then(() => {
-                        setImgCopied(true);
-                        setTimeout(() => setImgCopied(false), 2000);
-                      });
-                    }}
-                  >
-                    {imgCopied ? <Check size={16} aria-hidden /> : <ImageIcon size={16} aria-hidden />}
-                    {imgCopied ? "Image link copied" : "Copy image link"}
-                  </button>
+                  <ShareButton url={shareUrl} title={`My GitBuddy card: #${entry.rank} with a Pulse of ${entry.score.toFixed(1)}`} />
                   <a
-                    className="pdf-export-btn"
-                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I'm #${entry.rank} on the GitBuddy leaderboard with a Pulse of ${entry.score.toFixed(1)} (${LEAGUE_LABELS[entry.league]} league). Where do you rank?`)}&url=${encodeURIComponent(`${SITE_URL}/leaderboard`)}`}
+                    className="pdf-export-btn me-social me-social--x"
+                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I'm #${entry.rank} on the GitBuddy leaderboard with a Pulse of ${entry.score.toFixed(1)} (${LEAGUE_LABELS[entry.league]} league). Where do you rank?`)}&url=${encodeURIComponent(shareUrl)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Post on X
+                    <XLogo /> Post on X
                   </a>
-                  <a className="pdf-export-btn" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`${SITE_URL}/leaderboard`)}`} target="_blank" rel="noopener noreferrer">
-                    Share on LinkedIn
+                  <a className="pdf-export-btn me-social me-social--in" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer">
+                    <LinkedInLogo /> Share on LinkedIn
                   </a>
                 </div>
                 {saving === "failed" && <p className="lb-error">Couldn't make the PNG in this browser. Right-click the card and save the image instead.</p>}

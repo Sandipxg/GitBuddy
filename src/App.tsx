@@ -15,6 +15,7 @@ const LeaderboardPage = lazy(() => import("./pages/Leaderboard"));
 const DocsPage        = lazy(() => import("./pages/Docs"));
 const Home            = lazy(() => import("./pages/Home"));
 const MyProfile       = lazy(() => import("./pages/MyProfile"));
+const CardView        = lazy(() => import("./pages/CardView"));
 const Dashboard       = lazy(() => import("./pages/Dashboard"));
 const ComparisonView  = lazy(() => import("./pages/ComparisonView"));
 const NotFound        = lazy(() => import("./pages/NotFound"));
@@ -82,6 +83,7 @@ export default function App() {
               <Suspense fallback={<PageLoader />}>
                 {route.name === "home" && <Home />}
                 {route.name === "me" && <MyProfile />}
+                {route.name === "card" && <CardView username={route.username} />}
                 {route.name === "analyze" && <Dashboard username={route.username} />}
                 {route.name === "compare" && <ComparisonView first={route.first} second={route.second} />}
                 {route.name === "repo" && <RepoBuddy owner={route.owner} repo={route.repo} />}

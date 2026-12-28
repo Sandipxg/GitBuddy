@@ -22,6 +22,7 @@
     "@fontsource-variable/tektur": "^6.0.1",
     "@fontsource/caveat-brush": "^6.0.0",
     "@neondatabase/serverless": "^1.2.2",
+    "@resvg/resvg-js": "^2.6.2",
     "@tanstack/query-sync-storage-persister": "^5.108.9",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-query-persist-client": "^5.108.9",

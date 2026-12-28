@@ -20,6 +20,8 @@ export interface ShareMeta {
   description: string;
   image: string;
   url: string;
+  /** A wide image (the rank card): shown as a large preview. Otherwise a small square avatar. */
+  large?: boolean;
 }
 
 const avatar = (login: string) => `https://github.com/${login}.png?size=400`;
@@ -28,7 +30,17 @@ const avatar = (login: string) => `https://github.com/${login}.png?size=400`;
 export function shareMeta(pathname: string): ShareMeta | null {
   const path = pathname.replace(/\/+$/, "");
   const url = SITE + path;
-  let m = new RegExp(`^/analyze/${seg(LOGIN)}$`, "i").exec(path);
+  let m = new RegExp(`^/card/${seg(LOGIN)}$`, "i").exec(path);
+  if (m) {
+    return {
+      title: `@${m[1]}'s GitBuddy card`,
+      description: `@${m[1]}'s rank, Pulse, league and badges on the GitBuddy leaderboard. Sign in to see it, and check your own.`,
+      image: `${SITE}/api/card?user=${m[1]}&format=png`,
+      url,
+      large: true,
+    };
+  }
+  m = new RegExp(`^/analyze/${seg(LOGIN)}$`, "i").exec(path);
   if (m) {
     return {
       title: `@${m[1]} on GitBuddy: developer score and profile analysis`,
@@ -84,8 +96,8 @@ export function injectShareMeta(html: string, meta: ShareMeta): string {
     set("name", "twitter:title", meta.title),
     set("name", "twitter:description", meta.description),
     set("name", "twitter:image", meta.image),
-    // A square avatar reads better as a small card than as a cropped large image.
-    set("name", "twitter:card", "summary"),
+    // A square avatar reads better as a small card; the rank card is wide, so it gets the large preview.
+    set("name", "twitter:card", meta.large ? "summary_large_image" : "summary"),
   ];
   return steps.reduce((h, f) => f(h), html);
 }

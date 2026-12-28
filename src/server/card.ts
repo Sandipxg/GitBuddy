@@ -21,7 +21,7 @@ const THEMES = {
 const W = 480;
 const PAD = 24;
 const BAND = 124;
-const FONT = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
+const FONT = "Onest, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
 const ORANGE = "#ff5a1f";
 
 export function esc(s: string): string {

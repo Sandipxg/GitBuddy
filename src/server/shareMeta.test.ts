@@ -9,6 +9,14 @@ describe("shareMeta", () => {
     expect(shareMeta("/repo/facebook/react")?.title).toBe("Is facebook/react a good first contribution? · Repo Buddy");
   });
 
+  it("previews a shared rank card with the card itself as a large image", () => {
+    const m = shareMeta("/card/Sandipxg");
+    expect(m).toMatchObject({ title: "@Sandipxg's GitBuddy card", image: "https://gitbuddy-project.vercel.app/api/card?user=Sandipxg&format=png", large: true });
+    const html = injectShareMeta(readFileSync("index.html", "utf8"), m!);
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image"');
+    expect(html).toContain('<meta property="og:image" content="https://gitbuddy-project.vercel.app/api/card?user=Sandipxg&amp;format=png"');
+  });
+
   it("ignores other pages and invalid names", () => {
     expect(shareMeta("/")).toBeNull();
     expect(shareMeta("/leaderboard")).toBeNull();

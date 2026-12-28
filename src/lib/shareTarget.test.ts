@@ -7,6 +7,7 @@ describe("sharedTarget", () => {
     expect(sharedTarget("/contributions/octocat")?.label).toBe("@octocat's open-source contributions");
     expect(sharedTarget("/repo/facebook/react")).toEqual({ label: "the Repo Buddy report for facebook/react", accounts: ["facebook"] });
     expect(sharedTarget("/repo-compare/a/b/c/d")?.accounts).toEqual(["a", "c"]);
+    expect(sharedTarget("/card/octocat")).toEqual({ label: "@octocat's GitBuddy card", accounts: ["octocat"] });
   });
 
   it("ignores links that aren't about someone", () => {

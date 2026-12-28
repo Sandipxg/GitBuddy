@@ -1,5 +1,13 @@
 # Decisions
 
+## D-027 — Card previews as server-rendered PNGs
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** The owner wanted shared cards to show the card as the link preview, before anyone opens the link, while the card page itself stays behind sign-in. Preview images must be PNG or JPEG.
+- **Decision:** `/api/card?format=png` renders the existing card SVG with `@resvg/resvg-js` and five Onest weights bundled in `src/server/fonts` (no system fonts on Vercel). Shares point at `/card/:login` (signed in). For preview bots, `middleware.ts` serves that page's meta with the PNG as `og:image` and a large Twitter card.
+- **Alternatives considered:** `@vercel/og` (would mean redrawing the card in JSX); a headless browser (slow, heavy); a public card page (the owner wants sign-in).
+- **Consequences:** One native dependency in the card function. PNGs are cached like the SVG (30 minutes).
+
 ## D-026 — My Profile page and a redesigned rank card
 - **Date:** 2026-12-28
 - **Status:** Accepted

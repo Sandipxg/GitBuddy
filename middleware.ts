@@ -10,7 +10,7 @@
 import { injectShareMeta, PREVIEW_BOT_RE, shareMeta } from "./src/server/shareMeta.js";
 
 export const config = {
-  matcher: ["/analyze/:path*", "/compare/:path*", "/contributions/:path*", "/repo/:path*"],
+  matcher: ["/card/:path*", "/analyze/:path*", "/compare/:path*", "/contributions/:path*", "/repo/:path*"],
 };
 
 export default async function middleware(request: Request): Promise<Response | undefined> {

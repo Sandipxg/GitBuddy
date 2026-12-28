@@ -18,6 +18,8 @@ export function sharedTarget(path: string): SharedTarget | null {
       return route.first && route.second ? { label: `@${route.first} vs @${route.second}`, accounts: [route.first, route.second] } : null;
     case "contributions":
       return route.username ? { label: `@${route.username}'s open-source contributions`, accounts: [route.username] } : null;
+    case "card":
+      return { label: `@${route.username}'s GitBuddy card`, accounts: [route.username] };
     case "repo":
       return route.owner && route.repo ? { label: `the Repo Buddy report for ${route.owner}/${route.repo}`, accounts: [route.owner] } : null;
     case "repoCompare":
