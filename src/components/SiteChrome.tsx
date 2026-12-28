@@ -50,7 +50,20 @@ const SECTIONS = [
   ["how", "How it works"],
 ] as const;
 
-/** Top navbar of the public pages (landing, leaderboard). */
+/** GitHub link, theme toggle and Sign in / Open the app: top right of every public page. */
+export function SiteActions() {
+  return (
+    <>
+      <a className="icon-button lp-nav__gh" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub">
+        <GithubIcon />
+      </a>
+      <ThemeToggle />
+      <PrimaryCta size="sm" label="Sign in" />
+    </>
+  );
+}
+
+/** Top navbar of the public pages except the landing page, which shows only `SiteActions`. */
 export function SiteNav({ current }: { current: "landing" | "leaderboard" | "docs" }) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -104,19 +117,15 @@ export function SiteNav({ current }: { current: "landing" | "leaderboard" | "doc
           >
             <Trophy size={16} aria-hidden />
           </a>
-          <a className="icon-button lp-nav__gh" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub">
-            <GithubIcon />
-          </a>
-          <ThemeToggle />
-          <PrimaryCta size="sm" label="Sign in" />
+          <SiteActions />
         </div>
       </div>
     </header>
   );
 }
 
-/** Footer of the public pages. */
-export function SiteFooter() {
+/** Footer of the public pages. The landing page has no navbar, so there it also lists the page's sections. */
+export function SiteFooter({ landing = false }: { landing?: boolean }) {
   return (
     <footer className="lp-footer">
       <div className="lp-container lp-footer__inner">
@@ -130,6 +139,16 @@ export function SiteFooter() {
           <p>Profile analytics and open-source discovery, built on the GitHub REST API.</p>
         </div>
         <div className="lp-footer__cols">
+          {landing && (
+            <div>
+              <strong>This page</strong>
+              {SECTIONS.map(([id, label]) => (
+                <a key={id} href={`#${id}`}>
+                  {label}
+                </a>
+              ))}
+            </div>
+          )}
           <div>
             <strong>Product</strong>
             {TOOLS.map((t) => (
