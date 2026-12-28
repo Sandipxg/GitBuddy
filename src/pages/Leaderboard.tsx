@@ -96,7 +96,7 @@ function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
         {entry.badges.length > 0 ? (
           <span className="lb-row__badges" aria-hidden>
             {entry.badges.slice(0, 3).map((b) => (
-              <span key={b.id} className="lb-row__patch" title={b.label}>
+              <span key={b.id} className="lb-row__patch" title={`${TIER_NAMES[b.tier]} · ${b.label}`}>
                 <Medal id={b.id} icon={b.icon} tier={b.tier} size={30} />
               </span>
             ))}
