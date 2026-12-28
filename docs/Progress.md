@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-28 — Sharing fixed
+- Share button: on touch devices a failed share sheet now falls back to copying; copying falls back to the old copy command; if a browser blocks both (LinkedIn and other in-app browsers), the link is shown selected to copy by hand. Before, nothing happened.
+- Opening a shared profile, comparison, contributions or Repo Buddy link while signed out now says what was shared ("Someone shared @octocat's profile analysis with you") with avatars, instead of a generic sign-in page.
+- Link previews: `middleware.ts` gives preview bots (LinkedIn, WhatsApp, X, Slack…) a title, description and avatar that name the shared profile or repo (`src/server/shareMeta.ts`).
+
 ## 2026-12-28 — Docs page, FAQ removed
 - The "How ranking works" guide moved from the bottom of /leaderboard to a new public **Docs** page at `/docs`, linked in the top nav where FAQ was and in the footer. The leaderboard keeps only the "How ranking works" link; the "What do leagues, titles and badges mean?" link is gone.
 - The landing page FAQ section was removed.

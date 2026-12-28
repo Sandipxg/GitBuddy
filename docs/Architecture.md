@@ -43,6 +43,7 @@ api/
   auth.ts            # Vercel function: Better Auth handler for /api/auth/* (GitHub OAuth, cookie sessions); sessionLogin()
   leaderboard.ts     # Vercel function: GET board, POST rank check for the signed-in user
   card.ts            # Vercel function: SVG rank card for GitHub READMEs
+middleware.ts        # Vercel routing middleware: per-page link previews for preview bots (shareMeta.ts)
 db/
   migrations/        # idempotent SQL for Neon Postgres (leaderboard tables)
 src/

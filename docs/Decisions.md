@@ -1,5 +1,13 @@
 # Decisions
 
+## D-025 — Link previews through routing middleware, only for preview bots
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** Shared links all previewed as the generic "GitBuddy" page, because the app is a single page with one index.html.
+- **Decision:** A Vercel routing middleware (`middleware.ts`) runs on `/analyze`, `/compare`, `/contributions` and `/repo` links. Only when the user agent is a link-preview bot does it return index.html with that page's title, description and the GitHub avatar as image. People get the untouched static page.
+- **Alternatives considered:** server-rendering every page (a framework change); calling the GitHub API for richer previews (rate limits, slower); generated preview images (more moving parts).
+- **Consequences:** Preview text names the user or repo from the URL only, no live numbers. The logic is pure and unit-tested (`src/server/shareMeta.ts`).
+
 ## D-024 — Remove team dashboards; programs show only live work
 - **Date:** 2026-12-28
 - **Status:** Accepted
