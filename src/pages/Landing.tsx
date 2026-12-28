@@ -35,7 +35,7 @@ const FAQ = [
   },
   {
     q: "Do you store my data?",
-    a: "Only for the leaderboard: when you check your rank, we save your GitHub login, name, avatar and activity numbers so you appear on the board. Your session lives in an encrypted cookie, your GitHub token is never stored, and analysis results are cached in your browser for a short while.",
+    a: "Only for the leaderboard: when you check your rank, we save your GitHub login, name, avatar and activity numbers so you appear on the board. Your session lives in an encrypted cookie, your GitHub token is never stored, and analysis results are cached in your browser for a short while. We also count anonymous page views with Vercel Web Analytics, which uses no cookies.",
   },
   {
     q: "How is the developer score calculated?",

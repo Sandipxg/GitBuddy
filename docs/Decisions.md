@@ -1,5 +1,13 @@
 # Decisions
 
+## D-021 — Vercel Web Analytics
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** The owner wanted to know how many people use GitBuddy. The only data was the leaderboard table, which counts people who checked their rank, not visitors.
+- **Decision:** Enable Web Analytics on the Vercel project and mount `<Analytics />` from `@vercel/analytics/react` once in `main.tsx`. It records page views and visitors, follows client-side route changes, sets no cookies and only sends data from production.
+- **Alternatives considered:** PostHog (more features, but another account, a cookie banner question and a bigger script); counting in our own database (more code for less insight).
+- **Consequences:** One small dependency. Numbers start from this deploy; earlier traffic can't be recovered. The FAQ mentions anonymous page-view counting.
+
 ## D-020 — Design v4: playful light-first theme
 - **Date:** 2026-12-28
 - **Status:** Accepted (supersedes the look of D-014; layout and shell stay)

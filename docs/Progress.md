@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-28 — Visitor analytics
+- Leaderboard grew from 3 to 90 ranked users in one morning (SWoC launch), but there was no way to count visitors.
+- Enabled Vercel Web Analytics on the project and added `@vercel/analytics` (D-021). FAQ updated.
+
 ## 2026-12-28 — Design v4: playful theme
 - New theme (D-020) across the whole app: dotted paper background, Tektur headings, Onest text, Caveat Brush notes, orange / blue / ink palette, flat cards and buttons with a pressed edge. Light is now the default.
 - New landing hero: "Climb the board", hand-written notes, curved text ribbon, "Season 7" sticker, and `HeroBoard`, a flat live top-3 card that shows your own rank and the gap to the podium when you're signed in.

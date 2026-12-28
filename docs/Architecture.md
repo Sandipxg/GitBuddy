@@ -8,6 +8,7 @@ A single-page app with one serverless function. The browser talks directly to th
 | UI | React 19 + Vite (rolldown-vite) | SPA, no SEO needs beyond the landing page |
 | Language | TypeScript (`strict`) | [D-001](./Decisions.md#d-001--adopt-typescript-incrementally) |
 | Server data | TanStack Query (+ sessionStorage persister) | [D-004](./Decisions.md#d-004--tanstack-query-for-server-data-zustand-for-client-state) |
+| Analytics | Vercel Web Analytics (`@vercel/analytics`, cookie-less) | [D-021](./Decisions.md#d-021--vercel-web-analytics) |
 | Auth | Better Auth (GitHub provider, cookie-only sessions) on a Vercel function | [D-013](./Decisions.md#d-013--compulsory-github-sign-in-with-better-auth-no-database) |
 | Client state | Zustand (persisted to localStorage) | [D-004](./Decisions.md#d-004--tanstack-query-for-server-data-zustand-for-client-state) |
 | Routing | ~60-line History-API router (`src/lib/router.ts`) | [D-007](./Decisions.md#d-007--tiny-in-house-router) |

@@ -21,6 +21,7 @@ import "./styles/feedback.css";
 import "./styles/export.css";
 import "./styles/polish.css";
 import "./styles/playful.css";
+import { Analytics } from "@vercel/analytics/react";
 import App from "./App";
 import { removeLegacyToken } from "./stores/settings";
 
@@ -50,6 +51,8 @@ createRoot(root).render(
       }}
     >
       <App />
+      {/* Vercel Web Analytics: cookie-less page views and visitors (production only). */}
+      <Analytics />
     </PersistQueryClientProvider>
   </StrictMode>,
 );
