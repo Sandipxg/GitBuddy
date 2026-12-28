@@ -1,5 +1,27 @@
 # Decisions
 
+## D-022 — Ranking v2: tiered icon badges, titles and a guide
+- **Date:** 2026-12-28
+- **Status:** Accepted (replaces the badge list in D-018; Pulse and leagues are unchanged)
+- **Context:** With 90 people on the board after the SWoC launch, the owner said badge names were hard to understand and showed as plain text, and asked for a better ranking ecosystem with titles and a guide.
+- **Decision:**
+  - Ten badge families with up to three tiers (Bronze, Silver, Gold), each drawn as a medal with a Lucide icon. Names say what they mean ("30-day streak", "25 PRs", "Top 10") instead of nicknames ("Marathon", "PR Pro"). Thresholds come from the real board's spread.
+  - New badges: Founding 100 (first 100 to join, by join order) and tiered "Top of the board" (top 25/10/3).
+  - Level titles from Newcomer to Legend.
+  - Your card shows the Pulse breakdown, the gap to the next league, level progress and progress to every next badge tier.
+  - A "How ranking works" guide on the leaderboard page.
+  - Icon shapes live in one module (`src/server/icons.ts`) used by both React and the server-rendered README card, so they always match.
+- **Alternatives considered:** keep single-tier badges with a tooltip guide only (still text, no sense of progress); emoji badges (look different on every platform and in GitHub's image proxy); changing the Pulse formula too (would reshuffle everyone's rank mid-SWoC).
+- **Consequences:** Badge objects gain `tier` and `icon`; entries gain `title` and `joinOrder`. Old badge ids are gone, but badges are computed on read, so no data migration.
+
+## D-021 — Vercel Web Analytics
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** The owner wanted to know how many people use GitBuddy. The only data was the leaderboard table, which counts people who checked their rank, not visitors.
+- **Decision:** Enable Web Analytics on the Vercel project and mount `<Analytics />` from `@vercel/analytics/react` once in `main.tsx`. It records page views and visitors, follows client-side route changes, sets no cookies and only sends data from production.
+- **Alternatives considered:** PostHog (more features, but another account, a cookie banner question and a bigger script); counting in our own database (more code for less insight).
+- **Consequences:** One small dependency. Numbers start from this deploy; earlier traffic can't be recovered. The FAQ mentions anonymous page-view counting.
+
 ## D-020 — Design v4: playful light-first theme
 - **Date:** 2026-12-28
 - **Status:** Accepted (supersedes the look of D-014; layout and shell stay)

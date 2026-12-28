@@ -47,7 +47,7 @@ Charts use `SERIES_COLORS` (`components/chartStyles.ts`), starting orange, blue.
 
 ### Motion
 - 150–200 ms colour/border transitions; Motion for page fades and the landing hero stagger; everything respects `prefers-reduced-motion`.
-- React Bits (D-015) where motion helps: Aurora behind sign-in (lazy-loaded WebGL), Logo Loop for the programs strip, Spotlight Card for landing features and app-home tools, Star Border around the final CTA, Count Up (via `AnimatedValue`) for stat numbers.
+- React Bits (D-015) where motion helps: Aurora behind sign-in (lazy-loaded WebGL), Logo Loop for the programs strip (fades in when scrolled into view), Spotlight Card for landing features and app-home tools, Count Up (via `AnimatedValue`) for stat numbers.
 
 ### Components & tone
 - Hand-written CSS components (no UI library): buttons (`.btn`, `--primary`, `--ghost`, `--github`, `--sm`, `--lg`; `.pdf-export-btn` is the secondary style), chips, cards, pills, modal.

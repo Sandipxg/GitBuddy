@@ -18,7 +18,7 @@ function Row({ entry, me }: { entry: RankedEntry; me?: boolean }) {
       <img className="hb-avatar" src={avatar(entry.avatarUrl)} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" />
       <span className="hb-who">
         <strong>{me ? "You" : entry.name || entry.displayLogin}</strong>
-        <span>{me ? `@${entry.displayLogin} · ${LEAGUE_LABELS[entry.league]}` : `${LEAGUE_LABELS[entry.league]} league`}</span>
+        <span>{me ? `@${entry.displayLogin} · ${LEAGUE_LABELS[entry.league]}` : `${LEAGUE_LABELS[entry.league]} league${entry.title ? ` · ${entry.title}` : ""}`}</span>
       </span>
       <span className="hb-score">{entry.score.toFixed(1)}</span>
     </li>
