@@ -1,6 +1,7 @@
 import {
   CONTRIBUTION_META_REPOS,
   describeError,
+  fetchCollaboration,
   fetchContributions,
   fetchEvents,
   fetchProfile,
@@ -399,5 +400,89 @@ describe("fetchEvents", () => {
       kind: "invalid",
     });
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchCollaboration", () => {
+  const raw = (overrides: Record<string, unknown> = {}) => ({
+    repository_url: "https://api.github.com/repos/acme/proj",
+    state: "open",
+    state_reason: null,
+    created_at: "2026-01-01T00:00:00Z",
+    closed_at: null,
+    ...overrides,
+  });
+  const closed = { state: "closed", closed_at: "2026-01-02T00:00:00Z" };
+  const fake = (respond: (q: string) => Response) => {
+    const queries: string[] = [];
+    const fetchImpl = (async (url: string | URL | Request) => {
+      const q = new URL(String(url)).searchParams.get("q")!;
+      queries.push(q);
+      return respond(q);
+    }) as typeof fetch;
+    return { queries, fetchImpl };
+  };
+  const none = () => jsonResponse({ total_count: 0, items: [] });
+
+  it("counts outcomes from one page per kind when it holds everything", async () => {
+    const pulls = [
+      raw({ pull_request: { merged_at: null } }),
+      raw({ ...closed, pull_request: { merged_at: closed.closed_at } }),
+      raw({ ...closed, pull_request: { merged_at: null } }),
+    ];
+    const issues = [
+      raw({ state_reason: "reopened" }),
+      raw({ ...closed, state_reason: "completed" }),
+      raw(closed),
+      raw({ ...closed, state_reason: "not_planned" }),
+      raw({ ...closed, state_reason: "duplicate" }),
+    ];
+    const { queries, fetchImpl } = fake((q) =>
+      q.includes("reviewed-by:")
+        ? jsonResponse({ total_count: 9, items: [] })
+        : jsonResponse(q.includes("is:pr") ? { total_count: 3, items: pulls } : { total_count: 5, items: issues }),
+    );
+
+    const result = await fetchCollaboration("@octocat", { fetchImpl });
+
+    expect(queries).toHaveLength(3);
+    expect(queries.every((q) => q.startsWith("is:public "))).toBe(true);
+    expect(result.pulls).toMatchObject({ total: 3, open: 1, done: 1 });
+    expect(result.pulls.items.map((i) => i.outcome)).toEqual(["open", "done", "dropped"]);
+    expect(result.issues).toMatchObject({ total: 5, open: 1, done: 2 });
+    expect(result.issues.items.map((i) => i.outcome)).toEqual(["open", "done", "done", "dropped", "dropped"]);
+    expect(result).toMatchObject({ reviewed: 9, incomplete: false });
+  });
+
+  it("asks for exact counts when there is more than one page", async () => {
+    const { queries, fetchImpl } = fake((q) => {
+      if (!q.includes("is:pr author:")) return none();
+      if (q.includes("is:merged")) return jsonResponse({ total_count: 300, items: [raw()] });
+      if (q.includes("is:open")) return jsonResponse({ total_count: 40, items: [raw()] });
+      return jsonResponse({ total_count: 400, items: Array.from({ length: 100 }, () => raw({ pull_request: {} })) });
+    });
+
+    const { pulls } = await fetchCollaboration("octocat", { fetchImpl });
+
+    expect(queries).toHaveLength(5);
+    expect(pulls).toMatchObject({ total: 400, open: 40, done: 300 });
+    expect(pulls.items).toHaveLength(100);
+  });
+
+  it("flags timed-out searches", async () => {
+    const { fetchImpl } = fake((q) => jsonResponse({ total_count: 0, items: [], incomplete_results: q.includes("is:issue") }));
+    await expect(fetchCollaboration("octocat", { fetchImpl })).resolves.toMatchObject({ incomplete: true });
+  });
+
+  it("keeps the report when only the review search fails", async () => {
+    const { fetchImpl } = fake((q) => (q.includes("reviewed-by:") ? jsonResponse({}, { status: 500 }) : none()));
+    await expect(fetchCollaboration("octocat", { fetchImpl })).resolves.toMatchObject({ reviewed: null });
+  });
+
+  it("reports unknown and invalid users", async () => {
+    const { queries, fetchImpl } = fake(() => jsonResponse({ message: "Validation Failed" }, { status: 422 }));
+    await expect(fetchCollaboration("not valid", { fetchImpl })).rejects.toMatchObject({ kind: "invalid" });
+    expect(queries).toHaveLength(0);
+    await expect(fetchCollaboration("octocat", { fetchImpl })).rejects.toMatchObject({ kind: "not_found" });
   });
 });

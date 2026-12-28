@@ -1,4 +1,5 @@
 import type {
+  CollaborationData,
   DiscoverRepo,
   ContributionPR,
   ContributionRepoMeta,
@@ -18,6 +19,9 @@ import type {
   RepoIssue,
   RepoPull,
   RepoRelease,
+  WorkItem,
+  WorkOutcome,
+  WorkSet,
 } from "./types";
 import { BEGINNER_LABEL_RE, HELP_LABEL_RE } from "./repoBuddy";
 
@@ -554,6 +558,13 @@ interface RawMetaRepo {
 /** How many of the most-contributed repos get metadata (one search, `repo:` qualifiers OR together). */
 export const CONTRIBUTION_META_REPOS = 20;
 
+/** The search API answers 422, not 404, for users that don't exist. */
+function userSearchError(err: unknown): unknown {
+  return err instanceof GitHubApiError && err.status === 422
+    ? new GitHubApiError("not_found", "That GitHub user doesn't exist.", 422, err.rateLimit)
+    : err;
+}
+
 /**
  * Merged pull requests a user opened on repositories they don't own, plus
  * metadata (stars, language, topics) for the repos they contributed to most.
@@ -574,11 +585,7 @@ export async function fetchContributions(username: string, opts?: RequestOptions
       search<RawSearchPR>(`${scope} is:open`, { per_page: "1" }),
     ]);
   } catch (err) {
-    // The search API answers 422 for users that don't exist.
-    if (err instanceof GitHubApiError && err.status === 422) {
-      throw new GitHubApiError("not_found", "That GitHub user doesn't exist.", 422, err.rateLimit);
-    }
-    throw err;
+    throw userSearchError(err);
   }
 
   const prs = merged.items.map<ContributionPR>((i) => ({
@@ -619,6 +626,72 @@ export async function fetchContributions(username: string, opts?: RequestOptions
   }
 
   return { login, totalMerged: merged.total_count, openCount: open.total_count, prs, repos, fetchedAt: Date.now() };
+}
+
+interface RawWorkItem {
+  repository_url: string;
+  state: string;
+  state_reason?: string | null;
+  created_at: string;
+  closed_at: string | null;
+  pull_request?: { merged_at?: string | null };
+}
+
+interface SearchPage<T> {
+  total_count: number;
+  incomplete_results?: boolean;
+  items: T[];
+}
+
+function workOutcome(i: RawWorkItem): WorkOutcome {
+  if (i.state !== "closed") return "open";
+  if (i.pull_request) return i.pull_request.merged_at ? "done" : "dropped";
+  // Issues closed before GitHub recorded reasons have none; GitHub shows them as completed.
+  return !i.state_reason || i.state_reason === "completed" ? "done" : "dropped";
+}
+
+/**
+ * Search returns at most 100 items a page, so active users need extra searches
+ * for exact counts: 3 requests in total, up to 7.
+ */
+export async function fetchCollaboration(username: string, opts?: RequestOptions): Promise<CollaborationData> {
+  const login = normalizeUsername(username);
+  if (!login) throw new GitHubApiError("invalid", `"${username}" isn't a valid GitHub username.`);
+
+  let incomplete = false;
+  const search = async (q: string, perPage: number) => {
+    const params = new URLSearchParams({ q: `is:public ${q}`, sort: "created", order: "desc", per_page: String(perPage) });
+    const page = await request<SearchPage<RawWorkItem>>(`/search/issues?${params}`, opts);
+    if (page.incomplete_results) incomplete = true;
+    return page;
+  };
+
+  const loadSet = async (scope: string, doneQualifier: string): Promise<WorkSet> => {
+    const page = await search(scope, PER_PAGE);
+    const items = page.items.map<WorkItem>((i) => ({
+      repo: i.repository_url.split("/").slice(-2).join("/"),
+      created_at: i.created_at,
+      closed_at: i.closed_at ?? null,
+      outcome: workOutcome(i),
+    }));
+    if (items.length >= page.total_count) {
+      const count = (o: WorkOutcome) => items.filter((i) => i.outcome === o).length;
+      return { total: items.length, open: count("open"), done: count("done"), items };
+    }
+    const [open, done] = await Promise.all([search(`${scope} is:open`, 1), search(`${scope} ${doneQualifier}`, 1)]);
+    return { total: page.total_count, open: open.total_count, done: done.total_count, items };
+  };
+
+  try {
+    const [pulls, issues, reviewed] = await Promise.all([
+      loadSet(`is:pr author:${login}`, "is:merged"),
+      loadSet(`is:issue author:${login}`, "is:closed reason:completed"),
+      optional(search(`is:pr reviewed-by:${login} -author:${login}`, 1)),
+    ]);
+    return { login, pulls, issues, reviewed: reviewed?.total_count ?? null, incomplete, fetchedAt: Date.now() };
+  } catch (err) {
+    throw userSearchError(err);
+  }
 }
 
 /** Recent public activity for a user (1 request, up to 30 events). */
