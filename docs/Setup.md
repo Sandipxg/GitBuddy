@@ -96,7 +96,7 @@ For a local run, reports are saved in `lighthouse-reports/`:
 ```bash
 npm ci
 npm run build
-npx --yes @lhci/cli@0.18.0 autorun
+npm run lighthouse
 ```
 
 ## Deploy
