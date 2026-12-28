@@ -10,7 +10,6 @@ import { authClient, signInWithGithub } from "../lib/authClient";
 import { formatNumber, formatRelative } from "../lib/format";
 import { navigate, useRoute } from "../lib/router";
 import { onNavClick } from "../lib/navClick";
-import { TIER_NAMES } from "../lib/leaderboard";
 import {
   CHECK_AFTER_SIGN_IN,
   checkMyRank,
@@ -20,6 +19,7 @@ import {
   LEAGUE_ICONS,
   LEAGUE_LABELS,
   LEAGUES,
+  TIER_NAMES,
   type CheckResult,
   type League,
   type RankedEntry,
