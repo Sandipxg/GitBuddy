@@ -1,9 +1,8 @@
-import { lazy, Suspense, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, Check, CircleCheck, FileDown, GitPullRequestArrow, Lock, Search, ShieldCheck, Star } from "lucide-react";
-import BrandMark from "../components/BrandMark";
+import { ArrowRight, Check, FileDown, GitPullRequestArrow, Search } from "lucide-react";
 import { PrimaryCta, SiteFooter, SiteNav } from "../components/SiteChrome";
-import GithubIcon from "../components/GithubIcon";
+import HeroBoard from "../components/HeroBoard";
 import { TOOLS } from "../components/tools";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { normalizedScore, SCORE_WEIGHTS, TIERS } from "../lib/analytics";
@@ -12,36 +11,9 @@ import { PROGRAMS } from "../lib/programs";
 import { buildPath } from "../lib/router";
 import { useDocumentTheme } from "../hooks/useDocumentTheme";
 import LogoLoop from "../components/reactbits/LogoLoop/LogoLoop";
-import RotatingText from "../components/reactbits/RotatingText/RotatingText";
-import ShinyText from "../components/reactbits/ShinyText/ShinyText";
 import SpotlightCard from "../components/reactbits/SpotlightCard/SpotlightCard";
 import StarBorder from "../components/reactbits/StarBorder/StarBorder";
-import TiltedCard from "../components/reactbits/TiltedCard/TiltedCard";
 
-// WebGL background: loaded after first paint so it never blocks the page.
-const Aurora = lazy(() => import("../components/reactbits/Aurora/Aurora"));
-
-const REPO_URL = "https://github.com/Sandipxg/GitBuddy";
-const SHINY = { dark: { color: "#a6abcf", shineColor: "#ffffff" }, light: { color: "#565a78", shineColor: "#7c3aed" } };
-const AURORA = { dark: ["#5b21b6", "#22d3ee", "#8b5cf6"], light: ["#c4b5fd", "#a5f3fc", "#ddd6fe"] };
-
-/** Deterministic pseudo-random levels for the preview heatmap (mulberry32). */
-function heatmap(weeks: number, seed = 7): number[] {
-  let t = seed;
-  const rand = () => {
-    t += 0x6d2b79f5;
-    let r = Math.imul(t ^ (t >>> 15), 1 | t);
-    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-  };
-  return Array.from({ length: weeks * 7 }, (_, i) => {
-    const trend = 0.35 + (Math.floor(i / 7) / weeks) * 0.6;
-    const v = rand() * trend;
-    return v < 0.18 ? 0 : v < 0.32 ? 1 : v < 0.45 ? 2 : v < 0.58 ? 3 : 4;
-  });
-}
-const WEEKS = 46;
-const CELLS = heatmap(WEEKS);
 
 const fade = {
   hidden: { opacity: 0, y: 14 },
@@ -63,7 +35,7 @@ const FAQ = [
   },
   {
     q: "Do you store my data?",
-    a: "No. There is no database. Your session lives in an encrypted cookie, and results are cached in your browser for a short while so pages load quickly.",
+    a: "Only for the leaderboard: when you check your rank, we save your GitHub login, name, avatar and activity numbers so you appear on the board. Your session lives in an encrypted cookie, your GitHub token is never stored, and analysis results are cached in your browser for a short while.",
   },
   {
     q: "How is the developer score calculated?",
@@ -74,88 +46,6 @@ const FAQ = [
     a: "It scores five things out of 100: recent activity, how maintainers handle pull requests, open beginner issues, contributor docs and community health. Archived repos are always flagged.",
   },
 ];
-
-function ProductPreview() {
-  return (
-    <div className="lp-preview" aria-hidden>
-      <div className="lp-preview__chrome">
-        <span />
-        <span />
-        <span />
-        <div className="lp-preview__url">
-          <Lock size={11} /> gitbuddy/analyze/octocat
-        </div>
-      </div>
-      <div className="lp-preview__body">
-        <aside className="lp-preview__side">
-          <BrandMark size={22} />
-          {TOOLS.map((t, i) => {
-            const Icon = t.icon;
-            return (
-              <span key={t.id} className={i === 0 ? "is-active" : undefined}>
-                <Icon size={13} /> {t.title}
-              </span>
-            );
-          })}
-        </aside>
-        <div className="lp-preview__main">
-          <div className="lp-preview__profile">
-            <span className="lp-preview__avatar">OC</span>
-            <div>
-              <strong>The Octocat</strong>
-              <span>@octocat · San Francisco</span>
-            </div>
-            <span className="lp-preview__tier">Rising star</span>
-          </div>
-          <div className="lp-preview__stats">
-            {[
-              ["Score", "86"],
-              ["Stars", "18.4k"],
-              ["Repos", "42"],
-              ["Followers", "3.9k"],
-            ].map(([k, v]) => (
-              <div key={k}>
-                <span>{k}</span>
-                <strong>{v}</strong>
-              </div>
-            ))}
-          </div>
-          <div className="lp-preview__panel">
-            <span className="lp-preview__label">Contributions · last {WEEKS} weeks</span>
-            <div className="lp-heatmap">
-              {CELLS.map((l, i) => (
-                <i key={i} data-l={l} />
-              ))}
-            </div>
-          </div>
-          <div className="lp-preview__row">
-            <div className="lp-preview__panel">
-              <span className="lp-preview__label">Languages</span>
-              <div className="lp-langbar">
-                <i style={{ width: "46%", background: "#8b5cf6" }} />
-                <i style={{ width: "24%", background: "#22d3ee" }} />
-                <i style={{ width: "18%", background: "#f472b6" }} />
-                <i style={{ width: "12%", background: "#fbbf24" }} />
-              </div>
-              <div className="lp-langs">
-                <span>TypeScript 46%</span>
-                <span>JavaScript 24%</span>
-                <span>Go 18%</span>
-              </div>
-            </div>
-            <div className="lp-preview__panel lp-preview__verdict">
-              <span className="lp-preview__label">Repo Buddy</span>
-              <strong>
-                <CircleCheck size={14} /> Great first project
-              </strong>
-              <span>94 / 100 · 20 open beginner issues</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function RepoBuddySpotlight() {
   const checks = [
@@ -222,74 +112,52 @@ export default function Landing() {
 
       <main id="top">
         <section className="lp-hero">
-          <div className="lp-aurora" aria-hidden>
-            <Suspense fallback={null}>
-              <Aurora colorStops={AURORA[theme]} amplitude={1.1} blend={0.55} speed={0.6} lightMode={theme === "light"} />
-            </Suspense>
-          </div>
-          <div className="lp-grid-bg" aria-hidden />
+          <svg className="lp-ribbon" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <path id="lp-ribbon-path" d="M -160 790 C 200 650, 560 880, 920 700 S 1320 300, 1620 240" />
+            </defs>
+            <use href="#lp-ribbon-path" className="lp-ribbon__band" />
+            <text className="lp-ribbon__text" dominantBaseline="central">
+              <textPath href="#lp-ribbon-path" startOffset="20">
+                LIVE LEADERBOARD ✦ SWOC SEASON 7 ✦ CHECK YOUR RANK ✦ EARN BADGES ✦ ANALYZE ANY PROFILE ✦ FIND YOUR FIRST PR ✦ LIVE LEADERBOARD
+              </textPath>
+            </text>
+          </svg>
           <div className="lp-container lp-hero__inner">
             <div className="lp-hero__copy">
-              <motion.a
-                className="lp-pill"
-                href="/contributions"
-                onClick={onNavClick({ name: "contributions", username: null })}
-                variants={fade}
-                initial="hidden"
-                animate="visible"
-              >
-                <span>New</span>
-                <ShinyText text="Track your merged PRs and program credits" speed={3} delay={1.5} {...SHINY[theme]} />
-                <ArrowRight size={13} aria-hidden />
-              </motion.a>
+              <motion.p className="lp-note lp-note--top" variants={fade} initial="hidden" animate="visible">
+                3 checks a day, no spam
+              </motion.p>
               <motion.h1 variants={fade} initial="hidden" animate="visible" custom={1}>
-                Turn public GitHub activity into{" "}
-                <RotatingText
-                  texts={["clear developer insights.", "your first pull request.", "program credits.", "a stronger CV."]}
-                  mainClassName="lp-rotate"
-                  effect="slide"
-                  animatePresenceMode="wait"
-                  rotationInterval={3000}
-                  staggerDuration={0.012}
-                  splitBy="words"
-                />
+                Climb
+                <br />
+                the board
               </motion.h1>
+              <motion.p className="lp-note lp-note--big" variants={fade} initial="hidden" animate="visible" custom={2}>
+                then flex your rank
+                <br />
+                in your GitHub README
+              </motion.p>
               <motion.p className="lp-hero__lead" variants={fade} initial="hidden" animate="visible" custom={2}>
-                Score GitHub profiles, check whether a repository is worth your first pull request, and find unclaimed beginner
-                issues across GSoC, GSSoC, CNCF and Hacktoberfest.
+                Analyze any GitHub profile, find a beginner-friendly repo for your first pull request, and see where you rank on a live
+                leaderboard.
               </motion.p>
               <motion.div className="lp-hero__cta" variants={fade} initial="hidden" animate="visible" custom={3}>
-                <PrimaryCta label="Continue with GitHub" github />
-                <a className="btn btn--lg" href={REPO_URL} target="_blank" rel="noopener noreferrer">
-                  <Star size={16} aria-hidden /> Star on GitHub
+                <a className="btn btn--primary btn--lg" href="/leaderboard" onClick={onNavClick({ name: "leaderboard" })}>
+                  Check my rank
                 </a>
+                <PrimaryCta label="Analyze a profile" secondary />
               </motion.div>
-              <motion.ul className="lp-hero__notes" variants={fade} initial="hidden" animate="visible" custom={4}>
-                <li>
-                  <ShieldCheck size={14} aria-hidden /> Read-only GitHub sign-in
-                </li>
-                <li>
-                  <Lock size={14} aria-hidden /> Nothing stored on a server
-                </li>
-                <li>
-                  <GithubIcon size={14} /> Open source, MIT
-                </li>
-              </motion.ul>
             </div>
             <motion.div className="lp-hero__visual" variants={fade} initial="hidden" animate="visible" custom={3}>
-              <TiltedCard
-                containerHeight="auto"
-                imageWidth="100%"
-                imageHeight="auto"
-                rotateAmplitude={6}
-                scaleOnHover={1.02}
-                showTooltip={false}
-                flipOnClick={false}
-                radius={22}
-                glare={0.25}
-              >
-                <ProductPreview />
-              </TiltedCard>
+              <p className="lp-note lp-note--board" aria-hidden>
+                updated every 20 seconds
+              </p>
+              <span className="lp-sticker lp-sticker--tape" aria-hidden>
+                SEASON 7
+              </span>
+              <span className="lp-sticker lp-sticker--star" aria-hidden />
+              <HeroBoard />
             </motion.div>
           </div>
         </section>
@@ -348,7 +216,7 @@ export default function Landing() {
                     key={t.id}
                     className="lp-feature"
                     theme={theme}
-                    spotlightColor="rgba(139, 92, 246, 0.22)"
+                    spotlightColor="rgba(255, 90, 31, 0.16)"
                     style={{ "--tone": t.tone } as CSSProperties}
                   >
                     <a className="lp-feature__link" href={buildPath(t.to)} onClick={onNavClick(t.to)}>
@@ -474,7 +342,7 @@ export default function Landing() {
           <div className="lp-container lp-cta__inner">
             <h2>Ready to find your next contribution?</h2>
             <p>Free and open source. Sign in with GitHub and you're in.</p>
-            <StarBorder as="div" className="lp-cta__star" color="#a78bfa" theme={theme} radius={14} hover="brighten">
+            <StarBorder as="div" className="lp-cta__star" color="#ff5a1f" theme={theme} radius={14} hover="brighten">
               <PrimaryCta label="Continue with GitHub" />
             </StarBorder>
           </div>

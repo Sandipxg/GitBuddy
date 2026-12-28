@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-28 — Design v4: playful theme
+- New theme (D-020) across the whole app: dotted paper background, Tektur headings, Onest text, Caveat Brush notes, orange / blue / ink palette, flat cards and buttons with a pressed edge. Light is now the default.
+- New landing hero: "Climb the board", hand-written notes, curved text ribbon, "Season 7" sticker, and `HeroBoard`, a flat live top-3 card that shows your own rank and the gap to the podium when you're signed in.
+- Leaderboard page restyled: coloured rank squares, orange "you" row, Tektur scores. Violets replaced with orange in profile, compare, Repo Buddy, sign-in, charts and the README rank card.
+- FAQ "Do you store my data?" now explains what the leaderboard saves.
+- README: new screenshots for every page plus a leaderboard section; theme description updated.
+
 ## 2026-12-26 — Social Winter of Code Season 7
 - GitBuddy is a selected SWoC Season 7 project. Added labels `SWoC27`, `Easy` (+20), `Medium` (+30) and `Hard` (+40), following swoc.in's scoring and the tag other Season 7 projects use (SWoC hasn't published official label names).
 - 19 new SWoC issues (#111–#129: 8 Easy, 8 Medium, 3 Hard), mostly around the leaderboard and README card, and 16 existing unassigned issues tagged.
