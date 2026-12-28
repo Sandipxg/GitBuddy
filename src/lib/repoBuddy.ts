@@ -337,8 +337,32 @@ export function languageShares(languages: Record<string, number>, top = 6): { na
  * Discovery
  * ------------------------------------------------------------------------- */
 
-export type DiscoverSignal = "good-first-issues" | "help-wanted-issues";
-export type DiscoverSort = "stars" | "updated" | "help-wanted-issues";
+/**
+ * What makes a repo newcomer-friendly in the search. GitHub's repository search only counts two
+ * issue labels (good first issue, help wanted); the rest are repository topics maintainers add.
+ */
+export type DiscoverSignal =
+  | "good-first-issues"
+  | "help-wanted-issues"
+  | "beginner-friendly"
+  | "first-timers-only"
+  | "up-for-grabs"
+  | "hacktoberfest"
+  | "any";
+export type DiscoverSort = "stars" | "forks" | "updated" | "help-wanted-issues";
+
+export const DISCOVER_SIGNALS: { value: DiscoverSignal; label: string; counted: boolean }[] = [
+  { value: "good-first-issues", label: "Good first issue", counted: true },
+  { value: "help-wanted-issues", label: "Help wanted", counted: true },
+  { value: "beginner-friendly", label: "Beginner-friendly", counted: false },
+  { value: "first-timers-only", label: "First-timers only", counted: false },
+  { value: "up-for-grabs", label: "Up for grabs", counted: false },
+  { value: "hacktoberfest", label: "Hacktoberfest", counted: false },
+  { value: "any", label: "Any", counted: false },
+];
+
+/** "At least N issues" choices for the two counted labels. */
+export const MIN_ISSUE_OPTIONS = [1, 3, 5, 10];
 
 export interface DiscoverFilters {
   language: string;
@@ -346,6 +370,8 @@ export interface DiscoverFilters {
   /** Star range in GitHub search syntax, e.g. "100..5000" or ">=10000". */
   stars: string;
   signal: DiscoverSignal;
+  /** For good first issue / help wanted: at least this many open issues with the label. */
+  minIssues: number;
   /** Only repos pushed to within this many days. */
   activeWithinDays: number;
   sort: DiscoverSort;
@@ -356,6 +382,7 @@ export const DEFAULT_DISCOVER: DiscoverFilters = {
   topic: "",
   stars: "100..5000",
   signal: "good-first-issues",
+  minIssues: 3,
   activeWithinDays: 30,
   sort: "stars",
 };
@@ -365,13 +392,16 @@ const quote = (v: string) => (/\s/.test(v) ? `"${v.replace(/"/g, "")}"` : v);
 /** Builds a GitHub search query that only returns active repos with newcomer issues. */
 export function buildDiscoverQuery(f: DiscoverFilters, now = Date.now()): string {
   const since = new Date(now - f.activeWithinDays * DAY).toISOString().slice(0, 10);
+  const signal = DISCOVER_SIGNALS.find((s) => s.value === f.signal) ?? DISCOVER_SIGNALS[0];
+  const min = Number.isInteger(f.minIssues) && f.minIssues >= 1 && f.minIssues <= 100 ? f.minIssues : 3;
   const parts = [
-    `${f.signal}:>=3`,
     `stars:${/^(?:\d+\.\.\d+|>=\d+)$/.test(f.stars) ? f.stars : ">=10"}`,
     `pushed:>=${since}`,
     "archived:false",
     "is:public",
   ];
+  if (signal.counted) parts.unshift(`${signal.value}:>=${min}`);
+  else if (signal.value !== "any") parts.unshift(`topic:${signal.value}`);
   if (f.language.trim()) parts.push(`language:${quote(f.language.trim())}`);
   const topic = f.topic.trim().toLowerCase().replace(/\s+/g, "-");
   if (topic) parts.push(`topic:${topic}`);
@@ -406,9 +436,12 @@ export function filterSimilarRepos(items: DiscoverRepo[], currentFullName: strin
 
 /** Mid-sized projects are usually the sweet spot: maintained, but not so busy that issues vanish in minutes. */
 export const STAR_RANGES = [
+  { value: "0..100", label: "Under 100 ★" },
   { value: "10..500", label: "10–500 ★" },
   { value: "100..5000", label: "100–5k ★" },
+  { value: "1000..10000", label: "1k–10k ★" },
   { value: "5000..50000", label: "5k–50k ★" },
+  { value: ">=10000", label: "10k+ ★" },
   { value: ">=50000", label: "50k+ ★" },
   { value: ">=10", label: "Any size" },
 ];
@@ -431,4 +464,19 @@ export const DISCOVER_LANGUAGES = [
   "HTML",
   "CSS",
   "Shell",
+  "Vue",
+  "Svelte",
+  "Jupyter Notebook",
+  "R",
+  "Julia",
+  "Scala",
+  "Elixir",
+  "Haskell",
+  "Clojure",
+  "Lua",
+  "Perl",
+  "Zig",
+  "Objective-C",
+  "Solidity",
+  "PowerShell",
 ];

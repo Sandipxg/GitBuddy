@@ -488,7 +488,7 @@ type RawSearchRepo = DiscoverRepo;
 /** Repository search (used by Repo Buddy's discovery). Search has its own limit: 10/min anonymous, 30/min with a token. */
 export async function searchRepositories(
   query: string,
-  sort: "stars" | "updated" | "help-wanted-issues" = "stars",
+  sort: "stars" | "forks" | "updated" | "help-wanted-issues" = "stars",
   opts?: RequestOptions,
 ): Promise<DiscoverResult> {
   const params = new URLSearchParams({
