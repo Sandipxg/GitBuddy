@@ -28,6 +28,8 @@ test("analyze a profile", async ({ page }) => {
   await expect(page.getByText("@octocat")).toBeVisible();
   await expect(page.getByText("Developer score", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "hello-world" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Issues & pull requests" })).toBeVisible();
+  await expect(page.getByText("Merge rate")).toBeVisible();
 });
 
 test("open Repo Buddy report", async ({ page }) => {
