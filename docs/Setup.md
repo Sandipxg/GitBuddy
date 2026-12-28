@@ -85,7 +85,11 @@ npm run build && npm run e2e
 `.github/workflows/ci.yml` runs lint → typecheck → test → build → Playwright E2E smoke tests (`--trace off`, Chromium) on every pull request and on pushes to `main`.
 
 ### Lighthouse CI
-The same workflow audits the production build on desktop at `/` and `/signin`, with three runs per page and GPU acceleration disabled. It fails if the median Performance score is below 85, Accessibility is below 95, or a page's combined JavaScript transfer is over 250 KB. The Lighthouse reports are uploaded as a private GitHub Actions artifact and linked from the CI job summary.
+The workflow runs Lighthouse in a separate job so audit failures do not stop lint, typecheck, unit tests, the production build, bot tests, or Playwright E2E checks. This job installs the locked dependencies and builds its own production bundle to stay independent of the main check job.
+
+It audits `/` and `/signin` on desktop, with three runs per page. The median Performance target is 85, the median Accessibility target is 95, and the median JavaScript transfer budget is 250,000 bytes per route. These assertions currently report warnings while the project establishes a main-branch baseline; collection and upload errors still fail the Lighthouse job. Once the baseline is reviewed, maintainers can switch the assertion levels from `warn` to `error` in `lighthouserc.json`.
+
+Reports are uploaded as a private GitHub Actions artifact for seven days and linked from the job summary. The artifact is available to repository users who can access the workflow run.
 
 For a local run, reports are saved in `lighthouse-reports/`:
 

@@ -16,15 +16,15 @@
     "assert": {
       "assertions": {
         "categories:performance": [
-          "error",
+          "warn",
           { "minScore": 0.85, "aggregationMethod": "median" }
         ],
         "categories:accessibility": [
-          "error",
+          "warn",
           { "minScore": 0.95, "aggregationMethod": "median" }
         ],
         "resource-summary:script:size": [
-          "error",
+          "warn",
           { "maxNumericValue": 250000, "aggregationMethod": "median" }
         ]
       }

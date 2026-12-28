@@ -11,11 +11,13 @@ concurrency:
 
 jobs:
   check:
-    name: Lint · Typecheck · Test · Build
+    name: Lint · Typecheck · Test · E2E
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -25,7 +27,25 @@ jobs:
       - run: npm test
       - name: GitBuddy Bot tests
         run: node --test .github/bot/test/*.test.cjs
-      - run: npx vite build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E smoke tests
+        run: npm run e2e -- --trace off
+
+  lighthouse:
+    name: Lighthouse CI (non-blocking budgets)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build production site
+        run: npx vite build
       - name: Lighthouse CI
         run: bash .github/scripts/lighthouse-ci.sh
       - name: Upload Lighthouse reports
@@ -47,7 +67,3 @@ jobs:
             echo
             echo "[Download the private Lighthouse reports]($REPORT_URL)"
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-      - name: E2E smoke tests
-        run: npm run e2e -- --trace off
