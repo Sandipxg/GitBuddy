@@ -1,3 +1,5 @@
+<!-- Open this pull request against the Contributors-branch branch, not main (main is the deployment branch). -->
+
 ## Summary
 
 <!-- What does this PR change, and why? See CONTRIBUTING.md for the guidelines. -->

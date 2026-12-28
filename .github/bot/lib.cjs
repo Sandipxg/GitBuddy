@@ -222,6 +222,20 @@ function cleanPosted(text, max) {
     .slice(0, max);
 }
 
+// The branch contributors' PRs go into. `main` is the owner's deployment branch.
+function contributionBranch(config, defaultBranch) {
+  return config.contributionBranch || defaultBranch;
+}
+
+// A contributor's PR opened against the default (deployment) branch is moved to the contribution
+// branch. The owner's own PRs and bot PRs are left where they are.
+function shouldRetarget(pr, config) {
+  const target = config.contributionBranch;
+  if (!target || pr.state !== "open") return false;
+  if (pr.user?.type === "Bot" || pr.user?.login === config.owner) return false;
+  return pr.base?.ref === pr.base?.repo?.default_branch && pr.base.ref !== target;
+}
+
 function readJson(file) {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -258,5 +272,7 @@ module.exports = {
   removeLabel,
   readJson,
   shouldReply,
+  contributionBranch,
+  shouldRetarget,
   cleanPosted,
 };

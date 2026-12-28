@@ -18,6 +18,13 @@ GitBuddy Bot is the repository's maintainer assistant. It runs on GitHub Actions
 | Weekly | Dependabot opens dependency updates; patch and minor ones auto-merge when CI passes | `dependabot.yml` |
 | The owner writes `@claude …` in an issue or PR | Claude does the work: implements an issue on a branch and opens a PR, fixes review feedback, answers questions | `bot-issues.yml` |
 
+## Branches
+
+- **`Contributors-branch`**: where all contributions go. The bot reviews pull requests into it, auto-merges into it (never into `main`), and closes their linked issues itself, because GitHub only auto-closes `Closes #n` on the default branch. Dependabot targets it too.
+- **`main`**: the deployment branch (Vercel production). Only the owner updates it, by merging `Contributors-branch` in when they choose.
+- A contributor's pull request opened against `main` is moved to `Contributors-branch` with a short comment. The owner's own pull requests and bot pull requests are left alone.
+- Set in `.github/bot/config.json` (`contributionBranch`). The bot's workflows run from the repository's default branch, so bot changes go into that branch.
+
 ## Auto-merge rules
 
 A PR is merged when **all** of these hold:
