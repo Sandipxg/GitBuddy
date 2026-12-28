@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { LEAGUE_LABELS, LEAGUES, type RankedEntry } from "../lib/leaderboard";
 import LeaderboardPage from "./Leaderboard";
-import { TIER_NAMES } from "../server/scoring";
+import { TIER_NAMES } from "../lib/leaderboard";
 
 vi.mock("../lib/authClient", () => ({
   authClient: { useSession: () => ({ data: { user: { login: "Octocat" } }, error: null }) },
