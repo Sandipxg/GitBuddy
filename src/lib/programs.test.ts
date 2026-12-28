@@ -1,4 +1,4 @@
-import { findProgram, orgProgramScope, programIssueQuery, programRepoQuery, programsForRepo, PROGRAMS } from "./programs";
+import { BEGINNER_LABELS, findProgram, orgProgramScope, programIssueQuery, programRepoQuery, programsForRepo, PROGRAMS } from "./programs";
 
 const NOW = Date.parse("2026-06-01T00:00:00Z");
 
@@ -14,7 +14,18 @@ describe("programs", () => {
     expect(findProgram("lfx-mentorship")?.short).toBe("LFX");
     expect(findProgram("outreachy")?.short).toBe("Outreachy");
     expect(findProgram("mlh-fellowship")?.short).toBe("MLH");
+    expect(findProgram("season-of-kde")?.short).toBe("SoK");
     expect(findProgram("nope")).toBeUndefined();
+  });
+
+  it("configures Season of KDE as a KDE GitHub search scope", () => {
+    const sok = findProgram("season-of-kde")!;
+    expect(sok.kind).toBe("Program");
+    expect(sok.repoScope).toBe("org:KDE");
+    expect(sok.issueScope).toBe(`label:${BEGINNER_LABELS} org:KDE`);
+    expect(sok.links.map((l) => l.url)).toEqual(["https://season.kde.org/", "https://community.kde.org/SoK"]);
+    expect(sok.note).toMatch(/GitLab/);
+    expect(sok.note).toMatch(/Bugzilla/);
   });
 
   it("builds repo and issue queries", () => {
@@ -38,6 +49,8 @@ describe("programs", () => {
     expect(programsForRepo("someone/app", ["outreachy"]).map((p) => p.id)).toEqual(["outreachy"]);
     expect(programsForRepo("someone/app", ["mlh-fellowship"]).map((p) => p.id)).toEqual(["mlh-fellowship"]);
     expect(programsForRepo("MLH-Fellowship/orientation-project", []).map((p) => p.id)).toEqual(["mlh-fellowship"]);
+    expect(programsForRepo("KDE/kdenlive", []).map((p) => p.id)).toEqual(["season-of-kde"]);
+    expect(programsForRepo("someone/app", ["season-of-kde"]).map((p) => p.id)).toEqual([]);
     expect(programsForRepo("someone/app", []).map((p) => p.id)).toEqual([]);
   });
 });

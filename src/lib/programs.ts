@@ -8,7 +8,7 @@
  * eligibility, the current list of participating organizations).
  */
 
-import { Award, Cloud, Code2, Compass, Feather, Flame, Flower2, Globe, HeartHandshake, Sprout, Sun, type LucideIcon } from "lucide-react";
+import { Award, Cloud, Code2, Compass, Feather, Flame, Flower2, Globe, HeartHandshake, Monitor, Sprout, Sun, type LucideIcon } from "lucide-react";
 
 export interface ProgramLink {
   label: string;
@@ -290,6 +290,24 @@ export const PROGRAMS: Program[] = [
     issueScope: 'label:mlh-fellowship,"mlh fellowship",mlh',
     note: "Partner repositories vary by batch. Check the official site for upcoming cohorts and application deadlines.",
     topics: /^mlh-fellowship/,
+  },
+  {
+    id: "season-of-kde",
+    name: "Season of KDE",
+    short: "SoK",
+    icon: Monitor,
+    color: "var(--blue)",
+    kind: "Program",
+    tagline: "KDE's mentorship program for newcomers to free and open-source software.",
+    description:
+      "Season of KDE (SoK) pairs contributors with experienced KDE mentors to work on KDE applications, libraries and infrastructure. It welcomes participants of all skill levels and is a friendly first step into the KDE community.",
+    links: [
+      { label: "Official site", url: "https://season.kde.org/" },
+      { label: "Community wiki", url: "https://community.kde.org/SoK" },
+    ],
+    repoScope: "org:KDE",
+    issueScope: `label:${BEGINNER_LABELS} org:KDE`,
+    note: "Some KDE projects also track work on KDE's own GitLab and Bugzilla instead of GitHub. Check the official site and each project's contributor page for the full list of projects and tasks.",
   },
 ];
 
