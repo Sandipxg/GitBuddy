@@ -870,7 +870,7 @@ html[data-theme="dark"] .contribution-graph-img,
   width: 2.375rem;
   height: 2.625rem;
   color: #fff;
-  background: linear-gradient(150deg, #a78bfa 0%, #7c3aed 60%, #5b21b6 100%);
+  background: linear-gradient(150deg, #ff8a5c 0%, #e24a12 60%, #b83a0c 100%);
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   flex-shrink: 0;
 }

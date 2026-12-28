@@ -10,7 +10,7 @@ import { safeNextPath } from "../lib/router";
 import { useDocumentTheme } from "../hooks/useDocumentTheme";
 
 const Aurora = lazy(() => import("../components/reactbits/Aurora/Aurora"));
-const AURORA = { dark: ["#5b21b6", "#22d3ee", "#8b5cf6"], light: ["#c4b5fd", "#a5f3fc", "#ddd6fe"] };
+const AURORA = { dark: ["#b83a0c", "#2449e0", "#ff5a1f"], light: ["#ffc2a6", "#c3cdff", "#ffe0d2"] };
 import { useAuthStore } from "../stores/auth";
 
 const ERRORS: Record<string, string> = {

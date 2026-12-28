@@ -7,10 +7,10 @@
   flex: none;
   border-radius: 9px;
   color: #fff;
-  background: linear-gradient(140deg, #a78bfa 0%, #7c3aed 55%, #5b21b6 100%);
+  background: linear-gradient(140deg, #ff8a5c 0%, #e24a12 55%, #b83a0c 100%);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.3) inset,
-    0 6px 18px -6px rgba(124, 58, 237, 0.75);
+    0 6px 18px -6px rgba(255, 90, 31, 0.75);
 }
 
 /* ---------------------------------------------------------------- shell */
@@ -159,8 +159,8 @@
 .rail__link.is-active {
   color: #fff;
   font-weight: 600;
-  background: linear-gradient(140deg, #8b5cf6, #6d28d9);
-  box-shadow: 0 8px 20px -8px rgba(124, 58, 237, 0.9);
+  background: linear-gradient(140deg, #ff5a1f, #c2380a);
+  box-shadow: 0 8px 20px -8px rgba(255, 90, 31, 0.9);
 }
 .rail__label {
   overflow: hidden;

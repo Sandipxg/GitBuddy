@@ -11,8 +11,8 @@ import type { RankedEntry } from "./leaderboard.js";
 export type CardTheme = "dark" | "light";
 
 const THEMES = {
-  dark: { bg: "#0d1117", panel: "#161b22", border: "#30363d", text: "#e6edf3", muted: "#8b949e", brand: "#a78bfa" },
-  light: { bg: "#ffffff", panel: "#f6f8fa", border: "#d0d7de", text: "#1f2328", muted: "#656d76", brand: "#7c3aed" },
+  dark: { bg: "#0d1117", panel: "#161b22", border: "#30363d", text: "#e6edf3", muted: "#8b949e", brand: "#ff8a5c" },
+  light: { bg: "#ffffff", panel: "#f6f8fa", border: "#d0d7de", text: "#1f2328", muted: "#656d76", brand: "#e24a12" },
 } as const;
 
 const W = 480;
@@ -32,7 +32,7 @@ function frame(height: number, t: (typeof THEMES)[CardTheme], title: string, bod
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}" role="img" aria-label="${esc(title)}">
 <title>${esc(title)}</title>
 <defs>
-<linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22b8cf"/></linearGradient>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5a1f"/><stop offset="1" stop-color="#2449e0"/></linearGradient>
 <clipPath id="c"><rect width="${W}" height="${height}" rx="14"/></clipPath>
 </defs>
 <rect x="0.5" y="0.5" width="${W - 1}" height="${height - 1}" rx="14" fill="${t.bg}" stroke="${t.border}"/>

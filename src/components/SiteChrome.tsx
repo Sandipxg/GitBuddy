@@ -12,10 +12,21 @@ const REPO_URL = "https://github.com/Sandipxg/GitBuddy";
 const YEAR = new Date().getFullYear();
 
 /** Primary call to action: GitHub sign-in when signed out, the app when signed in. */
-export function PrimaryCta({ size = "lg", label, github = false }: { size?: "sm" | "lg"; label?: string; github?: boolean }) {
+export function PrimaryCta({
+  size = "lg",
+  label,
+  github = false,
+  secondary = false,
+}: {
+  size?: "sm" | "lg";
+  label?: string;
+  github?: boolean;
+  /** Plain white button, for a second action next to a primary one. */
+  secondary?: boolean;
+}) {
   const { data } = authClient.useSession();
   const signedIn = !!data?.user;
-  const cls = `btn ${github ? "btn--github" : "btn--primary"} btn--${size}`;
+  const cls = `btn ${secondary ? "" : github ? "btn--github" : "btn--primary"} btn--${size}`;
   if (signedIn) {
     return (
       <a className={cls} href="/app" onClick={onNavClick({ name: "home" })}>

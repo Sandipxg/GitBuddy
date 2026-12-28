@@ -3,12 +3,9 @@ import { useState, useCallback, useLayoutEffect } from "react";
 const STORAGE_KEY = "gpa-theme";
 
 function readTheme(): Theme {
-  if (typeof window === "undefined") return "dark";
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored === "light" || stored === "dark") return stored;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
+  if (typeof window === "undefined") return "light";
+  // The playful theme is light first: dark only when the user chose it.
+  return localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
 }
 
 export type Theme = "light" | "dark";

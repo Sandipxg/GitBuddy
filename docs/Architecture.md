@@ -13,7 +13,7 @@ A single-page app with one serverless function. The browser talks directly to th
 | Routing | ~60-line History-API router (`src/lib/router.ts`) | [D-007](./Decisions.md#d-007--tiny-in-house-router) |
 | Charts | Recharts | |
 | Animation | Motion (`motion/react`) + React Bits components | [D-015](./Decisions.md#d-015--react-bits-components-vendored-as-source) |
-| Icons & fonts | Lucide, Inter / Plus Jakarta Sans / Geist Mono (Fontsource, self-hosted) | [D-014](./Decisions.md#d-014--design-v3-from-the-owners-mock-up) |
+| Icons & fonts | Lucide, Onest / Tektur / Caveat Brush / Doto / Geist Mono (Fontsource, self-hosted) | [D-020](./Decisions.md#d-020--design-v4-playful-light-first-theme) |
 | PDF | html2canvas / html-to-image → jsPDF (lazy-loaded) | |
 | Tests | Vitest + Testing Library | [D-003](./Decisions.md#d-003--vitest--testing-library-github-actions-ci) |
 | CI | GitHub Actions | |
@@ -49,7 +49,7 @@ src/
   main.tsx           # providers (Query persister), theme bootstrap
   server/            # imported by api/: relative imports need .js extensions (native ESM on Vercel); leaderboard rules (limits, blocks), Pulse scoring and badges, SVG card, GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
   pages/             # Landing (/), SignIn (/signin), Leaderboard (/leaderboard), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
-  components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, charts, dialogs…)
+  components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, HeroBoard (landing live top 3), charts, dialogs…)
     reactbits/       #   vendored React Bits sources (TS + CSS): Aurora, CountUp, LogoLoop, RotatingText, ShinyText, SpotlightCard, StarBorder, TiltedCard, GradientText
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
   hooks/             # useDocumentTheme (live <html> theme), useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
@@ -72,7 +72,7 @@ src/
     types.ts         #   GitHub API types (trimmed)
   stores/            # Zustand: auth (GitHub token, in memory only), rate limit, recents
   utils/exportPdf.ts # DOM → canvas → multi-page A4 PDF
-  styles/            # tokens, base, shell, search (page header), home (+ empty state), landing, profile, compare, repo, feedback, export, polish (cross-page rules, loaded last)
+  styles/            # tokens, base, shell, search (page header), home (+ empty state), landing, profile, compare, repo, feedback, export, polish (cross-page rules), playful (design v4 theme overrides, loaded last)
   test/              # Vitest setup and fixtures
 ```
 
