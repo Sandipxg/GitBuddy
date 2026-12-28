@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-28 — New launch film; badge shelf
+- New 35-second launch film in the landing Demo section, made with the `product-video` skill from the claude-motion-skills repo: script, voice, original music and animation (one repo card followed from a wall of "good first issue" repos, through Repo Buddy's score and an honest "archived" verdict, to unclaimed SWoC/GSSoC issues and a climb up the leaderboard). The film's script and settings are kept in `docs/media/launch-film.json`. Repo names and numbers in it are illustrations.
+- My Profile badges: every tier of every badge is now its own medal (Bronze, Silver, Gold, Legendary; 37 in all). Unlocked tiers in colour, locked ones in black and white; hover, focus or tap shows the tier's name and when it unlocks.
+
 ## 2026-12-28 — My Profile
 - New **My Profile** page (`/me`) in the signed-in app, replacing Leaderboard in the sidebar: your shareable card, rank with "Check again", Pulse breakdown, level and title, and every badge with its progress.
 - The rank card that sat beside the leaderboard moved here. The leaderboard is now a full-width board with a "You · #18 · My Profile →" strip.

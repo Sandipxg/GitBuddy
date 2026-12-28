@@ -1,0 +1,335 @@
+{
+ "title": "GitBuddy",
+ "format": "landscape",
+ "fps": 60,
+ "truth": {
+  "what": "Finds open-source repos that are good for a first contribution, and their beginner issues",
+  "who": "Students and developers making their first open-source pull requests, for example in SWoC",
+  "gets": "A repo worth contributing to, an unclaimed beginner issue, and a rank on a live leaderboard",
+  "only": "Repo Buddy scores whether maintainers actually review and merge outside pull requests, and says plainly when a repo is archived or inactive",
+  "only_words": "says so",
+  "thread": "One repository card: picked from a wall of 'good first issue' repos, checked, scored, then one of its issues becomes your merged pull request",
+  "nouns": [
+   "repository",
+   "beginner issues",
+   "leaderboard"
+  ]
+ },
+ "brand": {
+  "ink": "#141418",
+  "paper": "#ecebf1",
+  "night": "#141418",
+  "accent": "#ff5a1f",
+  "good": "#1fa971",
+  "muted": "#62626f",
+  "line": "#dcdbe3",
+  "ramp": [
+   "#ffb38f",
+   "#ff8a5c",
+   "#ff5a1f",
+   "#c2380a"
+  ]
+ },
+ "fonts": [
+  {
+   "family": "Tektur",
+   "file": "assets/tektur.woff2",
+   "weight": "400 900"
+  },
+  {
+   "family": "Onest",
+   "file": "assets/onest.woff2",
+   "weight": "100 900"
+  },
+  {
+   "family": "Hand",
+   "file": "assets/caveat.woff2",
+   "weight": "400"
+  }
+ ],
+ "voice": {
+  "id": "founder",
+  "speed": 1.0
+ },
+ "music": {
+  "style": "bounce",
+  "seed": 7,
+  "sections": [
+   [
+    "intro",
+    0
+   ],
+   [
+    "tension",
+    "~pain"
+   ],
+   [
+    "groove",
+    "~does"
+   ],
+   [
+    "break",
+    "~honest"
+   ],
+   [
+    "lift",
+    "~issues"
+   ],
+   [
+    "outro",
+    "~close"
+   ]
+  ],
+  "level": 0.8
+ },
+ "lines": [
+  {
+   "id": "hook",
+   "say": "Every repo says it welcomes beginners.",
+   "proof": "opinion",
+   "show": "good first issue"
+  },
+  {
+   "id": "pain",
+   "say": "But will anyone review your first pull request?",
+   "proof": "question",
+   "gap": 0.45,
+   "show": "No reviews yet"
+  },
+  {
+   "id": "does",
+   "say": "GitBuddy checks before you start.",
+   "proof": "README.md:3 Repo Buddy checks a repository",
+   "gap": 0.3,
+   "phonetic": "Git Buddy checks before you start."
+  },
+  {
+   "id": "paste",
+   "say": "Paste any repository.",
+   "proof": "src/pages/RepoBuddy.tsx: owner/repo or repository URL input",
+   "gap": 0.25
+  },
+  {
+   "id": "score",
+   "say": "It scores how active it is, how fast maintainers merge, and the issues saved for newcomers.",
+   "proof": "src/lib/repoBuddy.ts:188-231 Actively maintained 25, Maintainers review and merge 20, Issues for newcomers 20",
+   "gap": 0.35
+  },
+  {
+   "id": "honest",
+   "say": "Archived or abandoned? It says so.",
+   "proof": "src/lib/repoBuddy.ts:167,293-317 archived and inactive repos get Not ideal for beginners",
+   "gap": 0.5,
+   "tone": "dry"
+  },
+  {
+   "id": "issues",
+   "say": "Then it finds unclaimed beginner issues, from SWoC, GSSoC and more.",
+   "proof": "src/lib/programs.ts:96-111 SWoC program; programIssueQuery is:open no:assignee",
+   "gap": 0.3,
+   "phonetic": "Then it finds unclaimed beginner issues, from swock, G. S. sock, and more."
+  },
+  {
+   "id": "climb",
+   "say": "Merge one, and climb a live leaderboard.",
+   "proof": "src/server/scoring.ts Pulse, leaderboard at /leaderboard",
+   "gap": 0.4
+  },
+  {
+   "id": "close",
+   "say": "GitBuddy. Find your first open-source contribution.",
+   "proof": "index.html title; landing hero",
+   "gap": 0.5,
+   "phonetic": "Git Buddy. Find your first open-source contribution."
+  }
+ ],
+ "events": {
+  "check": "~paste.end+0.15"
+ },
+ "sfx": [
+  {
+   "k": "pop",
+   "at": 0.15
+  },
+  {
+   "k": "pop",
+   "at": "hook:repo",
+   "pan": -0.3
+  },
+  {
+   "k": "pop",
+   "at": "hook:welcomes",
+   "pan": 0.3
+  },
+  {
+   "k": "success",
+   "at": "hook:beginners",
+   "gain": 0.12
+  },
+  {
+   "k": "tick",
+   "at": "pain:review"
+  },
+  {
+   "k": "tick",
+   "at": "pain:first"
+  },
+  {
+   "k": "tick",
+   "at": "pain:pull"
+  },
+  {
+   "k": "riser",
+   "at": "does",
+   "dur": 1.0
+  },
+  {
+   "k": "thud",
+   "at": "does"
+  },
+  {
+   "k": "typing",
+   "at": "paste:any",
+   "dur": 0.6,
+   "count": 9
+  },
+  {
+   "k": "click",
+   "at": "check"
+  },
+  {
+   "k": "success",
+   "at": "score:active"
+  },
+  {
+   "k": "success",
+   "at": "score:merge"
+  },
+  {
+   "k": "success",
+   "at": "score:newcomers"
+  },
+  {
+   "k": "wrong",
+   "at": "honest:says",
+   "gain": 0.1
+  },
+  {
+   "k": "pop",
+   "at": "issues:swoc"
+  },
+  {
+   "k": "pop",
+   "at": "issues:gssoc"
+  },
+  {
+   "k": "pop",
+   "at": "issues:more"
+  },
+  {
+   "k": "whoosh",
+   "at": "climb:climb"
+  },
+  {
+   "k": "success",
+   "at": "climb:leaderboard"
+  }
+ ],
+ "breaths": [
+  [
+   "does-0.22",
+   "does",
+   0.12
+  ]
+ ],
+ "scenes": [
+  {
+   "id": "wall",
+   "from": 0
+  },
+  {
+   "id": "pr",
+   "from": "pain-0.15",
+   "enter": "dive",
+   "at": [
+    960,
+    560
+   ],
+   "carry": "We dive into the one repo card we followed and land on its pull request page"
+  },
+  {
+   "id": "does",
+   "from": "does-0.12",
+   "enter": "iris",
+   "dur": 0.4,
+   "at": [
+    960,
+    520
+   ],
+   "bg": "#ff5a1f",
+   "carry": "GitBuddy's orange swallows the waiting pull request"
+  },
+  {
+   "id": "paste",
+   "from": "paste-0.2",
+   "enter": "sheet",
+   "carry": "The GitBuddy mark moves up and becomes the Repo Buddy input's logo"
+  },
+  {
+   "id": "score",
+   "from": "check+0.35",
+   "enter": "iris",
+   "at": [
+    1320,
+    560
+   ],
+   "carry": "The pressed Check repo button opens into the report for the same repo card"
+  },
+  {
+   "id": "honest",
+   "from": "honest-0.15",
+   "enter": "push",
+   "carry": "A second, archived repo slides in next to the first; the first one's score stays in view"
+  },
+  {
+   "id": "issues",
+   "from": "issues-0.15",
+   "enter": "flip",
+   "carry": "The good repo flips over to show its open beginner issues"
+  },
+  {
+   "id": "climb",
+   "from": "climb-0.15",
+   "enter": "push",
+   "carry": "The lifted issue becomes a merged pull request and pushes the leaderboard up"
+  },
+  {
+   "id": "close",
+   "from": "close-0.2",
+   "enter": "wipe",
+   "carry": "The leaderboard row turns into the GitBuddy mark"
+  }
+ ],
+ "type": "launch",
+ "target": 30.0,
+ "brief": {
+  "audience": [
+   "students",
+   "first-time open-source contributors",
+   "developers"
+  ],
+  "feel": [
+   "playful",
+   "confident"
+  ],
+  "must_say": [
+   "GitBuddy"
+  ],
+  "avoid": [
+   "seamless",
+   "supercharge",
+   "unlock"
+  ]
+ },
+ "tail": 1.2
+}

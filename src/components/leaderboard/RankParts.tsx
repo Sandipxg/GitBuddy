@@ -16,6 +16,7 @@ import {
   nextLeague,
   pulseBreakdown,
   readmeSnippet,
+  tierStates,
   type CheckResult,
   type RankedEntry,
 } from "../../lib/leaderboard";
@@ -210,3 +211,53 @@ export function BadgeGrid({ entry, size = 46, className = "" }: { entry: RankedE
   );
 }
 
+
+/**
+ * Every badge with all its tiers as separate medals: earned tiers in colour,
+ * locked ones in black and white. Hover (or focus) a medal for its name and
+ * when it unlocks.
+ */
+export function BadgeShelf({ entry }: { entry: RankedEntry }) {
+  const families = tierStates({ stats: entry, rank: entry.rank, joinOrder: entry.joinOrder });
+  const earned = families.reduce((s, f) => s + f.tiers.filter((t) => t.earned).length, 0);
+  const total = families.reduce((s, f) => s + f.tiers.length, 0);
+  return (
+    <div className="shelf">
+      <h3>
+        Badges <span>{earned} of {total} medals unlocked</span>
+      </h3>
+      <ul className="shelf__families">
+        {families.map(({ family: f, tiers }) => {
+          const got = tiers.filter((t) => t.earned).length;
+          return (
+            <li key={f.id} className="shelf__family">
+              <div className="shelf__head">
+                <strong>{f.name}</strong>
+                <span>
+                  {got}/{tiers.length}
+                </span>
+              </div>
+              <ul className="shelf__tiers">
+                {tiers.map((t) => {
+                  const tip = `${TIER_NAMES[t.tier]} · ${t.label}: ${t.earned ? `unlocked. ${t.unlock}` : t.unlock}`;
+                  return (
+                    <li key={t.tier} className={t.earned ? "is-earned" : "is-locked"} tabIndex={0} aria-label={tip}>
+                      <Medal id={f.id} icon={f.icon} tier={t.tier} size={58} />
+                      <small>{TIER_NAMES[t.tier]}</small>
+                      <span className="shelf__tip" aria-hidden>
+                        <b>
+                          {TIER_NAMES[t.tier]} · {t.label}
+                        </b>
+                        {t.earned ? `Unlocked: ${t.unlock}` : t.unlock}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

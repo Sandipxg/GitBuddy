@@ -165,8 +165,8 @@ export default function Landing() {
           <div className="lp-container">
             <header className="lp-section__head">
               <span className="eyebrow">Demo</span>
-              <h2>GitBuddy in 20 seconds</h2>
-              <p>Paste a repo and get a beginner verdict, find fresh good first issues, and score any GitHub profile.</p>
+              <h2>GitBuddy in 35 seconds</h2>
+              <p>Check if a repo is good for a first contribution, find unclaimed beginner issues from SWoC, GSSoC and more, then climb the live leaderboard.</p>
             </header>
             <div className="lp-demo__frame">
               <video
@@ -178,7 +178,7 @@ export default function Landing() {
                 playsInline
                 width={1920}
                 height={1080}
-                aria-label="GitBuddy product demo, 20 seconds"
+                aria-label="GitBuddy launch film, 35 seconds, with voice-over"
               />
             </div>
           </div>

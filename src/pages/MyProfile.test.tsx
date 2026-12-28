@@ -25,7 +25,12 @@ describe("MyProfile", () => {
     expect(await screen.findByRole("img", { name: /GitBuddy card for @Octocat: number 1/ })).toHaveAttribute("src", "/api/card?user=Octocat");
     expect(screen.getByText("of 140 on the board")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Download PNG/ })).toBeInTheDocument();
-    expect(screen.getByLabelText("Your badges")).toHaveTextContent("Founding 100");
+    const shelf = screen.getByLabelText("Your badges");
+    expect(shelf).toHaveTextContent("Founding 100");
+    // Every tier is its own medal; a locked one says when it unlocks.
+    expect(shelf.querySelectorAll(".shelf__tiers li")).toHaveLength(37);
+    expect(screen.getByLabelText("Gold · 100 PRs: Unlocks at 100 PRs · you have 17")).toHaveClass("is-locked");
+    expect(screen.getByLabelText(/^Bronze · First PR: unlocked/)).toHaveClass("is-earned");
   });
 
   it("offers a rank check when you're not on the board", async () => {

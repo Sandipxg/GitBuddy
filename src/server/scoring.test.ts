@@ -6,6 +6,7 @@ import {
   contributionsForLevel,
   nextLeague,
   pulseBreakdown,
+  tierStates,
   titleFor,
   currentStreak,
   leagueFor,
@@ -117,6 +118,20 @@ describe("badges", () => {
     expect(rank.progress).toBeCloseTo(25 / 40);
     const founder = prs.find((p) => p.family.id === "founder")!;
     expect(founder).toMatchObject({ earned: null, next: null, progress: 0 });
+  });
+
+  it("lists every tier, earned or not, with when it unlocks", () => {
+    const all = tierStates({ stats: { ...idle, prs: 30 }, rank: 18, joinOrder: 150 });
+    const pr = all.find((f) => f.family.id === "pull-requests")!;
+    expect(pr.tiers.map((t) => [t.tier, t.earned])).toEqual([[1, true], [2, true], [3, false], [4, false]]);
+    expect(pr.tiers[2].unlock).toBe("Unlocks at 100 PRs · you have 30");
+    const rank = all.find((f) => f.family.id === "rank")!;
+    expect(rank.tiers.map((t) => t.earned)).toEqual([true, false, false, false]);
+    expect(rank.tiers[1].unlock).toBe("Unlocks in the top 10 (you're #18)");
+    const founder = all.find((f) => f.family.id === "founder")!;
+    expect(founder.tiers).toHaveLength(1);
+    expect(founder.tiers[0]).toMatchObject({ tier: 3, earned: false });
+    expect(all.reduce((s, f) => s + f.tiers.length, 0)).toBe(37);
   });
 
   it("has unique ids and increasing tiers", () => {

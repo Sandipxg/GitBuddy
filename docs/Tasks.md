@@ -12,6 +12,8 @@ _Last updated: 2026-12-28_
 - [ ] Recent activity (events API) feed
 
 ## ✅ Done (recent)
+- [x] T-038 New launch film in the Demo section (2026-12-28)
+- [x] T-037 Badge shelf: every tier as its own medal, locked ones in black and white (2026-12-28)
 - [x] T-036 My Profile page, card redesign and share options; leaderboard card moved (2026-12-28)
 - [x] T-035 Sharing fixed: copy fallbacks, shared-link sign-in, link previews (2026-12-28)
 - [x] T-034 Docs page (/docs) with the ranking guide; FAQ removed (2026-12-28)

@@ -21,9 +21,9 @@ Analyse any public GitHub profile, put two developers side by side, ask **Repo B
 
 ## Demo
 
-[![Watch the GitBuddy demo (20 seconds)](./public/media/gitbuddy-demo.jpg)](https://gitbuddy-project.vercel.app/#demo)
+[![Watch the GitBuddy launch film (35 seconds)](./public/media/gitbuddy-demo.jpg)](https://gitbuddy-project.vercel.app/#demo)
 
-▶️ **[Watch the 20-second demo](https://gitbuddy-project.vercel.app/#demo)** · [Download the MP4](./public/media/gitbuddy-demo.mp4)
+▶️ **[Watch the 35-second launch film](https://gitbuddy-project.vercel.app/#demo)** · [Download the MP4](./public/media/gitbuddy-demo.mp4)
 
 ## Preview
 

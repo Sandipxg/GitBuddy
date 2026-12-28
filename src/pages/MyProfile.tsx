@@ -4,7 +4,7 @@ import { Check, Download, Image as ImageIcon, Loader2, RefreshCw, Trophy } from 
 import ErrorState from "../components/ErrorState";
 import Skeleton from "../components/Skeleton";
 import ShareButton from "../components/ShareButton";
-import { BadgeGrid, LevelBar, Movement, PulseCard, ReadmeEmbed } from "../components/leaderboard/RankParts";
+import { BadgeShelf, LevelBar, Movement, PulseCard, ReadmeEmbed } from "../components/leaderboard/RankParts";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient } from "../lib/authClient";
 import { formatNumber } from "../lib/format";
@@ -201,7 +201,7 @@ export default function MyProfile() {
             </div>
 
             <section className="card me-badges" aria-label="Your badges">
-              <BadgeGrid entry={entry} size={56} className="lb-bgrid--wide" />
+              <BadgeShelf entry={entry} />
               <a className="lb-guide-link" href="/docs" onClick={onNavClick({ name: "docs" })}>
                 How badges and tiers work
               </a>
