@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-28 — Cleanup and Programs fix
+- Removed the team dashboard, the "Star on GitHub" sidebar link and the "API requests left" pill (D-024).
+- Sidebar: Home, Leaderboard and My contributions grouped at the top; Profiles and Open source below.
+- Programs: SWoC added (first, with GitBuddy's SWoC issues and guide); GSSoC 2026 and GSoC 2027 labels; only issues updated in the last six months; topic-based programs list only projects with open good first issues; clearer empty and error messages.
+- 20 new SWoC27 issues (#191–#210): 15 Easy, 3 Medium, 2 Hard.
+
 ## 2026-12-28 — Moving ribbon
 - The curved ribbon behind the landing hero now scrolls: its words keep moving forward along the curve in a seamless loop (`MovingRibbon`). Paused off screen, static under reduced motion. Phones get the same motion on the short ribbon.
 

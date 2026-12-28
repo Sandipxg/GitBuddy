@@ -1,4 +1,4 @@
-import { queryOptions, useQueries, useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { fetchEvents, fetchProfile, normalizeUsername } from "../lib/github";
 import { useRateLimit } from "../stores/settings";
 import { useGithubToken } from "../stores/auth";
@@ -24,10 +24,6 @@ function useProfileQuery() {
 /** Loads a user plus all their public repositories (cached, deduplicated). */
 export function useGithubProfile(username: string | null | undefined) {
   return useQuery(useProfileQuery()(username));
-}
-
-export function useGithubProfiles(usernames: readonly string[]) {
-  return useQueries({ queries: usernames.map(useProfileQuery()) });
 }
 
 /** Loads a user's recent public events (1 request, cached like profiles). */

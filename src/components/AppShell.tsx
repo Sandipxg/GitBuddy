@@ -5,7 +5,6 @@ import {
   Search,
   Menu,
   Settings,
-  Star,
   X,
 } from "lucide-react";
 import { buildPath, type Route } from "../lib/router";
@@ -13,7 +12,6 @@ import { onNavClick } from "../lib/navClick";
 import BrandMark from "./BrandMark";
 import CommandPalette from "./CommandPalette";
 import { NAV } from "./navItems";
-import RateLimitIndicator from "./RateLimitIndicator";
 import SettingsDialog from "./SettingsDialog";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
@@ -61,15 +59,6 @@ function Rail({ route, onNavigate, onSettings }: RailProps) {
       </nav>
 
       <div className="rail__footer">
-        <a
-          className="rail__link"
-          href="https://github.com/Sandipxg/GitBuddy"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Star size={19} strokeWidth={1.8} aria-hidden />
-          <span className="rail__label">Star on GitHub</span>
-        </a>
         <button type="button" className="rail__link" onClick={onSettings}>
           <Settings size={19} strokeWidth={1.8} aria-hidden />
           <span className="rail__label">Settings</span>
@@ -179,7 +168,6 @@ export default function AppShell({ route, children }: { route: Route; children: 
               {isMacPlatform ? "K" : "Ctrl K"}
             </span>
           </button>
-          <RateLimitIndicator onClick={openSettings} showLabel />
           <ThemeToggle />
           <UserMenu onSettings={openSettings} />
         </div>

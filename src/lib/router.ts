@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { parseLeague, type League } from "../server/scoring";
 import { normalizeUsername, parseRepoRef } from "./github";
-import { teamMembers } from "./roster";
 
 export type Route =
   /** Public marketing page at `/`. */
@@ -14,7 +13,6 @@ export type Route =
   | { name: "home" }
   | { name: "analyze"; username: string | null }
   | { name: "compare"; first: string | null; second: string | null }
-  | { name: "team"; members: string[] }
   | { name: "repo"; owner: string | null; repo: string | null }
   | { name: "programs"; id: string | null; org: string | null }
   /** Repos as "owner/name". */
@@ -48,7 +46,6 @@ export function parseRoute(pathname: string, search = ""): Route {
       second: two ? `${two.owner}/${two.repo}` : null,
     };
   }
-  if (head === "team") return { name: "team", members: teamMembers(parts.slice(1)) };
   if (rest.length > 0) return { name: "not_found" };
   if (head === "app" && !a) return { name: "home" };
   if (head === "signin" && !a) return { name: "signin" };
@@ -88,8 +85,6 @@ export function buildPath(route: Route): string {
       return route.first && route.second
         ? `/compare/${encodeURIComponent(route.first)}/${encodeURIComponent(route.second)}`
         : "/compare";
-    case "team":
-      return ["/team", ...route.members.map(encodeURIComponent)].join("/");
     case "repoCompare": {
       const seg = (full: string | null) => (full ? full.split("/").map(encodeURIComponent).join("/") : null);
       const parts = [seg(route.first), seg(route.second)].filter(Boolean);

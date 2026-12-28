@@ -12,6 +12,7 @@ _Last updated: 2026-12-28_
 - [ ] Recent activity (events API) feed
 
 ## ✅ Done (recent)
+- [x] T-032 Remove team dashboard, star link and API pill; sidebar regroup; Programs fixed and SWoC added (2026-12-28)
 - [x] T-031 Landing ribbon text moves along the curve (2026-12-28)
 - [x] T-030 Embroidered patch badges with a Legendary tier (2026-12-28)
 - [x] T-029 Mobile pass: leaderboard rows and folding card, phone ribbon, FAQ padding, search icon, tap targets (2026-12-28)

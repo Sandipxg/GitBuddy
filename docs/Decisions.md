@@ -1,5 +1,13 @@
 # Decisions
 
+## D-024 — Remove team dashboards; programs show only live work
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** The owner asked to remove the team dashboard (added by a contributor in #189), the "Star on GitHub" sidebar link and the "API requests left" pill, and to fix Programs. Programs searched GSSoC's 2024/2025 labels (2026 issues use `gssoc26`), listed issues nobody had touched in a year, and showed topic-tagged "awesome lists" with no beginner issues as projects. SWoC, which GitBuddy is part of, was missing.
+- **Decision:** Remove `/team` and its components (keeping the general improvements that came with it: the profile query helper, `MAX_REPOS`, and the session cache dropping its oldest entries when full). Sidebar top group: Home, Leaderboard, My contributions. Programs: add SWoC first; update GSSoC and GSoC labels; only issues updated in the last six months; for topic-based programs (GSoC, GSSoC, Hacktoberfest, First-timers) only projects with open good first issues.
+- **Alternatives considered:** keep team dashboards behind a link (owner wanted it gone); a hand-curated list of program repositories (goes stale every season).
+- **Consequences:** `/team` links now show Not found. Program issue counts are smaller but live.
+
 ## D-023 — Embroidered patch badges and a Legendary tier
 - **Date:** 2026-12-28
 - **Status:** Accepted (replaces the round medals of D-022; badge families stay)

@@ -32,23 +32,6 @@ test("analyze a profile", async ({ page }) => {
   await expect(page.getByText("Merge rate")).toBeVisible();
 });
 
-test("build a team when one member can't be loaded", async ({ page }) => {
-  await mockAuth(page, "signed-in");
-  await mockGitHubApi(page);
-
-  await page.goto("/team");
-  await page.getByLabel("GitHub usernames to add").fill("octocat, newdev ghost-user");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(page).toHaveURL(/\/team\/octocat\/newdev\/ghost-user$/);
-  await expect(page.getByRole("row", { name: /ghost-user/ })).toContainText("That GitHub user doesn't exist.");
-  await expect(page.getByText("Based on 2 of 3 members")).toBeVisible();
-  await expect(page.getByText(/Across all 2 repositories/)).toBeVisible();
-
-  await page.getByRole("button", { name: "Remove ghost-user" }).click();
-  await expect(page).toHaveURL(/\/team\/octocat\/newdev$/);
-  await expect(page.getByText(/Based on/)).toHaveCount(0);
-});
-
 test("open Repo Buddy report", async ({ page }) => {
   await mockAuth(page, "signed-in");
   await mockGitHubApi(page);

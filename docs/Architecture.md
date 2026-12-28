@@ -22,7 +22,7 @@ A single-page app with one serverless function. The browser talks directly to th
 ## System overview
 ```mermaid
 flowchart LR
-  U[Browser] --> R[router.ts<br/>/ landing · /app · /analyze/:user · /compare/:a/:b · /team/:a/:b/… · /repo/:owner/:name · /repo-compare/… · /programs/:id · /contributions/:user]
+  U[Browser] --> R[router.ts<br/>/ landing · /app · /analyze/:user · /compare/:a/:b · /repo/:owner/:name · /repo-compare/… · /programs/:id · /contributions/:user]
   R --> P[Pages]
   P --> H[useGithubProfile<br/>useRepoInsights · useRepoSearch]
   H --> Q[(TanStack Query cache<br/>sessionStorage)]
@@ -49,7 +49,7 @@ src/
   App.tsx            # landing, /signin, or AuthGate + AppShell + route switch
   main.tsx           # providers (Query persister), theme bootstrap
   server/            # imported by api/: relative imports need .js extensions (native ESM on Vercel); leaderboard rules (limits, blocks), Pulse scoring, titles and tiered badges, shared icon shapes (icons.ts), badge patch art (patch.ts), SVG card, GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
-  pages/             # Landing (/), SignIn (/signin), Leaderboard (/leaderboard), Home (/app), Dashboard (analyze), ComparisonView, Team, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
+  pages/             # Landing (/), SignIn (/signin), Leaderboard (/leaderboard), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
   components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, HeroBoard (landing live top 3), MovingRibbon (scrolling curved ribbon), leaderboard/ (Medal, RankingGuide), charts, dialogs…)
     reactbits/       #   vendored React Bits sources (TS + CSS): Aurora, CountUp, LogoLoop, RotatingText, ShinyText, SpotlightCard, StarBorder, TiltedCard, GradientText
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
@@ -58,8 +58,6 @@ src/
     github.ts        #   API client, pagination, typed errors, username parsing
     analytics.ts     #   totals, score, tiers, persona, languages, timeline, audit
     compare.ts       #   comparison metrics + winners
-    roster.ts        #   who is on a team: valid usernames, no repeats, at most 10
-    team.ts          #   summarizeTeam(): who counts, combined totals, shared languages
     insights.ts      #   achievements, language overlap, radar axes
     repoBuddy.ts     #   repo activity / PR / issue stats, beginner score, discovery query
     programs.ts      #   GSoC, GSSoC, CNCF… as GitHub search scopes; programsForRepo()
@@ -77,7 +75,7 @@ src/
     types.ts         #   GitHub API types (trimmed)
   stores/            # Zustand: auth (GitHub token, in memory only), rate limit, recents
   utils/exportPdf.ts # DOM → canvas → multi-page A4 PDF
-  styles/            # tokens, base, shell, search (page header), home (+ empty state), landing, profile, compare, team, repo, feedback, export, polish (cross-page rules), playful (design v4 theme overrides, loaded last)
+  styles/            # tokens, base, shell, search (page header), home (+ empty state), landing, profile, compare, repo, feedback, export, polish (cross-page rules), playful (design v4 theme overrides, loaded last)
   test/              # Vitest setup and fixtures
 ```
 
@@ -166,9 +164,6 @@ About 9–12 core requests per repository. Discovery uses `GET /search/repositor
 
 ### Repo comparison
 `/repo-compare/:o1/:r1/:o2/:r2` loads both repos through `useRepoInsights` (each cached on its own, so a later single report is free), runs `assessRepo` on each, and `lib/repoCompare.ts` builds aligned rows. Each row says whether higher or lower is better; stars and size are context only. The recommendation goes to the higher beginner score when the gap is ≥ 5 points, otherwise to the side ahead on more rows, then to the one with more unclaimed beginner issues.
-
-### Team dashboard
-`/team/:a/:b/…` holds up to 10 usernames; the path is the only place a team is stored. `useGithubProfiles` loads them through the same cache entries as the profile page (2–6 requests each), and each one can fail on its own: a member that fails, or is an organization, stays in the table with the reason and is left out of the totals. Repository health is `auditRepos` over everyone's repositories (deduplicated by id), so members with more repositories weigh more; the table shows each person's own grade for that reason. Ten large profiles take about 1.5 MB of `sessionStorage`; when it is full the persister drops the oldest entries.
 
 ### Programs & organizations
 GSoC, GSSoC, CNCF and the others have no browser-friendly API, so each program in `lib/programs.ts` is a pair of GitHub search scopes ([D-010](./Decisions.md#d-010--programs-as-github-search-scopes)):

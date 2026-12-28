@@ -86,12 +86,6 @@ Analyse any public GitHub profile, put two developers side by side, ask **Repo B
 - **Language overlap.** Shared languages side by side, with a similarity score.
 - **Export.** PDF export and a shareable link.
 
-**Team dashboard** (`/team/:a/:b/…`)
-- **Up to ten developers in one view.** Combined totals, and each member's score, repository health and activity side by side.
-- **Combined repository health.** Graded across everyone's repositories, next to each person's own grade.
-- **Who knows what.** Languages the team shares, and the ones only one person uses.
-- **Shareable link.** The link holds the whole team; nothing is stored.
-
 **Repo Buddy** (`/repo/:owner/:name`)
 - **Repository analytics.**
   - Stars, contributors, 12-week commit activity, latest release.

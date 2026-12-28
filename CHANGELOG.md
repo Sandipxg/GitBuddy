@@ -6,7 +6,9 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 
 ### Added
 - Issue & pull request analytics on the profile page: merge and resolution rates, typical time to merge, reviews given, outside projects and a monthly trend. (#5)
-- Team dashboard at `/team`: up to ten developers in one view, with combined totals, repository health, shared languages and a shareable link. (#8)
+
+### Removed
+- Team dashboard (`/team`), the "Star on GitHub" sidebar link and the "API requests left" pill in the top bar.
 
 ### Changed
 - Renamed the project to **GitBuddy**, now at https://gitbuddy-project.vercel.app.

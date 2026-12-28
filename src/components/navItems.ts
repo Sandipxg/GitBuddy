@@ -12,7 +12,6 @@ import {
   Sparkles,
   Trophy,
   UserRoundSearch,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import type { Route } from "../lib/router";
@@ -29,8 +28,9 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   {
     title: "Home",
     items: [
-      { label: "Home",        icon: House,  to: { name: "home" },        match: ["home"] },
-      { label: "Leaderboard", icon: Trophy, to: { name: "leaderboard" }, match: ["leaderboard"] },
+      { label: "Home",             icon: House,  to: { name: "home" },                          match: ["home"] },
+      { label: "Leaderboard",      icon: Trophy, to: { name: "leaderboard" },                   match: ["leaderboard"] },
+      { label: "My contributions", icon: Award,  to: { name: "contributions", username: null }, match: ["contributions"] },
     ],
   },
   {
@@ -38,8 +38,6 @@ export const NAV: { title: string; items: NavItem[] }[] = [
     items: [
       { label: "Analyze profile",  icon: UserRoundSearch, to: { name: "analyze",      username: null },             match: ["analyze"] },
       { label: "Compare profiles", icon: Scale,           to: { name: "compare",      first: null, second: null },  match: ["compare"] },
-      { label: "Team dashboard",   icon: Users,           to: { name: "team",         members: [] },                match: ["team"] },
-      { label: "My contributions", icon: Award,           to: { name: "contributions", username: null },            match: ["contributions"] },
     ],
   },
   {

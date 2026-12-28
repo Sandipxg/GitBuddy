@@ -1,4 +1,4 @@
-import { Award, BookOpenCheck, GitCompareArrows, Scale, Sparkles, UserRoundSearch, Users, type LucideIcon } from "lucide-react";
+import { Award, BookOpenCheck, GitCompareArrows, Scale, Sparkles, UserRoundSearch, type LucideIcon } from "lucide-react";
 import type { Route } from "../lib/router";
 
 export interface Tool {
@@ -30,14 +30,6 @@ export const TOOLS: Tool[] = [
     tone: "var(--blue)",
   },
   {
-    id: "team",
-    title: "Team dashboard",
-    text: "Up to ten developers in one view: combined stats, repository quality and who knows which language.",
-    icon: Users,
-    to: { name: "team", members: [] },
-    tone: "var(--green)",
-  },
-  {
     id: "repo",
     title: "Repo Buddy",
     text: "Activity, maintainers and beginner issues for any repository, with a clear verdict for first-time contributors.",
@@ -56,7 +48,7 @@ export const TOOLS: Tool[] = [
   {
     id: "programs",
     title: "Programs & orgs",
-    text: "Unclaimed beginner issues from GSoC, GSSoC, CNCF, Hacktoberfest and any GitHub organization.",
+    text: "Unclaimed beginner issues from SWoC, GSoC, GSSoC, CNCF, Hacktoberfest and any GitHub organization.",
     icon: BookOpenCheck,
     to: { name: "programs", id: null, org: null },
     tone: "var(--amber)",

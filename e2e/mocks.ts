@@ -79,22 +79,6 @@ export async function mockGitHubApi(page: Page) {
       });
     }
 
-    if (path === "/users/newdev") {
-      return json({
-        login: "newdev",
-        id: 3,
-        name: null,
-        avatar_url: "https://avatars.githubusercontent.com/u/3",
-        html_url: "https://github.com/newdev",
-        public_repos: 0,
-        followers: 1,
-        created_at: "2026-11-01T00:00:00Z",
-        updated_at: "2026-12-01T00:00:00Z",
-      });
-    }
-    if (path === "/users/newdev/repos") return json([]);
-    if (path === "/users/ghost-user") return json({ message: "Not Found" }, 404);
-
     if (path === "/users/octocat/repos") {
       return json([
         {
