@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-npx lhci collect
+npx --yes @lhci/cli@0.18.0 collect
 collect_status=$?
 
 assert_status=0
 if [ "$collect_status" -eq 0 ]; then
-  npx lhci assert
+  npx --yes @lhci/cli@0.18.0 assert
   assert_status=$?
 fi
 
-npx lhci upload
+npx --yes @lhci/cli@0.18.0 upload
 upload_status=$?
 
 if [ "$collect_status" -ne 0 ]; then

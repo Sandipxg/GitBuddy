@@ -12,7 +12,6 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "preview": "vite preview",
-    "lighthouse": "lhci autorun",
     "test:bot": "node --test .github/bot/test/*.test.cjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run test:bot && vite build"
   },
@@ -40,7 +39,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
-    "@lhci/cli": "0.18.0",
     "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

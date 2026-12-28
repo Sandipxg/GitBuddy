@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint · Typecheck · Test · Build · E2E
+    name: Lint · Typecheck · Test · Build
     runs-on: ubuntu-latest
     permissions:
       contents: read
