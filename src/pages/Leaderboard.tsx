@@ -385,10 +385,10 @@ function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: nu
 }
 
 export default function LeaderboardPage() {
-  useDocumentTitle("Leaderboard");
   const qc = useQueryClient();
   const route = useRoute();
   const league = (route.name === "leaderboard" && route.league) || null;
+  useDocumentTitle(league ? `${LEAGUE_LABELS[league]} league · Leaderboard` : "Leaderboard");
   const { data: session, error: sessionError } = authClient.useSession();
   // Sessions from before the login fix carry no GitHub login; they still count as signed in.
   const signedIn = !!session?.user;

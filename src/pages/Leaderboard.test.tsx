@@ -83,9 +83,11 @@ describe("LeaderboardPage", () => {
     expect(await screen.findByRole("link", { name: /^Rank 3: / })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Rank 4/ })).toBeNull();
     expect(screen.getByRole("heading", { name: "Top 50 in Nova" })).toBeInTheDocument();
+    expect(document.title).toBe("Nova league · Leaderboard · GitBuddy");
 
     fireEvent.click(chips.getByRole("button", { name: "Spark" }));
     expect(window.location.search).toBe("?league=spark");
+    expect(document.title).toBe("Spark league · Leaderboard · GitBuddy");
     // The old league's rows go at once; your card stays while the new league loads.
     expect(screen.queryByRole("link", { name: /^Rank 3: / })).toBeNull();
     expect(screen.getByText("#4")).toBeInTheDocument();
@@ -93,6 +95,7 @@ describe("LeaderboardPage", () => {
 
     fireEvent.click(chips.getByRole("button", { name: "All" }));
     expect(window.location.search).toBe("");
+    expect(document.title).toBe("Leaderboard · GitBuddy");
     expect(await screen.findByRole("link", { name: /^Rank 4 \(you\)/ })).toBeInTheDocument();
     await waitFor(() => expect(chips.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true"));
     expect(window.history.length).toBe(steps);
