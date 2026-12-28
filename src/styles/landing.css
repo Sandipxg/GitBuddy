@@ -906,3 +906,20 @@ html[data-theme="light"] .lp-aurora {
 .lp-hero__visual .lp-preview__side {
   display: none;
 }
+@media (max-width: 960px) {
+  .lp-faq details + details {
+    margin-top: 0.75rem;
+  }
+
+  .lp-faq summary {
+    padding-inline: 1.25rem;
+  }
+
+  .lp-faq details p {
+    padding-inline: 1.25rem;
+  }
+
+  .lp-faq summary::after {
+    flex-shrink: 0;
+  }
+}
