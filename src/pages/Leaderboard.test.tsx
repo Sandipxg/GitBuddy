@@ -157,7 +157,7 @@ describe("LeaderboardPage", () => {
       `${TIER_NAMES[1]} · Four\n${TIER_NAMES[1]} · Five`,
     );
     for (const name of ["One", "Two", "Three"]) {
-      expect(screen.getByTitle(name)).toBeInTheDocument();
+      expect(screen.getByTitle(`${TIER_NAMES[1]} · ${name}`)).toBeInTheDocument();
     }
   });
 });
