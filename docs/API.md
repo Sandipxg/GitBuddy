@@ -14,8 +14,9 @@ Public. Returns the top entries and the total number of ranked accounts. With `u
 
 ```json
 { "top": [{ "rank": 1, "login": "octocat", "displayLogin": "octocat", "name": "The Octocat", "avatarUrl": "…",
-            "score": 77.1, "league": "nova", "level": 12,
-            "badges": [{ "id": "podium", "label": "Podium", "description": "Top 3 on the GitBuddy board" }],
+            "score": 77.1, "league": "nova", "level": 12, "title": "Veteran", "joinOrder": 14,
+            "badges": [{ "id": "rank", "tier": 3, "label": "Podium", "description": "In the top 3 of the GitBuddy board", "icon": "trophy" }],
+            "//": "tier: 1 Bronze, 2 Silver, 3 Gold, 4 Legendary",
             "activeWeeks": 44, "currentStreak": 9, "longestStreak": 44, "contributions": 1320,
             "commits": 1100, "prs": 88, "reviews": 44, "repos": 15,
             "checks": 2, "firstCheckedAt": "…", "lastCheckedAt": "…" }],
@@ -23,7 +24,7 @@ Public. Returns the top entries and the total number of ranked accounts. With `u
 ```
 
 ## `GET /api/card?user=login[&theme=light]`
-Public. The user's rank card as `image/svg+xml` (480 px wide) for a GitHub profile README: rank, Pulse, league, level, four stats and earned badges. The avatar is embedded as a `data:` URI because GitHub's image proxy won't load images nested in an SVG. Unranked users get an "isn't on the board yet" card. Cached at the CDN for 30 minutes (5 minutes when unranked).
+Public. The user's rank card as `image/svg+xml` (480 px wide) for a GitHub profile README: rank, Pulse, league (with icon), title and level, four stats and up to nine earned badges drawn as embroidered patches (bronze, silver, gold, legendary; D-023). The avatar is embedded as a `data:` URI because GitHub's image proxy won't load images nested in an SVG. Unranked users get an "isn't on the board yet" card. Cached at the CDN for 30 minutes (5 minutes when unranked).
 
 README snippet (the page offers it with a Copy button):
 
@@ -44,7 +45,7 @@ Ranks **the signed-in user**. Body: `{ "username": "<their GitHub login>" }`. He
 | 403 | `token_mismatch` | The token belongs to a different GitHub account than `username` |
 | 400 | `invalid_username` | Bad login |
 | 404 | `not_found` | GitHub has no such user (organizations included) |
-| 429 | `user_limit` | This account already checked 3 times in 24 h (`Retry-After`) |
+| 429 | `user_limit` | This account already had 3 successful checks in 24 h (`Retry-After`) |
 | 429 | `ip_blocked` | More than 10 checks in 10 min or 30 in 24 h from one IP: blocked for 24 h (`Retry-After`) |
 | 503 | `github_unavailable` / `not_configured` | GitHub failing, or no `DATABASE_URL` in production |
 

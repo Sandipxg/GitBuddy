@@ -6,7 +6,8 @@
  * Rules (D-017):
  *  - Anyone can read the board. Checking a rank needs GitHub sign-in; the API
  *    passes the signed-in login here, so users can only rank themselves.
- *  - Each GitHub username can be checked at most 3 times per 24 h.
+ *  - Each GitHub username can be checked at most 3 times per 24 h. Only checks
+ *    that GitHub confirms count, so failures and other people's requests don't.
  *  - An IP that sends more than 10 checks in 10 minutes or 30 in 24 h is
  *    treated as spam and blocked for 24 h. Blocked IPs can still read the board.
  *  - Only personal accounts join the board.
@@ -130,6 +131,10 @@ export async function checkRank(
   }
   const key = login.toLowerCase();
 
+  // Count against the account only after `fetchProfile` has succeeded, which in
+  // production proves the caller's token belongs to it. Counting earlier would let
+  // anyone use up someone else's checks. The IP limits above still bound spam.
+  const profile = await fetchProfile(login);
   const userHits = await store.hit(`user:${key}`, LIMITS.perUserWindowSec);
   if (userHits > LIMITS.perUserChecks) {
     throw new LeaderboardError(
@@ -140,7 +145,6 @@ export async function checkRank(
     );
   }
 
-  const profile = await fetchProfile(login);
   const id = profile.login.toLowerCase();
 
   const before = rankAll(await store.all()).find((e) => e.login === id);

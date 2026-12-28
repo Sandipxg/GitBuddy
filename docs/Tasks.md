@@ -13,6 +13,10 @@ _Last updated: 2026-12-28_
 - [ ] Team dashboards (3+ profiles)
 
 ## ✅ Done (recent)
+- [x] T-030 Embroidered patch badges with a Legendary tier (2026-12-28)
+- [x] T-029 Mobile pass: leaderboard rows and folding card, phone ribbon, FAQ padding, search icon, tap targets (2026-12-28)
+- [x] T-028 Ranking v2: tiered icon badges, level titles, Pulse breakdown, badge progress, ranking guide (2026-12-28)
+- [x] T-027 Vercel Web Analytics: page views and visitors (2026-12-28)
 - [x] T-026 Design v4 playful theme (P1): tokens, fonts, landing hero with live top 3 and curved ribbon, leaderboard restyle, new README screenshots (2026-12-28)
 - [x] T-025 GitBuddy Bot: Claude PR reviews, auto-merge, triage, assignments, issue every other day (2026-12-18)
 - [x] T-024 Live leaderboard at /leaderboard: GitHub sign-in to check, 3 checks/day, 24 h IP blocks, Neon Postgres, Pulse ranking, badges, README rank card (2026-12-18)

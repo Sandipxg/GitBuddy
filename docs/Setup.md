@@ -87,7 +87,7 @@ npm run build && npm run e2e
 ### Lighthouse CI
 The workflow runs Lighthouse in a separate job so audit failures do not stop lint, typecheck, unit tests, the production build, bot tests, or Playwright E2E checks. This job installs the locked dependencies and builds its own production bundle to stay independent of the main check job.
 
-It audits `/` and `/signin` on desktop, with three runs per page. The median Performance target is 85, the median Accessibility target is 95, and the median JavaScript transfer budget is 250,000 bytes per route. These assertions currently report warnings while the project establishes a main-branch baseline; collection and upload errors still fail the Lighthouse job. Once the baseline is reviewed, maintainers can switch the assertion levels from `warn` to `error` in `lighthouserc.json`.
+It audits `/` and `/signin` on desktop, with three runs per page. The median Performance target is 85, the median Accessibility target is 95, and the median JavaScript transfer budget is 250,000 bytes per route. A local audit of current `main` with Lighthouse 13.9.0 measured median Performance scores of 63 and 68, Accessibility scores of 96 and 100, and script transfer sizes of 192,321 and 197,594 bytes, respectively. Since both routes miss the Performance target, all three assertions currently report warnings; collection and upload errors still fail the Lighthouse job. Maintainers can switch assertion levels from `warn` to `error` after performance improves and the team confirms a safe margin.
 
 Reports are uploaded as a private GitHub Actions artifact for seven days and linked from the job summary. The artifact is available to repository users who can access the workflow run.
 

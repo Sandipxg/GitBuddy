@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Award, Check, Copy, ExternalLink, Flame, Loader2, Lock, Medal, Radio, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Check, ChevronDown, Copy, ExternalLink, Flame, Loader2, Medal as MedalIcon, Radio, Trophy } from "lucide-react";
+import { Medal, Shape } from "../components/leaderboard/Medal";
+import RankingGuide from "../components/leaderboard/RankingGuide";
+import { partValue } from "../components/leaderboard/partValue";
 import GithubIcon from "../components/GithubIcon";
 import { SiteFooter, SiteNav } from "../components/SiteChrome";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -12,8 +15,15 @@ import {
   checkMyRank,
   fetchBoard,
   LeaderboardApiError,
-  BADGE_RULES,
+  BADGE_FAMILIES,
   LEAGUE_COLORS,
+  LEAGUE_ICONS,
+  LEVEL_TITLES,
+  TIER_NAMES,
+  badgeProgress,
+  contributionsForLevel,
+  nextLeague,
+  pulseBreakdown,
   LEAGUE_LABELS,
   LEAGUE_MIN,
   LEAGUES,
@@ -33,7 +43,7 @@ function RankBadge({ rank }: { rank: number }) {
   if (rank <= 3) {
     return (
       <span className={`lb-rank lb-rank--${rank}`}>
-        <Medal size={18} aria-hidden />
+        <MedalIcon size={18} aria-hidden />
         {rank}
       </span>
     );
@@ -46,7 +56,7 @@ function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
   const details = [
     `${LEAGUE_LABELS[entry.league]} league`,
     `Pulse ${entry.score.toFixed(1)}`,
-    `level ${entry.level}`,
+    `${entry.title}, level ${entry.level}`,
     entry.currentStreak > 0 && `${entry.currentStreak}-day streak`,
     entry.badges.length > 0 && `badges: ${entry.badges.map((b) => b.label).join(", ")}`,
   ].filter(Boolean);
@@ -72,23 +82,30 @@ function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
             <span className="lb-league-m" style={{ color: LEAGUE_COLORS[entry.league] }}>
               {LEAGUE_LABELS[entry.league]}
             </span>
-            <span className="lb-meta">Lv {entry.level}</span>
+            <span className="lb-meta" title={`Level ${entry.level}`}>
+              {entry.title} · Lv {entry.level}
+            </span>
             {entry.currentStreak > 0 && (
               <span className="lb-meta" title={`${entry.currentStreak}-day streak`}>
                 <Flame size={12} aria-hidden />
                 {entry.currentStreak}
               </span>
             )}
-            {entry.badges.length > 0 && (
-              <span className="lb-meta" title={entry.badges.map((b) => b.label).join(", ")}>
-                <Award size={12} aria-hidden />
-                {entry.badges.length}
-              </span>
-            )}
             {me && <em className="lb-you">You</em>}
           </span>
         </span>
+        {entry.badges.length > 0 ? (
+          <span className="lb-row__badges" aria-hidden>
+            {entry.badges.slice(0, 3).map((b) => (
+              <Medal key={b.id} id={b.id} icon={b.icon} tier={b.tier} size={30} />
+            ))}
+            {entry.badges.length > 3 && <span className="lb-row__more">+{entry.badges.length - 3}</span>}
+          </span>
+        ) : (
+          <span className="lb-row__badges" aria-hidden />
+        )}
         <span className="lb-tier" style={{ color: LEAGUE_COLORS[entry.league] }}>
+          <Shape name={LEAGUE_ICONS[entry.league]} size={13} />
           {LEAGUE_LABELS[entry.league]}
         </span>
         <span className="lb-score" title="Pulse, out of 100">
@@ -163,22 +180,19 @@ function ReadmeEmbed({ login }: { login: string }) {
   );
 }
 
-function LeagueLegend() {
+function GuideLink({ children }: { children: ReactNode }) {
   return (
-    <details className="lb-leagues">
-      <summary>What do leagues mean?</summary>
-      <p>Your league depends on your Pulse, a score from 0 to 100.</p>
-      <ul>
-        {LEAGUES.map((l) => (
-          <li key={l}>
-            <span className="lb-leagues__name" style={{ color: LEAGUE_COLORS[l] }}>
-              {LEAGUE_LABELS[l]}
-            </span>
-            {LEAGUE_MIN[l]}+
-          </li>
-        ))}
-      </ul>
-    </details>
+    <a
+      className="lb-guide-link"
+      href="#how-it-works"
+      onClick={(e) => {
+        e.preventDefault();
+        document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }}
+    >
+      <BookOpen size={14} aria-hidden />
+      {children}
+    </a>
   );
 }
 
@@ -200,10 +214,137 @@ function LeagueFilter({ league }: { league: League | null }) {
   );
 }
 
-function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: number; result: CheckResult | null }) {
-  const earned = new Set(entry?.badges.map((b) => b.id));
+function LevelBar({ entry }: { entry: RankedEntry }) {
+  const from = contributionsForLevel(entry.level);
+  const to = contributionsForLevel(entry.level + 1);
+  const pct = Math.max(0, Math.min(100, ((entry.contributions - from) / (to - from)) * 100));
+  const nextTitle = LEVEL_TITLES.find((t) => t.from > entry.level);
   return (
-    <aside className="lb-me" aria-label="Your rank card">
+    <div className="lb-me__level">
+      <div className="lb-me__levelhead">
+        <span>
+          <strong>{entry.title}</strong> · Level {entry.level}
+        </span>
+        <span>
+          {formatNumber(Math.max(0, to - entry.contributions))} contributions to level {entry.level + 1}
+        </span>
+      </div>
+      <span className="lb-bar" role="presentation">
+        <i style={{ width: `${pct}%` }} />
+      </span>
+      {nextTitle && (
+        <small>
+          Next title: <strong>{nextTitle.title}</strong> at level {nextTitle.from}
+        </small>
+      )}
+    </div>
+  );
+}
+
+function PulseCard({ entry }: { entry: RankedEntry }) {
+  const next = nextLeague(entry.score);
+  const parts = pulseBreakdown(entry);
+  const color = LEAGUE_COLORS[entry.league];
+  const lo = LEAGUE_MIN[entry.league];
+  const leaguePct = next ? ((entry.score - lo) / (next.min - lo)) * 100 : 100;
+  return (
+    <div className="lb-pulse">
+      <div className="lb-pulse__head">
+        <div>
+          <span>Pulse</span>
+          <strong>
+            {entry.score.toFixed(1)}
+            <small> / 100</small>
+          </strong>
+        </div>
+        <span className="lb-tier lb-tier--pill" style={{ "--lg": color } as CSSProperties}>
+          <Shape name={LEAGUE_ICONS[entry.league]} size={14} />
+          {LEAGUE_LABELS[entry.league]} league
+        </span>
+      </div>
+      <span className="lb-bar lb-bar--league" role="presentation" style={{ "--lg": color } as CSSProperties}>
+        <i style={{ width: `${Math.max(2, Math.min(100, leaguePct))}%` }} />
+      </span>
+      <small className="lb-pulse__next">
+        {next ? (
+          <>
+            <strong>{next.gap.toFixed(1)}</strong> Pulse to {LEAGUE_LABELS[next.league]}
+          </>
+        ) : (
+          "Top league. Keep it up!"
+        )}
+      </small>
+      <ul className="lb-parts" aria-label="Pulse breakdown">
+        {parts.map((p) => (
+          <li key={p.label}>
+            <span className="lb-parts__label">
+              {p.label}
+              <small>{partValue(p.label, p.value)}</small>
+            </span>
+            <span className="lb-bar" role="presentation">
+              <i style={{ width: `${(p.earned / p.points) * 100}%` }} />
+            </span>
+            <span className="lb-parts__pts">
+              {p.earned.toFixed(1)}
+              <small>/{p.points}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function BadgeGrid({ entry }: { entry: RankedEntry | null }) {
+  const progress = entry ? badgeProgress({ stats: entry, rank: entry.rank, joinOrder: entry.joinOrder }) : null;
+  const earned = progress?.filter((p) => p.earned).length ?? 0;
+  return (
+    <div className="lb-bgrid">
+      <h3>
+        Badges <span>{progress ? `${earned} of ${BADGE_FAMILIES.length} earned` : `${BADGE_FAMILIES.length} to earn`}</span>
+      </h3>
+      <ul>
+        {BADGE_FAMILIES.map((f, i) => {
+          const p = progress?.[i];
+          const b = p?.earned ?? null;
+          const tip = b
+            ? `${TIER_NAMES[b.tier]} · ${b.label}: ${b.description}`
+            : `Locked: ${f.how}`;
+          return (
+            <li key={f.id} className={b ? "is-earned" : "is-locked"} title={tip}>
+              <Medal id={f.id} icon={f.icon} tier={b?.tier ?? 1} locked={!b} size={46} />
+              <span className="lb-bgrid__text">
+                <strong>{b ? b.label : f.name}</strong>
+                <small>
+                  {p?.next
+                    ? f.lowerIsBetter
+                      ? `Reach the top ${p.next.threshold} for ${TIER_NAMES[p.next.tier]}`
+                      : `${formatNumber(p.value ?? 0)} / ${formatNumber(p.next.threshold)} ${f.unit} for ${TIER_NAMES[p.next.tier]}`
+                    : b
+                      ? `${TIER_NAMES[b.tier]} · maxed`
+                      : f.id === "founder"
+                        ? "The first 100 spots are taken"
+                        : f.how}
+                </small>
+                {p?.next && (
+                  <span className="lb-bar lb-bar--thin" role="presentation">
+                    <i style={{ width: `${p.progress * 100}%` }} />
+                  </span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: number; result: CheckResult | null }) {
+  // Phones and tablets: the breakdown, level and locked badges fold away so the board stays close.
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <aside className={`lb-me${expanded ? " is-expanded" : ""}`} aria-label="Your rank card">
       {entry ? (
         <>
           {result && <Movement result={result} />}
@@ -212,7 +353,7 @@ function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: nu
             <div>
               <strong>{entry.name || entry.displayLogin}</strong>
               <span>
-                @{entry.displayLogin} · Level {entry.level}
+                @{entry.displayLogin} · {entry.title}
               </span>
             </div>
             <div className="lb-me__rank">
@@ -220,60 +361,23 @@ function MyCard({ entry, total, result }: { entry: RankedEntry | null; total: nu
               <span>of {formatNumber(total)}</span>
             </div>
           </div>
-          <div className="lb-me__pulse">
-            <div>
-              <span>Pulse</span>
-              <strong>
-                {entry.score.toFixed(1)}
-                <small> / 100</small>
-              </strong>
-            </div>
-            <span className="lb-tier" style={{ color: LEAGUE_COLORS[entry.league] }}>
-              {LEAGUE_LABELS[entry.league]} league
-            </span>
-          </div>
-          <dl className="lb-me__stats">
-            {(
-              [
-                ["PRs", entry.prs],
-                ["Commits", entry.commits],
-                ["Reviews", entry.reviews],
-                ["Repos", entry.repos],
-                ["Active weeks", entry.activeWeeks],
-                ["Best streak", entry.longestStreak],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{formatNumber(value)}</dd>
-              </div>
-            ))}
-          </dl>
+          <PulseCard entry={entry} />
+          <LevelBar entry={entry} />
         </>
       ) : (
         <div className="lb-me__empty">
           <Trophy size={22} aria-hidden />
           <strong>Your card appears here</strong>
-          <span>Check your rank to see your Pulse, league, badges and README card.</span>
+          <span>Check your rank to see your Pulse breakdown, league, title, badge progress and README card.</span>
         </div>
       )}
 
-      <div className="lb-badges">
-        <h3>
-          Badges <span>{entry ? `${earned.size} of ${BADGE_RULES.length}` : `${BADGE_RULES.length} to earn`}</span>
-        </h3>
-        <ul>
-          {BADGE_RULES.map((b) => {
-            const has = earned.has(b.id);
-            return (
-              <li key={b.id} className={has ? "is-earned" : ""} title={`${b.description}${has ? "" : " (locked)"}`}>
-                {has ? <Award size={13} aria-hidden /> : <Lock size={12} aria-hidden />}
-                {b.label}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      <BadgeGrid entry={entry} />
+
+      <button type="button" className="lb-me__toggle" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+        {expanded ? "Show less" : entry ? "Show Pulse breakdown and all badges" : "See all badges you can earn"}
+        <ChevronDown size={16} aria-hidden />
+      </button>
 
       {entry && <ReadmeEmbed login={entry.displayLogin} />}
     </aside>
@@ -424,6 +528,7 @@ export default function LeaderboardPage() {
             <Trophy size={14} aria-hidden /> Live leaderboard
           </span>
           <h1>Where do you rank?</h1>
+          <GuideLink>How ranking works</GuideLink>
         </header>
 
         <section className="lb-check" aria-label="Check your rank">
@@ -491,7 +596,7 @@ export default function LeaderboardPage() {
             </span>
           </div>
           <LeagueFilter league={league} />
-          <LeagueLegend />
+          <GuideLink>What do leagues, titles and badges mean?</GuideLink>
 
           {board.isPending ? (
             <ol className="lb-list" aria-busy="true">
@@ -529,6 +634,7 @@ export default function LeaderboardPage() {
           <MyCard entry={myEntry} total={latest?.total ?? result?.total ?? 0} result={result} />
         </div>
         </div>
+        <RankingGuide />
       </main>
 
       <SiteFooter />

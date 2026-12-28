@@ -107,8 +107,10 @@ Analyse any public GitHub profile, put two developers side by side, ask **Repo B
 - **Links from profiles.** Every original repo in the profile analyzer has a "Repo Buddy →" link.
 
 **Live leaderboard** (`/leaderboard`, no app sign-up needed to view)
-- **Where do you rank?** Type your GitHub username and press **Check rank** (you'll confirm it's you with GitHub sign-in). GitBuddy scores the last 12 months of your contributions as a **Pulse** out of 100 and places you on the board with a league (Spark to Supernova), a level and badges. Check again to update your rank.
-- **Your card:** next to the board, your rank, Pulse, stats and badges, plus a ready-made snippet that puts the same card in your GitHub profile README.
+- **Where do you rank?** Type your GitHub username and press **Check rank** (you'll confirm it's you with GitHub sign-in). GitBuddy scores the last 12 months of your contributions as a **Pulse** out of 100 and places you on the board with a league (Spark to Supernova), a level with a title (Newcomer to Legend) and badges. Check again to update your rank.
+- **Badges you can see:** ten embroidered patch badges (pull requests, streaks, commits, reviews, top of the board, Founding 100 and more) in four tiers: Bronze, Silver, Gold and a shimmering **Legendary**. Your card shows how far you are from the next tier.
+- **Your card:** next to the board, your rank, a Pulse breakdown (which of the six parts earn your points), the gap to the next league, your title and level progress, and every badge with its progress, plus a ready-made snippet that puts the card in your GitHub profile README.
+- **How ranking works:** a guide on the leaderboard page explains Pulse, leagues, titles and every badge tier.
 - **Live:** refreshes every 20 seconds; every row links to that developer's GitHub profile.
 - **Fair:** the server computes every score, each account can check 3 times a day, and spamming networks are blocked for 24 hours.
 

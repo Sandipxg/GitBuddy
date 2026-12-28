@@ -24,7 +24,7 @@ This roadmap outlines the planned enhancements and future directions for the **G
 ## Phase 2: Analytics Enrichment & Deep Diagnostics (Medium-Term)
 
 * [ ] **Code Frequency Breakdown**: Expand the repository analyzer to evaluate commit frequencies and monthly coding intensity.
-* [ ] **Issue & PR Analytics**: Fetch and display metrics regarding public PR contributions, issue resolutions, and open-source collaboration metrics.
+* [x] **Issue & PR Analytics**: Fetch and display metrics regarding public PR contributions, issue resolutions, and open-source collaboration metrics.
 * [x] **Shareable Comparison URLs**: Encode compared usernames in URL query parameters (e.g. `/compare?u1=userA&u2=userB`) so users can share direct comparison results.
 
 ---

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { LEAGUE_LABELS, LEAGUE_MIN, LEAGUES, type RankedEntry } from "../lib/leaderboard";
+import { BADGE_FAMILIES, LEAGUE_LABELS, LEAGUE_MIN, LEAGUES, type RankedEntry } from "../lib/leaderboard";
 import LeaderboardPage from "./Leaderboard";
 
 vi.mock("../lib/authClient", () => ({
@@ -16,7 +16,10 @@ const entry = (over: Partial<RankedEntry>) => ({
   score: 69.66,
   league: "nova",
   level: 12,
+  title: "Veteran",
   rank: 3,
+  joinOrder: 7,
+  contributions: 1300,
   currentStreak: 4,
   longestStreak: 9,
   prs: 1,
@@ -24,7 +27,7 @@ const entry = (over: Partial<RankedEntry>) => ({
   reviews: 1,
   repos: 1,
   activeWeeks: 1,
-  badges: [{ id: "on-fire", label: "On fire", description: "" }],
+  badges: [{ id: "on-fire", tier: 1, label: "On fire: 3 days", description: "", icon: "zap" }],
   ...over,
 });
 
@@ -47,13 +50,13 @@ describe("LeaderboardPage", () => {
     );
 
     const row = await screen.findByRole("link", {
-      name: "Rank 3: Dan Abramov (@gaearon), Nova league, Pulse 69.7, level 12, 4-day streak, badges: On fire. Opens GitHub profile.",
+      name: "Rank 3: Dan Abramov (@gaearon), Nova league, Pulse 69.7, Veteran, level 12, 4-day streak, badges: On fire: 3 days. Opens GitHub profile.",
     });
     expect(row).toHaveAttribute("href", "https://github.com/gaearon");
     for (const icon of row.querySelectorAll("svg")) expect(icon).toHaveAttribute("aria-hidden", "true");
     // An account without a name, streak or badges, and the reader's own row.
     expect(
-      screen.getByRole("link", { name: "Rank 4 (you): Octocat (@Octocat), Comet league, Pulse 50.0, level 12. Opens GitHub profile." }),
+      screen.getByRole("link", { name: "Rank 4 (you): Octocat (@Octocat), Comet league, Pulse 50.0, Veteran, level 12. Opens GitHub profile." }),
     ).toBeInTheDocument();
   });
 
@@ -122,15 +125,18 @@ describe("LeaderboardPage", () => {
     expect(await screen.findByText("#2")).toBeInTheDocument();
   });
 
-  it("lists every league with its minimum Pulse", () => {
+  it("explains leagues, titles and every badge in the guide", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [], total: 0 }))));
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LeaderboardPage />
       </QueryClientProvider>,
     );
-    const legend = screen.getByText("What do leagues mean?").closest("details")!;
-    const rows = within(legend).getAllByRole("listitem", { hidden: true }).map((li) => li.textContent);
-    expect(rows).toEqual(LEAGUES.map((l) => `${LEAGUE_LABELS[l]}${LEAGUE_MIN[l]}+`));
+    const guide = screen.getByRole("region", { name: "How ranking works" });
+    for (const l of LEAGUES) expect(within(guide).getByText(LEAGUE_LABELS[l])).toBeInTheDocument();
+    expect(within(guide).getByText(`${LEAGUE_MIN.supernova}–100`)).toBeInTheDocument();
+    for (const f of BADGE_FAMILIES) expect(within(guide).getAllByText(f.name).length).toBeGreaterThan(0);
+    expect(within(guide).getByText("Legend")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /How ranking works|What do leagues/ })).toHaveLength(2);
   });
 });

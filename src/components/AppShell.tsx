@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowUp,
   Command,
+  Search,
   Menu,
   Settings,
   Star,
@@ -172,7 +173,8 @@ export default function AppShell({ route, children }: { route: Route; children: 
             aria-keyshortcuts="Control+k Meta+k"
             onClick={() => setPaletteOpen((open) => !open)}
           >
-            {isMacPlatform && <Command size={15} aria-hidden />}
+            <Search className="cmd-palette-trigger__search" size={17} aria-hidden />
+            {isMacPlatform && <Command className="cmd-palette-trigger__cmd" size={15} aria-hidden />}
             <span className="cmd-palette-trigger__hint" aria-hidden>
               {isMacPlatform ? "K" : "Ctrl K"}
             </span>

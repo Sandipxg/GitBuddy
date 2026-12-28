@@ -67,9 +67,9 @@ describe("AppShell command-palette shortcut", () => {
 
     expect(within(trigger).getByText(hint)).toBeInTheDocument();
     if (hasCommandIcon) {
-      expect(trigger.querySelector("svg")).toBeInTheDocument();
+      expect(trigger.querySelector(".cmd-palette-trigger__cmd")).toBeInTheDocument();
     } else {
-      expect(trigger.querySelector("svg")).toBeNull();
+      expect(trigger.querySelector(".cmd-palette-trigger__cmd")).toBeNull();
     }
   });
 
