@@ -982,3 +982,139 @@ html[data-theme="dark"] .lb-rank--3 {
 .comparison-view--start .hero form {
   text-align: left;
 }
+
+/* Compare results: one card, flat sections inside (T-042) */
+.comparison-view .comparison-scoreboard {
+  gap: 1.75rem;
+}
+.comparison-view .overall-result {
+  padding: 0.1rem 0 0.1rem 1rem;
+  border: 0;
+  border-left: 2px solid var(--green);
+  border-radius: 0;
+  background: none;
+}
+.comparison-view .compare-summary-grid {
+  gap: 1.5rem;
+}
+.comparison-view .compare-profile-summary {
+  padding: 0.25rem 0 0 1rem;
+  border: 0;
+  border-left: 3px solid var(--side-color);
+  border-radius: 0;
+  background: none;
+}
+.comparison-view .compare-win-chip {
+  top: 0.15rem;
+  right: 0;
+}
+.comparison-view .compare-profile-stats {
+  gap: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.comparison-view .compare-profile-stats span {
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+.comparison-view .compare-profile-stats span:first-child {
+  padding-left: 0;
+}
+.comparison-view .compare-profile-stats span + span {
+  border-left: 1px solid var(--border);
+}
+.comparison-view .compare-profile-stats strong {
+  font-size: 1.1rem;
+}
+.comparison-view .compare-vs-pill {
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-family: var(--font-display, inherit);
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+}
+.comparison-view .compare-table {
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.comparison-view .compare-table-head {
+  padding-inline: 0;
+  background: none;
+}
+.comparison-view .compare-row {
+  padding-inline: 0;
+}
+.comparison-view .compare-row--featured {
+  background: none;
+  border-top: 2px solid var(--text) !important;
+}
+.comparison-view .compare-row--featured .compare-label {
+  font-weight: 800;
+}
+.comparison-view .compare-insights {
+  gap: 0;
+}
+.comparison-view .compare-insight-card {
+  padding: 0 1.5rem 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.comparison-view .compare-insight-card + .compare-insight-card {
+  padding: 0 0 0 1.5rem;
+  border-left: 1px solid var(--border);
+}
+.comparison-view .compare-insight-card h3 {
+  font-family: var(--font-display, inherit);
+}
+.comparison-view .compare-timeline {
+  gap: 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.comparison-view .compare-timeline > div {
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.comparison-view .compare-timeline > div:first-child {
+  padding-left: 0;
+}
+.comparison-view .compare-timeline > div + div {
+  border-left: 1px solid var(--border);
+}
+@media (max-width: 900px) {
+  .comparison-view .compare-insight-card,
+  .comparison-view .compare-insight-card + .compare-insight-card {
+    padding: 0;
+    border-left: 0;
+  }
+  .comparison-view .compare-insight-card + .compare-insight-card {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 760px) {
+  .comparison-view .compare-row,
+  .comparison-view .compare-table-head {
+    padding-inline: 0;
+  }
+  .comparison-view .compare-timeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1rem;
+  }
+  .comparison-view .compare-timeline > div:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

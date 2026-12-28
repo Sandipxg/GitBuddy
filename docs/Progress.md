@@ -3,6 +3,7 @@
 ## 2026-12-28 — Calmer Analyze and Compare pages
 - Analyze profile: one card per section and no boxes inside cards. Stats sit in a strip split by hairlines; the developer score joins the profile card; the score formula is a quiet line of text; highlights, top repositories and recent activity are plain divided rows; issue and PR figures and the repository audit are divided strips.
 - Compare profiles: the "Two developers, one scoreboard" empty card is gone; before two names are entered, the heading and form sit centred on the page.
+- Compare results (T-042): one card with flat sections. Each developer is a block with a coloured side line and a stat strip split by hairlines (no tiles); "vs" is plain text; the winner is a quiet line, not a green box; the metric table has no frame and the developer score row sits under a strong rule; skill shape and language overlap sit side by side split by a hairline (stacked on narrow screens); the dates are one divided strip.
 
 ## 2026-12-28 — Card customization; landing sections
 - **Customize** on My Profile opens a window with a live preview of the real card: colour (League, Orange, Blue, Purple, Green, Pink, Mono), theme, which badges to show and in what order (up to 10), and the stat tiles on or off. Saved per user (D-028) and used everywhere the card appears: My Profile, link previews (PNG), README embeds.
