@@ -5,7 +5,8 @@
  * GitHub serves README images through its image proxy, which blocks images
  * nested inside an SVG, so the avatar must come in as a data: URI.
  */
-import { LEAGUE_COLORS, LEAGUE_LABELS } from "./scoring.js";
+import { iconMarkup } from "./icons.js";
+import { LEAGUE_COLORS, LEAGUE_ICONS, LEAGUE_LABELS, type Badge, type BadgeTier } from "./scoring.js";
 import type { RankedEntry } from "./leaderboard.js";
 
 export type CardTheme = "dark" | "light";
@@ -14,6 +15,20 @@ const THEMES = {
   dark: { bg: "#0d1117", panel: "#161b22", border: "#30363d", text: "#e6edf3", muted: "#8b949e", brand: "#ff8a5c" },
   light: { bg: "#ffffff", panel: "#f6f8fa", border: "#d0d7de", text: "#1f2328", muted: "#656d76", brand: "#e24a12" },
 } as const;
+
+/** Medal colours per tier: ring/icon, fill. */
+const TIERS: Record<CardTheme, Record<BadgeTier, { ring: string; fill: string }>> = {
+  dark: { 1: { ring: "#e0904f", fill: "#3a2414" }, 2: { ring: "#b6c0cc", fill: "#262b33" }, 3: { ring: "#f5c33b", fill: "#3a2f0a" } },
+  light: { 1: { ring: "#b4622a", fill: "#f8e6d6" }, 2: { ring: "#6e7987", fill: "#eceff3" }, 3: { ring: "#b98500", fill: "#fff1c2" } },
+};
+
+/** A round badge medal centred on (cx, cy) with the badge's icon. */
+function medal(b: Badge, cx: number, cy: number, theme: CardTheme, r = 13): string {
+  const c = TIERS[theme][b.tier];
+  const scale = (r * 1.1) / 24;
+  const o = r * 0.55;
+  return `<g><title>${esc(`${b.label}: ${b.description}`)}</title><circle cx="${cx}" cy="${cy}" r="${r}" fill="${c.fill}" stroke="${c.ring}" stroke-width="2"/><g transform="translate(${cx - o} ${cy - o}) scale(${scale.toFixed(3)})" fill="none" stroke="${c.ring}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${iconMarkup(b.icon)}</g></g>`;
+}
 
 const W = 480;
 const PAD = 24;
@@ -66,18 +81,19 @@ export function renderCard(
   // Header: avatar, name, rank.
   let body = `${avatar}
 <text x="${PAD + 70}" y="50" font-size="17" font-weight="700" fill="${t.text}">${esc(name.length > 24 ? `${name.slice(0, 23)}…` : name)}</text>
-<text x="${PAD + 70}" y="70" font-size="12" fill="${t.muted}">@${esc(e.displayLogin)} · Level ${e.level}</text>
+<text x="${PAD + 70}" y="70" font-size="12" fill="${t.muted}">@${esc(e.displayLogin)} · ${esc(e.title)} · Level ${e.level}</text>
 <text x="${W - PAD}" y="52" font-size="30" font-weight="800" text-anchor="end" fill="${t.text}">#${fmt(e.rank)}</text>
 <text x="${W - PAD}" y="70" font-size="11" text-anchor="end" fill="${t.muted}">of ${fmt(total)} on GitBuddy</text>`;
 
   // Pulse and league.
-  const pill = textWidth(league, 11) + 22;
+  const pill = textWidth(league, 11) + 38;
   body += `
 <rect x="${PAD}" y="98" width="${W - 2 * PAD}" height="54" rx="10" fill="${t.panel}"/>
 <text x="${PAD + 14}" y="119" font-size="10" font-weight="600" letter-spacing="0.08em" fill="${t.muted}">PULSE</text>
 <text x="${PAD + 14}" y="142" font-size="22" font-weight="800" fill="${t.text}">${e.score.toFixed(1)}<tspan font-size="12" font-weight="500" fill="${t.muted}"> / 100</tspan></text>
 <rect x="${PAD + 130}" y="114" width="${pill}" height="22" rx="11" fill="${color}" fill-opacity="0.16" stroke="${color}" stroke-opacity="0.5"/>
-<text x="${PAD + 130 + pill / 2}" y="129" font-size="11" font-weight="700" text-anchor="middle" fill="${color}">${esc(league)}</text>`;
+<g transform="translate(${PAD + 139} 118) scale(0.583)" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${iconMarkup(LEAGUE_ICONS[e.league])}</g>
+<text x="${PAD + 130 + 26}" y="129" font-size="11" font-weight="700" fill="${color}">${esc(league)}</text>`;
 
   // Four stats on the right of the Pulse panel.
   const stats: [string, number][] = [
@@ -95,7 +111,7 @@ export function renderCard(
 <text x="${x}" y="141" font-size="10" text-anchor="middle" fill="${t.muted}">${label}</text>`;
   });
 
-  // Badges, wrapped into rows.
+  // Badges: up to nine medals with their names, three to a row.
   let y = 176;
   body += `
 <text x="${PAD}" y="${y}" font-size="10" font-weight="600" letter-spacing="0.08em" fill="${t.muted}">BADGES · ${e.badges.length}</text>`;
@@ -104,19 +120,17 @@ export function renderCard(
     body += `<text x="${PAD}" y="${y + 14}" font-size="12" fill="${t.muted}">No badges yet. Open a pull request to earn your first.</text>`;
     y += 24;
   } else {
-    let x = PAD;
-    for (const b of e.badges) {
-      const w = textWidth(b.label, 11) + 20;
-      if (x + w > W - PAD) {
-        x = PAD;
-        y += 30;
-      }
+    const shown = e.badges.slice(0, 9);
+    const colW = (W - 2 * PAD) / 3;
+    shown.forEach((b, i) => {
+      const x = PAD + colW * (i % 3);
+      const cy = y + 16 + Math.floor(i / 3) * 36;
+      const label = b.label.length > 18 ? `${b.label.slice(0, 17)}…` : b.label;
       body += `
-<rect x="${x}" y="${y}" width="${w}" height="24" rx="12" fill="${t.panel}" stroke="${t.border}"><title>${esc(b.description)}</title></rect>
-<text x="${x + w / 2}" y="${y + 16}" font-size="11" font-weight="600" text-anchor="middle" fill="${t.text}">${esc(b.label)}</text>`;
-      x += w + 8;
-    }
-    y += 24;
+${medal(b, x + 14, cy, opts.theme ?? "dark")}
+<text x="${x + 34}" y="${cy + 4}" font-size="11" font-weight="600" fill="${t.text}">${esc(label)}</text>`;
+    });
+    y += Math.ceil(shown.length / 3) * 36;
   }
 
   const height = y + 44;

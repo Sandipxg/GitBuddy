@@ -48,9 +48,9 @@ db/
 src/
   App.tsx            # landing, /signin, or AuthGate + AppShell + route switch
   main.tsx           # providers (Query persister), theme bootstrap
-  server/            # imported by api/: relative imports need .js extensions (native ESM on Vercel); leaderboard rules (limits, blocks), Pulse scoring and badges, SVG card, GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
+  server/            # imported by api/: relative imports need .js extensions (native ESM on Vercel); leaderboard rules (limits, blocks), Pulse scoring, titles and tiered badges, shared icon shapes (icons.ts), SVG card, GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
   pages/             # Landing (/), SignIn (/signin), Leaderboard (/leaderboard), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
-  components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, HeroBoard (landing live top 3), charts, dialogs…)
+  components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, HeroBoard (landing live top 3), leaderboard/ (Medal, RankingGuide), charts, dialogs…)
     reactbits/       #   vendored React Bits sources (TS + CSS): Aurora, CountUp, LogoLoop, RotatingText, ShinyText, SpotlightCard, StarBorder, TiltedCard, GradientText
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
   hooks/             # useDocumentTheme (live <html> theme), useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
@@ -108,7 +108,7 @@ sequenceDiagram
   participant G as api.github.com
   B->>F: GET /api/leaderboard?limit=50 (every 20 s, CDN-cached 10 s)
   F->>DB: all entries (raw activity)
-  F->>F: Pulse, league, level, badges, rank (src/server/scoring.ts)
+  F->>F: Pulse, league, level + title, join order, tiered badges, rank (src/server/scoring.ts)
   B->>F: POST /api/leaderboard (session cookie + Bearer GitHub token)
   F->>A: sessionLogin(cookie) → login
   F->>DB: IP blocked? IP 10-min/24-h counters, then per-login 24-h counter

@@ -50,7 +50,7 @@ describe("checkRank", () => {
     const r = await check("alice");
     expect(r.entry).toMatchObject({ login: "alice", displayLogin: "alice", commits: 1200, rank: 1, checks: 1 });
     expect(r.entry.score).toBeGreaterThan(0);
-    expect(r.entry.badges.map((b) => b.id)).toContain("podium");
+    expect(r.entry.badges.find((b) => b.id === "rank")?.label).toBe("Podium");
     expect(r).toMatchObject({ total: 1, previousRank: null, checksLeft: LIMITS.perUserChecks - 1 });
   });
 

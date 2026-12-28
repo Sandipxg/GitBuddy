@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  BADGE_RULES,
+  BADGE_FAMILIES,
+  badgeProgress,
   badgesFor,
+  contributionsForLevel,
+  nextLeague,
+  pulseBreakdown,
+  titleFor,
   currentStreak,
   leagueFor,
   levelFor,
@@ -62,20 +67,69 @@ describe("leagues and levels", () => {
   });
 });
 
+describe("titles", () => {
+  it("names levels and inverts levelFor", () => {
+    expect([1, 2, 3, 4, 7, 11, 15, 20, 40].map(titleFor)).toEqual(["Newcomer", "Apprentice", "Apprentice", "Contributor", "Builder", "Veteran", "Expert", "Legend", "Legend"]);
+    for (const level of [1, 2, 5, 11, 20]) expect(levelFor(contributionsForLevel(level))).toBe(level);
+  });
+});
+
 describe("badges", () => {
-  it("awards nothing for no activity and no rank", () => {
-    expect(badgesFor(idle, null)).toEqual([]);
+  it("awards nothing for no activity, no rank and a late join", () => {
+    expect(badgesFor(idle, null, 500)).toEqual([]);
   });
 
-  it("awards activity and rank badges in display order", () => {
-    const ids = badgesFor(busy, 2).map((b) => b.id);
-    expect(ids).toEqual(["podium", "marathon", "every-week", "commit-machine", "pr-pro", "reviewer", "explorer", "centurion", "on-fire", "first-pr"]);
-    expect(badgesFor(busy, 7).map((b) => b.id)).toContain("top10");
-    expect(badgesFor(busy, 11).map((b) => b.id)).not.toContain("top10");
+  it("awards the highest tier per family, gold first", () => {
+    const badges = badgesFor(busy, 2, 40);
+    const byId = Object.fromEntries(badges.map((b) => [b.id, b]));
+    expect(byId.rank).toMatchObject({ tier: 3, label: "Podium", icon: "trophy" });
+    expect(byId["pull-requests"]).toMatchObject({ tier: 2, label: "25 PRs" });
+    expect(byId.streak).toMatchObject({ tier: 2, label: "30-day streak" });
+    expect(byId.regular).toMatchObject({ tier: 3 });
+    expect(byId.reviews).toMatchObject({ tier: 2, label: "10 reviews" });
+    expect(byId.founder).toMatchObject({ tier: 3, label: "Founding 100" });
+    expect(byId["on-fire"]).toMatchObject({ tier: 2, label: "On fire: 7 days" });
+    const tiers = badges.map((b) => b.tier);
+    expect([...tiers].sort((a, b) => b - a)).toEqual(tiers);
   });
 
-  it("has unique ids", () => {
-    expect(new Set(BADGE_RULES.map((b) => b.id)).size).toBe(BADGE_RULES.length);
+  it("ranks badges by board position", () => {
+    const rank = (r: number) => badgesFor(idle, r).find((b) => b.id === "rank")?.label ?? null;
+    expect([1, 3, 4, 10, 11, 25, 26].map(rank)).toEqual(["Podium", "Podium", "Top 10", "Top 10", "Top 25", "Top 25", null]);
+  });
+
+  it("reports progress to the next tier", () => {
+    const prs = badgeProgress({ stats: { ...idle, prs: 10 }, rank: 40, joinOrder: 150 });
+    const pr = prs.find((p) => p.family.id === "pull-requests")!;
+    expect(pr.earned?.label).toBe("First PR");
+    expect(pr.next).toEqual({ tier: 2, threshold: 25, label: "25 PRs" });
+    expect(pr.progress).toBeCloseTo(0.4);
+    const rank = prs.find((p) => p.family.id === "rank")!;
+    expect(rank.next?.threshold).toBe(25);
+    expect(rank.progress).toBeCloseTo(25 / 40);
+    const founder = prs.find((p) => p.family.id === "founder")!;
+    expect(founder).toMatchObject({ earned: null, next: null, progress: 0 });
+  });
+
+  it("has unique ids and increasing tiers", () => {
+    expect(new Set(BADGE_FAMILIES.map((b) => b.id)).size).toBe(BADGE_FAMILIES.length);
+    for (const f of BADGE_FAMILIES) {
+      const t = [...f.thresholds];
+      expect(t).toEqual([...t].sort((a, b) => (f.lowerIsBetter ? b - a : a - b)));
+    }
+  });
+});
+
+describe("breakdown and next league", () => {
+  it("splits Pulse into its parts", () => {
+    const parts = pulseBreakdown(busy);
+    expect(parts.map((p) => p.label)).toEqual(PULSE_PARTS.map((p) => p.label));
+    expect(parts.reduce((s, p) => s + p.earned, 0)).toBeCloseTo(pulse(busy), 0);
+  });
+
+  it("gives the gap to the next league", () => {
+    expect(nextLeague(42.5)).toEqual({ league: "comet", min: 50, gap: 7.5 });
+    expect(nextLeague(90)).toBeNull();
   });
 });
 
@@ -95,7 +149,10 @@ describe("rankEntries", () => {
       ["late", 4],
     ]);
     expect(ranked[0]).toMatchObject({ league: leagueFor(pulse(busy)), level: levelFor(1500) });
-    expect(ranked[0].badges.map((b) => b.id)).toContain("podium");
+    expect(ranked[0].badges.find((b) => b.id === "rank")?.label).toBe("Podium");
+    expect(ranked[0].title).toBe(titleFor(levelFor(1500)));
+    // Join order follows firstCheckedAt.
+    expect(Object.fromEntries(ranked.map((e) => [e.login, e.joinOrder]))).toEqual({ early: 1, late: 2, more: 3, star: 4 });
   });
 });
 

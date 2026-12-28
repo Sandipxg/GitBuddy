@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-28 — Ranking v2
+- Badges redesigned (D-022): ten families, bronze/silver/gold medals with icons, plain names, thresholds tuned to the real board. New Founding 100 and Top 25/10/3 badges.
+- Level titles (Newcomer → Legend) on rows, your card, the hero board and the README card.
+- Your card: Pulse breakdown by part, gap to the next league, level progress, and progress to every next badge tier.
+- "How ranking works" guide on /leaderboard; league filter link points to it.
+- README card draws badges as medals with icons and shows the league icon and title.
+
 ## 2026-12-28 — Visitor analytics
 - Leaderboard grew from 3 to 90 ranked users in one morning (SWoC launch), but there was no way to count visitors.
 - Enabled Vercel Web Analytics on the project and added `@vercel/analytics` (D-021). FAQ updated.
