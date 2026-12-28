@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint · Typecheck · Test · E2E
+    name: Lint · Typecheck · Test · Build · E2E
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,13 +27,15 @@ jobs:
       - run: npm test
       - name: GitBuddy Bot tests
         run: node --test .github/bot/test/*.test.cjs
+      - name: Build production site for E2E
+        run: npx vite build
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: E2E smoke tests
         run: npm run e2e -- --trace off
 
   lighthouse:
-    name: Lighthouse CI (non-blocking budgets)
+    name: Lighthouse CI (warning budgets)
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -82,10 +82,10 @@ npm run build && npm run e2e
 ```
 
 ## CI
-`.github/workflows/ci.yml` runs lint → typecheck → test → build → Playwright E2E smoke tests (`--trace off`, Chromium) on every pull request and on pushes to `main`.
+`.github/workflows/ci.yml` runs lint → typecheck → test → bot tests → build → Playwright E2E smoke tests (`--trace off`, Chromium) on every pull request and on pushes to `main`.
 
 ### Lighthouse CI
-The workflow runs Lighthouse in a separate job so audit failures do not stop lint, typecheck, unit tests, the production build, bot tests, or Playwright E2E checks. This job installs the locked dependencies and builds its own production bundle to stay independent of the main check job.
+The workflow runs Lighthouse in a separate job so budget warnings do not stop lint, typecheck, unit tests, bot tests, or Playwright E2E checks. The check job builds `dist/` for Playwright's preview server; Lighthouse installs the locked dependencies and makes its own production build to stay independent. Collection or report upload errors still fail the Lighthouse job, so this job is not guaranteed to pass when its infrastructure fails.
 
 It audits `/` and `/signin` on desktop, with three runs per page. The median Performance target is 85, the median Accessibility target is 95, and the median JavaScript transfer budget is 250,000 bytes per route. A local audit of current `main` with Lighthouse 13.9.0 measured median Performance scores of 63 and 68, Accessibility scores of 96 and 100, and script transfer sizes of 192,321 and 197,594 bytes, respectively. Since both routes miss the Performance target, all three assertions currently report warnings; collection and upload errors still fail the Lighthouse job. Maintainers can switch assertion levels from `warn` to `error` after performance improves and the team confirms a safe margin.
 
