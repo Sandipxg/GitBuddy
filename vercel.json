@@ -1,6 +1,17 @@
 {
   "rewrites": [
-    { "source": "/api/auth/:path*", "destination": "/api/auth?__path=:path*" },
-    { "source": "/((?!assets/|screenshots/|media/|api/).*)", "destination": "/index.html" }
-  ]
+    {
+      "source": "/api/auth/:path*",
+      "destination": "/api/auth?__path=:path*"
+    },
+    {
+      "source": "/((?!assets/|screenshots/|media/|api/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/card.ts": {
+      "includeFiles": "src/server/fonts/**"
+    }
+  }
 }

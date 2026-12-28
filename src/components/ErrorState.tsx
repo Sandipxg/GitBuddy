@@ -5,11 +5,11 @@ interface Props {
   error: unknown;
   onRetry?: () => void;
   /** What was being loaded, for the not-found / invalid titles. */
-  subject?: "user" | "repository";
+  subject?: "user" | "repository" | "search";
 }
 
 export default function ErrorState({ error, onRetry, subject = "user" }: Props) {
-  const noun = subject === "repository" ? "Repository" : "User";
+  const noun = subject === "repository" ? "Repository" : subject === "search" ? "Results" : "User";
   const kind = error instanceof GitHubApiError ? error.kind : "unknown";
   const resetAt = error instanceof GitHubApiError ? error.rateLimit?.resetAt : undefined;
   const title =
@@ -18,7 +18,7 @@ export default function ErrorState({ error, onRetry, subject = "user" }: Props) 
       : kind === "rate_limited"
         ? "Rate limit reached"
         : kind === "invalid"
-          ? subject === "repository" ? "Invalid repository" : "Invalid username"
+          ? subject === "repository" ? "Invalid repository" : subject === "search" ? "GitHub couldn't run this search" : "Invalid username"
           : kind === "unauthorized"
             ? "Sign-in expired"
             : kind === "network"

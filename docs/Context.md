@@ -12,28 +12,27 @@
 - **Constraints:** free hosting (Vercel, one auth function), GitHub API = 5,000 requests / hour per signed-in user.
 
 ## Design system
-Design v3 (D-014), based on the owner's approved mock-up (indigo-navy, violet, cyan). Tokens live in `src/styles/tokens.css`; dark is the default, `html[data-theme="light"]` overrides. Components only use tokens.
+Design v4 "playful" (D-020), locked by the owner from the theme canvas (option P1). Base tokens live in `src/styles/tokens.css`; `src/styles/playful.css` (loaded last) overrides them and restyles shared components. **Light is the default**; dark applies only when the user picks it (`localStorage["gpa-theme"] = "dark"`). Components only use tokens.
 
 ### Colours
-| Token | Dark | Light | Use |
+| Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | #0a0b18 | #f6f5fb | Page background (plus a fixed violet/cyan `--page-glow`) |
-| `--surface` / `--surface-2` / `--surface-3` | #12142a / #191c38 / #222647 | #fff / #f3f1fa / #e9e5f6 | Cards, insets, tracks |
-| `--border` / `--border-strong` | #252a4a / #353b66 | #e5e2f0 / #d3cee6 | Hairlines |
-| `--text` / `--text-muted` / `--text-subtle` | #eef0ff / #a6abcf / #858bb3 | #14142b / #565a78 / #6f7390 | Copy |
-| `--brand` (= `--accent`) | #8b5cf6 (violet) | #7c3aed | Primary buttons, active rail item, links, charts |
-| `--brand-text` | #b9a3ff | #6d28d9 | Violet text on dark/light surfaces (passes contrast) |
-| `--cyan` | #22d3ee | #0891b2 | Second data colour |
-| `--cream` | #f5ecd7 | #fbf6ea | Small highlights |
-| `--side-a` / `--side-b` | violet / cyan | | The two sides of a comparison |
-| `--blue`, `--green`, `--amber`, `--red`, `--purple`, `--pink`, `--teal` | | | States, tool tiles |
-| `--ring` | brand at 35% | | Focus ring |
+| `--bg` | #ecebf1 + 22 px dot grid | #141418 + dot grid | Page background ("dotted paper") |
+| `--surface` / `--surface-2` | #fff / #f5f4f8 | #1e1e25 / #26262f | Cards, insets |
+| `--border` / `--border-strong` | #dcdbe3 / #c9c8d2 | dark greys | Hairlines and the pressed edge |
+| `--text` / `--text-muted` / `--text-subtle` | #141418 / #4a4a55 / #62626f | light greys | Copy |
+| `--brand` (= `--pl-orange`) | #ff5a1f | #ff6a2e | Primary buttons, active rail item, links, charts, rank #1 |
+| `--brand-text` | #c2380a | lighter orange | Orange text that passes contrast |
+| `--pl-blue` | #2449e0 | | Second colour: rank #2, second chart series, comparison side B |
+| `--pl-ink` | #141418 | | Rank #3, GitHub button |
+| `--pl-mint` / `--pl-yellow` | #3ddc97 / #ffd84a | | Stickers (star, "Season 7" tape) |
+| `--press` | `0 6px 0 var(--border-strong)` | | The flat "pressed" shadow under cards and buttons |
 
-Charts use `SERIES_COLORS` (`components/chartStyles.ts`): violet, cyan, pink, amber, emerald, orange, blue, grey. Tier colours: enthusiast = subtle grey, active = amber, rising = blue, elite = green, legend = red (shown as the tier pill on the score card).
+Charts use `SERIES_COLORS` (`components/chartStyles.ts`), starting orange, blue. The contribution heat-map scale is orange. Tier colours are unchanged.
 
 ### Typography
-- Inter Variable for text; Plus Jakarta Sans Variable (stand-in for the mock-up's Satoshi, which isn't on npm) for headings and big numbers; Geist Mono only for code. All self-hosted via `@fontsource-variable/*`.
-- Headings weight 700 (landing hero 800), tracking −0.02 to −0.035em; body 15 px; numbers use `tabular-nums`. Small labels are sentence case, 12 px, muted (no uppercase mono).
+- **Onest Variable** for text, **Tektur Variable** (weight 700–900) for headings, big numbers and scores, **Caveat Brush** for hand-written notes and eyebrows, **Doto Variable** reserved for LED-style numbers, Geist Mono for code. All self-hosted with Fontsource.
+- Landing h1 `clamp(4rem, 9.5vw, 8.6rem)`, weight 900, line-height 0.86. Numbers use `tabular-nums`.
 
 ### Scale
 - The whole UI is sized in `rem` and the root font size grows with the screen: 16px (<1366px), 17px (≥1366), 18px (≥1600), 19px (≥2200). Text, buttons, cards, the top bar and the rail scale together, so large monitors don't look zoomed out. Hairlines, radii and shadows stay in px; media queries stay in px.
@@ -43,14 +42,14 @@ Charts use `SERIES_COLORS` (`components/chartStyles.ts`): violet, cyan, pink, am
 ### Spacing & layout
 - App shell: full-width 3.875rem top bar (logo, breadcrumb, "API requests left" pill, theme toggle, avatar menu) over a 15rem sidebar with an icon and a name for every page, grouped under Profiles and Open source, with Star on GitHub and Settings at the bottom. Below 960 px it becomes a labelled drawer.
 - Every page opens with a left-aligned page header (`.hero`: eyebrow, title, description, input, actions) above a hairline.
-- Content max-width 80rem (1280–1440 px depending on screen); radii 8 / 12 / 16 / 22 px; cards are `--surface` with a 1 px border; `.card--glow` adds a violet corner glow.
-- Landing page (`/`, `lp-` classes): two-column hero (copy left, tilted product preview right) on a lavender gradient, black "Continue with GitHub" button (white in dark mode), 78rem sections.
+- Content max-width 80rem (1280–1440 px depending on screen); radii 10 / 14 / 20 / 28 px; cards are flat white `--surface` with a 1 px border and the `--press` bottom edge; buttons press down 4 px on click.
+- Landing page (`/`, `lp-` classes): two-column hero. Left: orange hand-written notes, the "Climb the board" headline, lead text, "Check my rank" (orange) and "Analyze a profile". Right: `HeroBoard`, a flat live top-3 card (refreshes every 20 s) with your own row or a "Where do you rank?" prompt, decorated with a yellow "Season 7" tape and a mint star. A curved grey SVG ribbon with text on a path (`textPath`) runs behind the hero; its words keep moving forward along the curve (`MovingRibbon`, static under reduced motion).
 
 ### Motion
 - 150–200 ms colour/border transitions; Motion for page fades and the landing hero stagger; everything respects `prefers-reduced-motion`.
-- React Bits (D-015) where motion helps: Aurora behind the landing hero and sign-in (lazy-loaded WebGL), Rotating Text for the hero phrase, Shiny Text on the "New" pill, Logo Loop for the programs strip, Tilted Card for the hero preview, Spotlight Card for landing features and app-home tools, Star Border around the final CTA, Count Up (via `AnimatedValue`) for stat numbers.
+- React Bits (D-015) where motion helps: Aurora behind sign-in (lazy-loaded WebGL), Logo Loop for the programs strip (fades in when scrolled into view), Spotlight Card for landing features and app-home tools, Count Up (via `AnimatedValue`) for stat numbers.
 
 ### Components & tone
 - Hand-written CSS components (no UI library): buttons (`.btn`, `--primary`, `--ghost`, `--github`, `--sm`, `--lg`; `.pdf-export-btn` is the secondary style), chips, cards, pills, modal.
-- Icons: Lucide (`lucide-react`); achievements use Lucide icons in violet hexagons; `GithubIcon` for the GitHub mark; `BrandMark` (3×3 contribution squares on a violet gradient) is the logo. The mock-up used GitHub's own logo as the brand; we keep our own mark so the app doesn't look like an official GitHub product.
+- Icons: Lucide (`lucide-react`); achievements use Lucide icons in orange hexagons; leaderboard badges are embroidered patches (`patchSvg`, D-023) with Bronze/Silver/Gold/Legendary tiers; `GithubIcon` for the GitHub mark; `BrandMark` (3×3 contribution squares on an orange gradient) is the logo. The mock-up used GitHub's own logo as the brand; we keep our own mark so the app doesn't look like an official GitHub product.
 - Copy is short, plain and friendly; numbers are always explained (score breakdown, tooltips).

@@ -2,8 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { queryClient, queryPersister, CACHE_MAX_AGE } from "./lib/queryClient";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/onest";
+import "@fontsource-variable/tektur";
+import "@fontsource/caveat-brush";
+import "@fontsource-variable/doto";
 import "@fontsource-variable/geist-mono";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -18,6 +20,8 @@ import "./styles/repo.css";
 import "./styles/feedback.css";
 import "./styles/export.css";
 import "./styles/polish.css";
+import "./styles/playful.css";
+import { Analytics } from "@vercel/analytics/react";
 import App from "./App";
 import { removeLegacyToken } from "./stores/settings";
 
@@ -25,11 +29,8 @@ import { removeLegacyToken } from "./stores/settings";
   const key = "gpa-theme";
   const stored = localStorage.getItem(key);
   document.documentElement.dataset.theme =
-    stored === "light" || stored === "dark"
-      ? stored
-      : window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
+    // The playful theme is light first: dark only when the user chose it.
+    stored === "dark" ? "dark" : "light";
 }
 
 removeLegacyToken();
@@ -50,6 +51,8 @@ createRoot(root).render(
       }}
     >
       <App />
+      {/* Vercel Web Analytics: cookie-less page views and visitors (production only). */}
+      <Analytics />
     </PersistQueryClientProvider>
   </StrictMode>,
 );

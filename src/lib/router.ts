@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { parseLeague, type League } from "../server/scoring";
 import { normalizeUsername, parseRepoRef } from "./github";
 
 export type Route =
@@ -6,10 +7,16 @@ export type Route =
   | { name: "landing" }
   /** Sign-in page at `/signin` (public; reads ?next= and ?error=). */
   | { name: "signin" }
-  /** Public live leaderboard at `/leaderboard` (no sign-in). */
-  | { name: "leaderboard" }
+  /** Public live leaderboard at `/leaderboard` (no sign-in); `?league=comet` shows one league. */
+  | { name: "leaderboard"; league?: League }
+  /** Public docs at `/docs`: how ranking, leagues, titles and badges work. */
+  | { name: "docs" }
   /** App home at `/app`. */
   | { name: "home" }
+  /** Your own rank card, badges and progress (signed in). */
+  | { name: "me" }
+  /** A shared rank card: `/card/:login` (signed in). */
+  | { name: "card"; username: string }
   | { name: "analyze"; username: string | null }
   | { name: "compare"; first: string | null; second: string | null }
   | { name: "repo"; owner: string | null; repo: string | null }
@@ -47,8 +54,17 @@ export function parseRoute(pathname: string, search = ""): Route {
   }
   if (rest.length > 0) return { name: "not_found" };
   if (head === "app" && !a) return { name: "home" };
+  if (head === "me" && !a) return { name: "me" };
+  if (head === "card" && a && !b) {
+    const u = normalizeUsername(a);
+    return u ? { name: "card", username: u } : { name: "not_found" };
+  }
   if (head === "signin" && !a) return { name: "signin" };
-  if (head === "leaderboard" && !a) return { name: "leaderboard" };
+  if (head === "docs" && !a) return { name: "docs" };
+  if (head === "leaderboard" && !a) {
+    const league = parseLeague(params.get("league"));
+    return league ? { name: "leaderboard", league } : { name: "leaderboard" };
+  }
   if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
   if (head === "contributions" && !b) return { name: "contributions", username: normalizeUsername(a) };
   if (head === "compare") return { name: "compare", first: normalizeUsername(a), second: normalizeUsername(b) };
@@ -73,8 +89,14 @@ export function buildPath(route: Route): string {
       return "/app";
     case "signin":
       return "/signin";
+    case "docs":
+      return "/docs";
+    case "me":
+      return "/me";
+    case "card":
+      return `/card/${encodeURIComponent(route.username)}`;
     case "leaderboard":
-      return "/leaderboard";
+      return route.league ? `/leaderboard?league=${route.league}` : "/leaderboard";
     case "analyze":
       return route.username ? `/analyze/${encodeURIComponent(route.username)}` : "/analyze";
     case "compare":
@@ -117,11 +139,11 @@ function subscribe(listener: () => void) {
 
 const getLocationKey = () => window.location.pathname + window.location.search;
 
-export function navigate(to: Route | string, { replace = false } = {}) {
+export function navigate(to: Route | string, { replace = false, scroll = true } = {}) {
   const path = typeof to === "string" ? to : buildPath(to);
   if (path === getLocationKey()) return;
   window.history[replace ? "replaceState" : "pushState"](null, "", path);
-  window.scrollTo({ top: 0 });
+  if (scroll) window.scrollTo({ top: 0 });
   notify();
 }
 

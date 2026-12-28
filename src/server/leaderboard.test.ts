@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkRank, LeaderboardError, LIMITS, readBoard, type FetchedProfile, type ProfileFetcher } from "./leaderboard";
+import { checkRank, LeaderboardError, LIMITS, rankAll, readBoard, type FetchedProfile, type ProfileFetcher } from "./leaderboard";
 import type { ActivityStats } from "./scoring";
 import { MemoryStore } from "./stores";
 
@@ -50,7 +50,7 @@ describe("checkRank", () => {
     const r = await check("alice");
     expect(r.entry).toMatchObject({ login: "alice", displayLogin: "alice", commits: 1200, rank: 1, checks: 1 });
     expect(r.entry.score).toBeGreaterThan(0);
-    expect(r.entry.badges.map((b) => b.id)).toContain("podium");
+    expect(r.entry.badges.find((b) => b.id === "rank")).toMatchObject({ label: "Number 1", tier: 4 });
     expect(r).toMatchObject({ total: 1, previousRank: null, checksLeft: LIMITS.perUserChecks - 1 });
   });
 
@@ -66,14 +66,25 @@ describe("checkRank", () => {
     expect(r.entry).toMatchObject({ rank: 1, commits: 500, checks: 2 });
   });
 
-  it("allows 3 checks per username per 24 h, then refuses without calling GitHub", async () => {
+  it("allows 3 checks per username per 24 h, then refuses", async () => {
     const { check, calls, advance } = setup({ alice: 10 });
     for (let i = 0; i < LIMITS.perUserChecks; i++) await check("alice", `ip-${i}`);
     const err = await rejects(check("alice", "ip-other"));
     expect(err).toMatchObject({ status: 429, code: "user_limit" });
-    expect(calls).toHaveLength(LIMITS.perUserChecks);
+    // The refused check still asks GitHub, to confirm who is asking.
+    expect(calls).toHaveLength(LIMITS.perUserChecks + 1);
     advance(LIMITS.perUserWindowSec * 1000 + 1);
     await expect(check("alice", "ip-other")).resolves.toBeTruthy();
+  });
+
+  it("does not count checks that fail", async () => {
+    const { check, setLevel } = setup({});
+    // More failures than the allowance, each from a different network.
+    for (let i = 0; i <= LIMITS.perUserChecks; i++) {
+      expect((await rejects(check("alice", `ip-${i}`))).code).toBe("not_found");
+    }
+    setLevel("alice", 10);
+    await expect(check("alice", "ip-own")).resolves.toMatchObject({ checksLeft: LIMITS.perUserChecks - 1 });
   });
 
   it("counts usernames case-insensitively", async () => {
@@ -138,6 +149,24 @@ describe("ranking", () => {
     expect((await readBoard(store, 10, "a")).me).toMatchObject({ login: "a", rank: 3 });
     expect((await readBoard(store, 10, "nobody")).me).toBeNull();
     expect(top[1].score).toBe(top[2].score);
+  });
+
+  it("filters by league before the limit and keeps the overall ranks", async () => {
+    const { store } = setup();
+    for (let i = 0; i < 60; i++) {
+      await store.upsert({ login: `u${i}`, displayLogin: `u${i}`, name: null, avatarUrl: "x", ...activity(i) });
+    }
+    const all = rankAll(await store.all());
+    const last = all[all.length - 1];
+    const same = all.filter((e) => e.league === last.league);
+    expect(same[0].rank).toBeGreaterThan(1);
+    expect(same.length).toBeGreaterThan(2);
+
+    const board = await readBoard(store, 2, all[0].login, last.league);
+    expect(board.top.map((e) => e.rank)).toEqual(same.slice(0, 2).map((e) => e.rank));
+    expect(board.top.every((e) => e.league === last.league)).toBe(true);
+    expect(board.total).toBe(60);
+    expect(board.me).toMatchObject({ login: all[0].login, rank: 1 });
   });
 
   it("clamps the board size", async () => {

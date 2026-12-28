@@ -451,10 +451,6 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.lb-me__updated {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
 .lb-me__empty {
   display: grid;
   justify-items: center;
@@ -637,6 +633,10 @@
   padding-top: 1.5rem;
   padding-bottom: 2.5rem;
 }
+/* Keep the footer in place while the leaderboard route chunk loads. */
+.lb-page__loading {
+  min-height: 32.75rem;
+}
 .lb-top {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -770,6 +770,45 @@
 .lb-embed__head {
   justify-content: flex-end;
 }
+.lb-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.6rem;
+}
+.lb-leagues {
+  margin-bottom: 0.6rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+.lb-leagues summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--brand-text);
+  font-weight: 600;
+}
+.lb-leagues p {
+  margin: 0.4rem 0;
+}
+.lb-leagues ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+}
+.lb-leagues li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.lb-leagues__name {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
 
 /* Desktop: the board scrolls inside the frame, so the card stays in view. */
 @media (min-width: 1101px) {
@@ -777,11 +816,14 @@
     grid-template-columns: minmax(0, 1fr) 22rem;
   }
   .lb-list {
-    max-height: calc(100vh - 15rem);
+    max-height: calc(100vh - 19.5rem);
     min-height: 16rem;
     overflow-y: auto;
     padding-right: 0.25rem;
     scrollbar-width: thin;
+  }
+  .lb-leagues[open] + .lb-list {
+    max-height: calc(100vh - 23.5rem);
   }
   .lb-me-wrap {
     max-height: calc(100vh - 6rem);
@@ -999,4 +1041,1178 @@
   .lb-me__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ===================================================== ranking v2 (D-022) */
+/* Badge patch (D-023): the SVG comes from src/server/patch.ts. */
+.bp {
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+}
+.bp svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* Legendary shimmer: only while hovered, so a board full of legends stays smooth. */
+.bp-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bp--t4:hover .bp-spin {
+    animation: bp-spin 2.4s linear infinite;
+  }
+}
+@keyframes bp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.lb-tiername--4 {
+  background: linear-gradient(90deg, #ff4fc8, #e0a800, #13b37a, #2a9df4, #8b5cf6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Board rows: a column of badge medals before the league. */
+.lb-row {
+  grid-template-columns: 2.5rem 2rem minmax(0, 1fr) auto auto 5.5rem 1rem;
+}
+.lb-row__badges {
+  display: inline-flex;
+  align-items: center;
+}
+.lb-row__badges {
+  gap: 0.3rem;
+}
+.lb-row__more {
+  margin-left: 0.3rem;
+  color: var(--text-subtle);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.lb-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+@media (max-width: 900px) {
+  .lb-row__badges {
+    display: none;
+  }
+  .lb-row {
+    grid-template-columns: 2.5rem 2rem minmax(0, 1fr) auto 5.5rem 1rem;
+  }
+}
+@media (max-width: 640px) {
+  .lb-row {
+    grid-template-columns: 1.75rem 2.25rem minmax(0, 1fr) auto;
+  }
+}
+
+.lb-guide-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  margin-bottom: 0.6rem;
+  color: var(--brand-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.lb-head .lb-guide-link {
+  margin: 0.35rem 0 0;
+}
+
+/* Bars */
+.lb-bar {
+  display: block;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+  overflow: hidden;
+}
+.lb-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+}
+.lb-bar--league i {
+  background: var(--lg);
+}
+.lb-bar--thin {
+  height: 0.3rem;
+}
+
+/* Pulse with breakdown */
+.lb-pulse {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.lb-pulse__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.lb-pulse__head > div {
+  display: grid;
+}
+.lb-pulse__head > div > span {
+  color: var(--text-subtle);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lb-pulse__head strong {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.lb-pulse__head strong small {
+  color: var(--text-subtle);
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.lb-tier--pill {
+  color: var(--lg);
+  white-space: nowrap;
+}
+.lb-pulse__next {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.lb-parts {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.3rem 0 0;
+  padding: 0.55rem 0 0;
+  border-top: 1px dashed var(--border);
+  list-style: none;
+}
+.lb-parts li {
+  display: grid;
+  grid-template-columns: 8.4rem minmax(0, 1fr) 3.2rem;
+  align-items: center;
+  gap: 0.55rem;
+}
+.lb-parts__label {
+  display: grid;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.lb-parts__label small {
+  color: var(--text-subtle);
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+.lb-parts__pts {
+  justify-self: end;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.lb-parts__pts small {
+  color: var(--text-subtle);
+  font-family: var(--font);
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+
+/* Level and title */
+.lb-me__level {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+.lb-me__levelhead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  color: var(--text-muted);
+}
+.lb-me__levelhead strong {
+  color: var(--text);
+  font-family: var(--font-display);
+}
+.lb-me__level > small {
+  color: var(--text-subtle);
+  font-size: 0.72rem;
+}
+
+/* Badge grid on your card */
+.lb-bgrid h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.lb-bgrid h3 span {
+  color: var(--text-subtle);
+  font-family: var(--font);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.lb-bgrid ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-bgrid li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.lb-bgrid li.is-locked {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.lb-bgrid__text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  line-height: 1.2;
+}
+.lb-bgrid__text strong {
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+}
+.lb-bgrid__text small {
+  color: var(--text-subtle);
+  font-size: 0.66rem;
+}
+.lb-bgrid li.is-locked strong {
+  color: var(--text-muted);
+}
+@media (max-width: 360px) {
+  .lb-bgrid ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The guide */
+.lb-guide {
+  display: grid;
+  gap: 1rem;
+  margin-top: 3rem;
+  scroll-margin-top: 5rem;
+}
+.lb-guide__head {
+  max-width: 44rem;
+}
+.lb-guide__head h2 {
+  margin: 0.2rem 0 0.4rem;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 900;
+}
+.lb-guide__head p {
+  color: var(--text-muted);
+}
+.lb-guide__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.lb-guide__card {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+  padding: 1.15rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 6px 0 var(--border-strong);
+}
+.lb-guide__card h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.1rem;
+}
+.lb-guide__card > p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.lb-guide__num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 8px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.85rem;
+}
+.lb-guide__parts,
+.lb-guide__leagues,
+.lb-guide__titles {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-guide__parts li,
+.lb-guide__leagues li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+}
+.lb-guide__parts li {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+.lb-guide__parts strong,
+.lb-guide__leagues strong {
+  display: block;
+  font-size: 0.85rem;
+}
+.lb-guide__parts small,
+.lb-guide__leagues small {
+  display: block;
+  color: var(--text-subtle);
+  font-size: 0.74rem;
+  line-height: 1.3;
+}
+.lb-guide__pts {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.1rem;
+  padding: 0.2rem 0.3rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--brand) 14%, var(--surface));
+  color: var(--brand-text);
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+.lb-guide__lgicon {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--lg) 16%, var(--surface));
+  color: var(--lg);
+}
+.lb-guide__leagues strong {
+  color: var(--lg);
+}
+.lb-guide__range {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.lb-guide__titles li {
+  display: grid;
+  grid-template-columns: 6.5rem 5.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px dashed var(--border);
+  font-size: 0.82rem;
+}
+.lb-guide__titles li:last-child {
+  border-bottom: 0;
+}
+.lb-guide__titles strong {
+  font-family: var(--font-display);
+}
+.lb-guide__titles span {
+  color: var(--text-muted);
+}
+.lb-guide__titles small {
+  color: var(--text-subtle);
+  font-size: 0.74rem;
+}
+.lb-tiername {
+  font-weight: 700;
+}
+.lb-tiername--1 {
+  color: #b4622a;
+}
+.lb-tiername--2 {
+  color: #6e7987;
+}
+.lb-tiername--3 {
+  color: #b98500;
+}
+html[data-theme="dark"] .lb-tiername--1 {
+  color: #e0904f;
+}
+html[data-theme="dark"] .lb-tiername--2 {
+  color: #b6c0cc;
+}
+html[data-theme="dark"] .lb-tiername--3 {
+  color: #f5c33b;
+}
+.lb-guide__families {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-guide__families > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 0.85rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.lb-guide__families > li > div {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.lb-guide__families strong {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+.lb-guide__families p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.lb-guide__tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.8rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-guide__tiers li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+}
+.lb-guide__tiers em {
+  color: var(--text-subtle);
+  font-style: normal;
+  font-weight: 600;
+}
+@media (max-width: 1100px) {
+  .lb-guide__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .lb-guide__families {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lb-guide__titles li {
+    grid-template-columns: 6rem 5rem minmax(0, 1fr);
+  }
+}
+
+/* ================================================== mobile polish (T-029) */
+.lb-me__toggle {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .lb-me__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    color: var(--brand-text);
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+  .lb-me__toggle svg {
+    transition: transform 0.2s ease;
+  }
+  .lb-me.is-expanded .lb-me__toggle svg {
+    transform: rotate(180deg);
+  }
+  .lb-me:not(.is-expanded) .lb-parts,
+  .lb-me:not(.is-expanded) .lb-me__level,
+  .lb-me:not(.is-expanded) .lb-bgrid li.is-locked {
+    display: none;
+  }
+  /* Folded: earned badges as a row of medals, names on tap-and-hold (title). */
+  .lb-me:not(.is-expanded) .lb-bgrid ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .lb-me:not(.is-expanded) .lb-bgrid li {
+    padding: 0;
+    background: none;
+  }
+  .lb-me:not(.is-expanded) .lb-bgrid__text {
+    display: none;
+  }
+  /* Nothing earned yet (or not checked): a hint instead of an empty grid. */
+  .lb-me:not(.is-expanded) .lb-bgrid ul:not(:has(li.is-earned)) {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  /* Score stays on the row: the league moves under the name. */
+  .lb-row .lb-tier {
+    display: none;
+  }
+  .lb-guide-link {
+    min-height: 2.25rem;
+  }
+  .lb-guide {
+    margin-top: 2rem;
+  }
+  .lb-guide__card {
+    padding: 1rem;
+  }
+  .lb-guide__titles li {
+    grid-template-columns: 5.5rem 4.75rem minmax(0, 1fr);
+    font-size: 0.78rem;
+  }
+  .lb-guide__families > li {
+    padding: 0.75rem;
+    gap: 0.65rem;
+  }
+  .lb-parts li {
+    grid-template-columns: 7.4rem minmax(0, 1fr) 3rem;
+  }
+}
+.lb-me .lb-tier--pill {
+  display: inline-flex;
+}
+
+/* ============================================ layout + performance (T-033) */
+/* Fixed columns so badges, league and score line up on every row. */
+.lb-row {
+  grid-template-columns: 2.5rem 2rem minmax(0, 1fr) 8.25rem 7.75rem 5.5rem 1rem;
+  min-height: 3.6rem;
+}
+.lb-row__badges {
+  justify-content: flex-end;
+}
+.lb-row .lb-tier {
+  justify-self: start;
+}
+.lb-score {
+  white-space: nowrap;
+}
+@media (max-width: 1280px) and (min-width: 901px) {
+  .lb-row {
+    grid-template-columns: 2.25rem 2rem minmax(0, 1fr) 7.5rem 7rem 5rem 1rem;
+    gap: 0.6rem;
+  }
+}
+@media (max-width: 900px) {
+  .lb-row {
+    grid-template-columns: 2.5rem 2rem minmax(0, 1fr) 7.5rem 5.5rem 1rem;
+  }
+}
+@media (max-width: 640px) {
+  .lb-row {
+    grid-template-columns: 1.75rem 2.25rem minmax(0, 1fr) auto;
+  }
+}
+/* Rows are independent boxes: the browser can skip work for rows that don't change. */
+.lb-list > li {
+  contain: layout paint;
+}
+/* The guide is far below the fold: render it only when it gets close. */
+.lb-guide {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 2200px;
+}
+/* Header: title block and the check form share one centred line. */
+.lb-top {
+  align-items: center;
+}
+.lb-head {
+  display: grid;
+  gap: 0.15rem;
+}
+.lb-board__head {
+  align-items: baseline;
+}
+
+/* ------------------------------------------------------------ docs page */
+.docs .lb-guide {
+  margin-top: 1rem;
+  content-visibility: visible;
+}
+.docs__cta {
+  display: flex;
+  justify-content: center;
+  margin: 2.5rem 0 1rem;
+}
+.lp-nav__links a.is-current {
+  color: var(--brand-text);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------- My Profile (T-036) */
+.me-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.me-page .card {
+  padding: 1.25rem;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: 0 6px 0 var(--border-strong);
+}
+.me-cardpanel {
+  display: grid;
+  gap: 1rem;
+}
+.me-cardpanel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.me-cardpanel__head h2,
+.me-empty h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.me-card {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  justify-self: center;
+  border-radius: 18px;
+  box-shadow: 0 18px 40px -18px rgba(20, 20, 40, 0.35);
+}
+.me-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.me-actions .btn,
+.me-actions .pdf-export-btn {
+  min-height: 2.5rem;
+}
+.me-stats {
+  display: grid;
+  gap: 1rem;
+}
+.me-rank {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.me-rank > div {
+  display: grid;
+}
+.me-rank strong {
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.me-rank span {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.me-badges {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.lb-bgrid--wide ul {
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.6rem;
+}
+.lb-bgrid--wide li {
+  padding: 0.7rem 0.8rem;
+}
+.lb-bgrid--wide .lb-bgrid__text strong {
+  font-size: 0.9rem;
+}
+.lb-bgrid--wide .lb-bgrid__text small {
+  font-size: 0.75rem;
+}
+.me-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  max-width: 36rem;
+  margin: 1rem auto;
+  text-align: center;
+}
+.me-empty svg {
+  color: var(--brand);
+}
+.me-empty p {
+  margin: 0;
+  color: var(--text-muted);
+}
+@media (max-width: 960px) {
+  .me-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Leaderboard: your own strip, linking to My Profile; the board is full width. */
+.lb-mine {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 1.5rem 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--pl-orange, #ff5a1f) 9%, var(--surface));
+  box-shadow: inset 0 0 0 2px var(--brand), 0 4px 0 color-mix(in srgb, var(--brand) 35%, var(--border));
+  color: var(--text);
+}
+.lb-mine:hover {
+  text-decoration: none;
+}
+.lb-mine img {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+}
+.lb-mine__rank {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+.lb-mine__who {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.lb-mine__who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.lb-mine__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--brand-text);
+  font-weight: 700;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .lb-mine {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .lb-mine__go {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+@media (min-width: 1101px) {
+  .lb-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lb-list {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+}
+.lb-check .lb-me__status {
+  margin: 0.5rem 0 0;
+}
+
+/* My Profile: every tier of every badge as its own medal (T-037). */
+.shelf h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 0.9rem;
+}
+.shelf h3 span {
+  color: var(--text-subtle);
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.shelf__families {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf__family {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.shelf__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.shelf__head strong {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+.shelf__head span {
+  color: var(--text-subtle);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.shelf__tiers {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf__tiers li {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.2rem;
+  border-radius: 12px;
+  cursor: help;
+  outline-offset: 2px;
+}
+.shelf__tiers small {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+/* Locked tiers: the same medal, in black and white. */
+.shelf__tiers li.is-locked .bp {
+  filter: grayscale(1) contrast(0.9);
+  opacity: 0.38;
+}
+.shelf__tiers li.is-locked small {
+  color: var(--text-subtle);
+  font-weight: 500;
+}
+.shelf__tiers li.is-earned {
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--border);
+}
+.shelf__tiers li:hover,
+.shelf__tiers li:focus-visible {
+  background: var(--surface);
+}
+.shelf__tiers li.is-locked:hover .bp,
+.shelf__tiers li.is-locked:focus-visible .bp {
+  opacity: 0.6;
+}
+/* Hover, keyboard focus or tap: the tier's name and when it unlocks. */
+.shelf__tiers li {
+  position: relative;
+}
+.shelf__tip {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  z-index: 20;
+  display: grid;
+  gap: 0.15rem;
+  width: max-content;
+  max-width: 14rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.74rem;
+  line-height: 1.35;
+  text-align: left;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, 4px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s;
+}
+.shelf__tip b {
+  font-size: 0.78rem;
+}
+.shelf__tiers li:first-child .shelf__tip {
+  left: 0;
+  transform: translate(0, 4px);
+}
+.shelf__tiers li:last-child .shelf__tip {
+  left: auto;
+  right: 0;
+  transform: translate(0, 4px);
+}
+.shelf__tiers li:hover .shelf__tip,
+.shelf__tiers li:focus .shelf__tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+.shelf__tiers li:first-child:hover .shelf__tip,
+.shelf__tiers li:first-child:focus .shelf__tip,
+.shelf__tiers li:last-child:hover .shelf__tip,
+.shelf__tiers li:last-child:focus .shelf__tip {
+  transform: translate(0, 0);
+}
+.me-social svg {
+  flex: none;
+}
+.me-social--x:hover {
+  color: #000;
+}
+html[data-theme="dark"] .me-social--x:hover {
+  color: #fff;
+}
+.me-social--in svg {
+  color: #0a66c2;
+}
+.me-readme {
+  flex-basis: 100%;
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.me-readme code {
+  display: block;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.me-shared {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+.me-actions--center {
+  justify-content: center;
+}
+
+/* -------------------------------------------- card customizer (T-040) */
+.modal.modal--wide {
+  width: min(64rem, calc(100vw - 2rem));
+  max-width: none;
+}
+.modal--wide .modal__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+}
+.cz-error {
+  margin: 0 auto 0 0;
+}
+.cz {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.cz__preview {
+  position: sticky;
+  top: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+.cz__preview svg {
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  border-radius: 18px;
+  box-shadow: 0 18px 40px -18px rgba(20, 20, 40, 0.35);
+}
+.cz__controls {
+  display: grid;
+  gap: 1rem;
+}
+.cz__group {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cz__group legend {
+  margin-bottom: 0.5rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+.cz__group legend small {
+  margin-left: 0.4rem;
+  color: var(--text-subtle);
+  font-family: var(--font);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.cz__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.cz__swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.7rem 0.3rem 0.35rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.cz__swatch i {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+}
+.cz__swatch.is-on {
+  box-shadow: inset 0 0 0 2px var(--brand);
+  background: var(--surface);
+}
+.cz__badges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cz__badge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text);
+  text-align: left;
+}
+.cz__badge span {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+.cz__badge strong {
+  font-size: 0.82rem;
+}
+.cz__badge small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-subtle);
+  font-size: 0.7rem;
+}
+.cz__badge:not(.is-on) .bp {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.cz__badge.is-on {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+.cz__order {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 800;
+}
+.cz__row {
+  display: flex;
+  gap: 1rem;
+}
+.cz__check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+}
+.cz__check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--brand);
+}
+.cz__hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+@media (max-width: 860px) {
+  .cz {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cz__preview {
+    position: static;
+  }
+  .cz__badges {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.me-customize {
+  margin-left: auto;
+}
+.me-cardpanel__head {
+  flex-wrap: wrap;
 }

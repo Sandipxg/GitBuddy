@@ -65,10 +65,24 @@ curl -s https://reactbits.dev/r/<Name>-TS-CSS.json
 | `npm run typecheck` | TypeScript project build, no emit |
 | `npm test` | Vitest, single run |
 | `npm run test:watch` | Vitest in watch mode |
+| `npm run e2e` | Playwright Chromium smoke tests against `vite preview` |
 | `npm run check` | Everything CI runs: lint, typecheck, test, build |
 
+## End-to-end tests (Playwright)
+Smoke tests in `e2e/` run against the built app (`vite preview`) with mocked `/api/auth/*` and `api.github.com` responses (no live network calls or OAuth secrets needed).
+
+First-time browser setup:
+```bash
+npx playwright install chromium
+```
+
+Build and run the suite:
+```bash
+npm run build && npm run e2e
+```
+
 ## CI
-`.github/workflows/ci.yml` runs lint → typecheck → test → build on every pull request and on pushes to `main`.
+`.github/workflows/ci.yml` runs lint → typecheck → test → build → Playwright E2E smoke tests (`--trace off`, Chromium) on every pull request and on pushes to `main`.
 
 ## Deploy
 Vercel deploys `main` automatically: the Vite build in `dist/` plus one serverless function, `api/auth.ts`.

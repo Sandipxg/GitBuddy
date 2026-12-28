@@ -63,9 +63,35 @@ In `src/server/scoring.ts` ([D-018](./Decisions.md#d-018--gitbuddy-pulse-leagues
    Pulse is absolute: it doesn't depend on anyone else on the board.
 2. **Rank:** Pulse desc, then contributions desc, then who joined first, then login.
 3. **League:** Spark 0, Flame 15, Blaze 30, Comet 50, Nova 65, Supernova 80.
-4. **Level:** `floor(sqrt(contributions / 10)) + 1`.
-5. **Badges (11):** Podium (top 3), Top 10, Marathon (30-day streak), Every Week (48 of 52 weeks), Commit Machine (1,000 commits), PR Pro (50 PRs), Reviewer (25 reviews), Explorer (10+ repos), Centurion (100 contributions), On Fire (7+ day streak now), First PR.
+4. **Level and title:** level = `floor(sqrt(contributions / 10)) + 1`. Titles (D-022): Newcomer (1), Apprentice (2), Contributor (4), Builder (7), Veteran (11), Expert (15), Legend (20+).
+5. **Join order:** position by `first_checked_at` (1 = first to join), for the Founding 100 badge.
+6. **Badges (10 families, D-022, D-023):** each shows the highest tier earned: Bronze, Silver, Gold or Legendary. Highest tier first, then family order.
+
+| Badge | Icon | Bronze | Silver | Gold | Legendary |
+|---|---|---|---|---|---|
+| Top of the board | trophy | top 25 | top 10 | top 3 (Podium) | #1 |
+| Pull requests | git-pull-request | 1 | 25 | 100 | 250 |
+| Streak (best run) | flame | 7 days | 30 days | 100 days | 200 days |
+| Regular (active weeks) | calendar-check | 13 | 26 | 48 | 52 (every week) |
+| Commits | git-commit | 100 | 500 | 2,000 | 5,000 |
+| Reviewer | eye | 1 | 10 | 50 | 200 |
+| Explorer (repositories) | folder-git | 5 | 15 | 40 | 100 |
+| Contributions | sprout | 100 | 500 | 2,000 | 5,000 |
+| On fire (streak running now) | zap | 3 days | 7 days | 30 days | 100 days |
+| Founding 100 | rocket | | | first 100 to join | |
+
+Thresholds were set from the real board on 2026-12-28 (median: 17 PRs, 334 commits, 0 reviews, 18 repos, 10-day best streak), so most people earn a few bronze badges on day one and gold stays rare.
 
 Reading all rows is fine for thousands of entries; past that, cache the ranked board or precompute it on a schedule.
 
 Migrations 002 and 003 each cleared the board, because the stored activity changed meaning; users re-check to rejoin.
+
+
+## `card_prefs` (D-028)
+| Column | Type | Notes |
+|---|---|---|
+| login | text, primary key | references `leaderboard_entries.login`, deleted with it |
+| prefs | jsonb | `{ color, theme, badges, stats }`, validated by `src/server/cardPrefs.ts` |
+| updated_at | timestamptz | |
+
+Migration: `db/migrations/004_card_prefs.sql`.

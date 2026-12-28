@@ -2,14 +2,17 @@ import {
   activityStats,
   assessRepo,
   buildDiscoverQuery,
+  buildSimilarReposQuery,
   DEFAULT_DISCOVER,
+  filterSimilarRepos,
   issueStats,
   languageShares,
   pullStats,
   verdictFor,
+  STAR_RANGES,
 } from "./repoBuddy";
 import { parseRepoRef } from "./github";
-import type { RepoInsights } from "./types";
+import type { DiscoverRepo, RepoInsights } from "./types";
 
 const NOW = Date.parse("2026-06-01T00:00:00Z");
 const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
@@ -198,5 +201,75 @@ describe("buildDiscoverQuery", () => {
       'help-wanted-issues:>=3 stars:100..5000 pushed:>=2026-05-02 archived:false is:public language:"Jupyter Notebook"',
     );
     expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, stars: "1; drop" }, NOW)).toContain("stars:>=10 ");
+  });
+
+  it("uses the chosen minimum for the two counted labels", () => {
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, minIssues: 1 }, NOW)).toMatch(/^good-first-issues:>=1 /);
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, signal: "help-wanted-issues", minIssues: 10 }, NOW)).toMatch(/^help-wanted-issues:>=10 /);
+    // Anything odd falls back to 3.
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, minIssues: 0 }, NOW)).toMatch(/^good-first-issues:>=3 /);
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, minIssues: Number.NaN }, NOW)).toMatch(/^good-first-issues:>=3 /);
+  });
+
+  it("searches beginner topics without a label count, alongside the user's topic", () => {
+    const q = buildDiscoverQuery({ ...DEFAULT_DISCOVER, signal: "first-timers-only", topic: "react" }, NOW);
+    expect(q).toBe("topic:first-timers-only stars:100..5000 pushed:>=2026-05-02 archived:false is:public topic:react");
+    expect(q).not.toContain("issues:>=");
+  });
+
+  it("adds no beginner qualifier for Any, and falls back to good first issue for unknown signals", () => {
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, signal: "any" }, NOW)).toBe(
+      "stars:100..5000 pushed:>=2026-05-02 archived:false is:public",
+    );
+    const unknown = { ...DEFAULT_DISCOVER, signal: "label:anything" as unknown as typeof DEFAULT_DISCOVER.signal };
+    expect(buildDiscoverQuery(unknown, NOW)).toMatch(/^good-first-issues:>=3 /);
+  });
+
+  it("accepts every star range offered in the form", () => {
+    for (const r of STAR_RANGES) expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, stars: r.value }, NOW)).toContain(`stars:${r.value} `);
+  });
+});
+
+describe("buildSimilarReposQuery / filterSimilarRepos", () => {
+  it("builds a query from language and up to 2 normalized topics", () => {
+    expect(buildSimilarReposQuery({ language: "TypeScript", topics: ["React", "UI Components", "Extra"] }, NOW)).toBe(
+      "good-first-issues:>=1 pushed:>=2026-03-03 archived:false fork:false is:public language:TypeScript topic:react topic:ui-components"
+    );
+    expect(buildSimilarReposQuery({ language: "Jupyter Notebook", topics: [] }, NOW)).toBe(
+      'good-first-issues:>=1 pushed:>=2026-03-03 archived:false fork:false is:public language:"Jupyter Notebook"'
+    );
+    expect(buildSimilarReposQuery({ language: null, topics: ["hacktoberfest"] }, NOW)).toBe(
+      "good-first-issues:>=1 pushed:>=2026-03-03 archived:false fork:false is:public topic:hacktoberfest"
+    );
+    expect(buildSimilarReposQuery({ language: null, topics: [] }, NOW)).toBeNull();
+  });
+
+  it("excludes the current repo case-insensitively and caps results", () => {
+    const item = (id: number, full_name: string): DiscoverRepo => ({
+      id,
+      full_name,
+      html_url: `https://github.com/${full_name}`,
+      description: null,
+      owner: { login: full_name.split("/")[0], avatar_url: "" },
+      language: "TypeScript",
+      topics: [],
+      stargazers_count: 100,
+      forks_count: 10,
+      open_issues_count: 5,
+      pushed_at: null,
+    });
+    const list = [
+      item(1, "Acme/Proj"),
+      item(2, "org/one"),
+      item(3, "org/two"),
+      item(4, "org/three"),
+      item(5, "org/four"),
+      item(6, "org/five"),
+      item(7, "org/six"),
+      item(8, "org/seven"),
+    ];
+    const filtered = filterSimilarRepos(list, "acme/proj");
+    expect(filtered).toHaveLength(6);
+    expect(filtered.map((r) => r.full_name)).toEqual(["org/one", "org/two", "org/three", "org/four", "org/five", "org/six"]);
   });
 });

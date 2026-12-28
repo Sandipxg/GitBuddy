@@ -3,3 +3,6 @@ contact_links:
   - name: Contributing guide
     url: https://github.com/Sandipxg/GitBuddy/blob/main/CONTRIBUTING.md
     about: Please read the contributing guide before opening an issue
+  - name: Report a security vulnerability
+    url: https://github.com/Sandipxg/GitBuddy/security/advisories/new
+    about: Please report security problems privately here, not in a public issue (see SECURITY.md)

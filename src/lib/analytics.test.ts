@@ -8,6 +8,7 @@ import {
   getTier,
   languageStats,
   lastActivity,
+  normalizedScore,
   recentlyActiveRepos,
   scoreBreakdown,
   tierProgress,
@@ -53,6 +54,26 @@ describe("developer score", () => {
   it("returns 0 without data", () => {
     expect(calculateDeveloperScore(null, repos)).toBe(0);
     expect(calculateDeveloperScore({ followers: 1 }, null)).toBe(0);
+  });
+
+  it("normalizes raw points onto a monotonic 0–100 scale", () => {
+    expect(normalizedScore(0)).toBe(0);
+    expect(normalizedScore(-10)).toBe(0);
+    expect(normalizedScore(Number.NaN)).toBe(0);
+
+    const samples = [0, 1, 10, 50, 200, 500, 1000, 10_000, 194_000, 1_000_000, 1e12];
+    const scores = samples.map(normalizedScore);
+    for (let i = 1; i < scores.length; i++) {
+      expect(scores[i]).toBeGreaterThanOrEqual(scores[i - 1]);
+    }
+
+    expect(normalizedScore(50)).toBe(54);
+    expect(normalizedScore(200)).toBe(65);
+    expect(normalizedScore(500)).toBe(71);
+    expect(normalizedScore(1000)).toBe(74);
+    expect(normalizedScore(194_000)).toBe(91);
+    expect(normalizedScore(1_000_000)).toBe(93);
+    expect(normalizedScore(1e12)).toBeLessThanOrEqual(100);
   });
 });
 

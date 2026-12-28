@@ -23,6 +23,12 @@ describe("router", () => {
     ["/contributions", "", { name: "contributions", username: null }],
     ["/contributions/octocat", "", { name: "contributions", username: "octocat" }],
     ["/contributions/a/b", "", { name: "not_found" }],
+    ["/team", "", { name: "not_found" }],
+    ["/docs", "", { name: "docs" }],
+    ["/me", "", { name: "me" }],
+    ["/card/Octocat", "", { name: "card", username: "Octocat" }],
+    ["/card", "", { name: "not_found" }],
+    ["/docs/x", "", { name: "not_found" }],
     ["/repo-compare", "", { name: "repoCompare", first: null, second: null }],
     ["/repo-compare/a/b", "", { name: "repoCompare", first: "a/b", second: null }],
     ["/repo-compare/vercel/next.js/remix-run/remix", "", { name: "repoCompare", first: "vercel/next.js", second: "remix-run/remix" }],
@@ -71,5 +77,11 @@ describe("leaderboard route", () => {
     expect(parseRoute("/leaderboard")).toEqual({ name: "leaderboard" });
     expect(buildPath({ name: "leaderboard" })).toBe("/leaderboard");
     expect(parseRoute("/leaderboard/extra")).toEqual({ name: "not_found" });
+  });
+
+  it("keeps a known league in the URL and ignores any other value", () => {
+    expect(parseRoute("/leaderboard", "?league=Comet")).toEqual({ name: "leaderboard", league: "comet" });
+    expect(parseRoute("/leaderboard", "?league=gold")).toEqual({ name: "leaderboard" });
+    expect(buildPath({ name: "leaderboard", league: "comet" })).toBe("/leaderboard?league=comet");
   });
 });

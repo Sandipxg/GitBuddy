@@ -47,6 +47,7 @@ jobs:
           FORCE: ${{ inputs.force }}
           DIFFICULTY: ${{ inputs.difficulty }}
         with:
+          github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: |
             const L = require("./.github/bot/lib.cjs");
             const c = L.loadConfig().dailyIssue;
@@ -116,4 +117,5 @@ jobs:
           ISSUE_FILE: .bot-work/issue.json
           DIFFICULTY: ${{ steps.plan.outputs.difficulty }}
         with:
+          github-token: ${{ secrets.BOT_TOKEN || github.token }}
           script: await require("./.github/bot/create-issue.cjs")({ github, context, core });
