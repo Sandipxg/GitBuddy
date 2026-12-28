@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { LEAGUE_LABELS, LEAGUES, type RankedEntry ,TIER_NAMES} from "../lib/leaderboard";
+import { LEAGUE_LABELS, LEAGUES, TIER_NAMES, type RankedEntry } from "../lib/leaderboard";
 import LeaderboardPage from "./Leaderboard";
 
 vi.mock("../lib/authClient", () => ({
