@@ -103,9 +103,19 @@ function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
         {entry.badges.length > 0 ? (
           <span className="lb-row__badges" aria-hidden>
             {entry.badges.slice(0, 3).map((b) => (
-              <Medal key={b.id} id={b.id} icon={b.icon} tier={b.tier} size={30} />
+              <span key={b.id} title={`${TIER_NAMES[b.tier]} · ${b.label}`} style={{ display: "inline-flex", pointerEvents: "auto" }}>
+                <Medal id={b.id} icon={b.icon} tier={b.tier} size={30} />
+              </span>
             ))}
-            {entry.badges.length > 3 && <span className="lb-row__more">+{entry.badges.length - 3}</span>}
+            {entry.badges.length > 3 && (
+              <span
+                className="lb-row__more"
+                style={{ pointerEvents: "auto" }}
+                title={entry.badges.slice(3).map((b) => `${TIER_NAMES[b.tier]} · ${b.label}`).join(", ")}
+              >
+                +{entry.badges.length - 3}
+              </span>
+            )}
           </span>
         ) : (
           <span className="lb-row__badges" aria-hidden />
@@ -523,115 +533,115 @@ export default function LeaderboardPage() {
 
       <main id="main" className="lp-container lb">
         <div className="lb-top">
-        <header className="lb-head">
-          <span className="eyebrow">
-            <Trophy size={14} aria-hidden /> Live leaderboard
-          </span>
-          <h1>Where do you rank?</h1>
-          <GuideLink>How ranking works</GuideLink>
-        </header>
+          <header className="lb-head">
+            <span className="eyebrow">
+              <Trophy size={14} aria-hidden /> Live leaderboard
+            </span>
+            <h1>Where do you rank?</h1>
+            <GuideLink>How ranking works</GuideLink>
+          </header>
 
-        <section className="lb-check" aria-label="Check your rank">
-          <form className="lb-form" onSubmit={submit} noValidate>
-            <label htmlFor="lb-username" className="sr-only">
-              GitHub username
-            </label>
-            <div className="lb-form__field">
-              <GithubIcon size={18} aria-hidden />
-              <input
-                id="lb-username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Your GitHub username"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={39}
-              />
-            </div>
-            <button type="submit" className="btn btn--primary btn--lg" disabled={check.isPending || redirecting}>
-              {check.isPending || redirecting ? <Loader2 className="spin" size={17} aria-hidden /> : <Trophy size={17} aria-hidden />}
-              {redirecting ? "Opening GitHub…" : check.isPending ? "Scoring your activity…" : "Check rank"}
-            </button>
-          </form>
-
-          {result && !check.isPending && (
-            <p className="lb-success" role="status">
-              <Trophy size={15} aria-hidden />
-              <span>
-                You're <strong>#{formatNumber(result.entry.rank)}</strong> of {formatNumber(result.total)} with a Pulse of{" "}
-                <strong>{result.entry.score.toFixed(1)}</strong>.
-              </span>
-              <button type="button" className="lb-link" onClick={() => cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-                See your card and badges
+          <section className="lb-check" aria-label="Check your rank">
+            <form className="lb-form" onSubmit={submit} noValidate>
+              <label htmlFor="lb-username" className="sr-only">
+                GitHub username
+              </label>
+              <div className="lb-form__field">
+                <GithubIcon size={18} aria-hidden />
+                <input
+                  id="lb-username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Your GitHub username"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={39}
+                />
+              </div>
+              <button type="submit" className="btn btn--primary btn--lg" disabled={check.isPending || redirecting}>
+                {check.isPending || redirecting ? <Loader2 className="spin" size={17} aria-hidden /> : <Trophy size={17} aria-hidden />}
+                {redirecting ? "Opening GitHub…" : check.isPending ? "Scoring your activity…" : "Check rank"}
               </button>
-            </p>
-          )}
-          {notice && <p className="lb-notice">{notice}</p>}
-          {err && (
-            <p className="lb-error" role="alert">
-              {err.message}
-              {err.code === "sign_in_required" && (
-                <button type="button" className="btn btn--sm" onClick={() => void startSignIn(login ?? username.trim())}>
-                  Sign in
+            </form>
+
+            {result && !check.isPending && (
+              <p className="lb-success" role="status">
+                <Trophy size={15} aria-hidden />
+                <span>
+                  You're <strong>#{formatNumber(result.entry.rank)}</strong> of {formatNumber(result.total)} with a Pulse of{" "}
+                  <strong>{result.entry.score.toFixed(1)}</strong>.
+                </span>
+                <button type="button" className="lb-link" onClick={() => cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+                  See your card and badges
                 </button>
-              )}
-            </p>
-          )}
-        </section>
+              </p>
+            )}
+            {notice && <p className="lb-notice">{notice}</p>}
+            {err && (
+              <p className="lb-error" role="alert">
+                {err.message}
+                {err.code === "sign_in_required" && (
+                  <button type="button" className="btn btn--sm" onClick={() => void startSignIn(login ?? username.trim())}>
+                    Sign in
+                  </button>
+                )}
+              </p>
+            )}
+          </section>
 
         </div>
 
         <div className="lb-layout">
-        <section className="lb-board" aria-labelledby="lb-board-title">
-          <div className="lb-board__head">
-            <h2 id="lb-board-title">
-              Top {LIMIT}
-              {league && ` in ${LEAGUE_LABELS[league]}`}
-            </h2>
-            <span className="lb-live">
-              <Radio size={14} aria-hidden /> Live
-              {latest && <> · {formatNumber(latest.total)} developers</>}
-              {board.dataUpdatedAt > 0 && <> · updated {formatRelative(new Date(board.dataUpdatedAt).toISOString())}</>}
-            </span>
-          </div>
-          <LeagueFilter league={league} />
+          <section className="lb-board" aria-labelledby="lb-board-title">
+            <div className="lb-board__head">
+              <h2 id="lb-board-title">
+                Top {LIMIT}
+                {league && ` in ${LEAGUE_LABELS[league]}`}
+              </h2>
+              <span className="lb-live">
+                <Radio size={14} aria-hidden /> Live
+                {latest && <> · {formatNumber(latest.total)} developers</>}
+                {board.dataUpdatedAt > 0 && <> · updated {formatRelative(new Date(board.dataUpdatedAt).toISOString())}</>}
+              </span>
+            </div>
+            <LeagueFilter league={league} />
 
-          {board.isPending ? (
-            <ol className="lb-list" aria-busy="true">
-              {Array.from({ length: 6 }, (_, i) => (
-                <li key={i}>
-                  <span className="lb-skel lb-skel--row" />
-                </li>
-              ))}
-            </ol>
-          ) : notConfigured ? (
-            <p className="lb-empty">The leaderboard isn't set up on this deployment yet.</p>
-          ) : board.isError ? (
-            <p className="lb-empty">Couldn't load the leaderboard. It'll retry in a few seconds.</p>
-          ) : top.length === 0 && league ? (
-            <p className="lb-empty">No one is in the {LEAGUE_LABELS[league]} league right now.</p>
-          ) : top.length === 0 ? (
-            <p className="lb-empty">No one is on the board yet. Check your rank and be the first.</p>
-          ) : (
-            <ol className="lb-list">
-              {top.map((e) => (
-                <Row key={e.login} entry={e} me={e.login === me} />
-              ))}
-              {showMine && (
-                <>
-                  <li className="lb-gap" aria-hidden>
-                    ···
+            {board.isPending ? (
+              <ol className="lb-list" aria-busy="true">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <li key={i}>
+                    <span className="lb-skel lb-skel--row" />
                   </li>
-                  <Row entry={myEntry} me />
-                </>
-              )}
-            </ol>
-          )}
-        </section>
-        <div ref={cardRef} className={`lb-me-wrap${myEntry ? " has-entry" : ""}`}>
-          <MyCard entry={myEntry} total={latest?.total ?? result?.total ?? 0} result={result} />
-        </div>
+                ))}
+              </ol>
+            ) : notConfigured ? (
+              <p className="lb-empty">The leaderboard isn't set up on this deployment yet.</p>
+            ) : board.isError ? (
+              <p className="lb-empty">Couldn't load the leaderboard. It'll retry in a few seconds.</p>
+            ) : top.length === 0 && league ? (
+              <p className="lb-empty">No one is in the {LEAGUE_LABELS[league]} league right now.</p>
+            ) : top.length === 0 ? (
+              <p className="lb-empty">No one is on the board yet. Check your rank and be the first.</p>
+            ) : (
+              <ol className="lb-list">
+                {top.map((e) => (
+                  <Row key={e.login} entry={e} me={e.login === me} />
+                ))}
+                {showMine && (
+                  <>
+                    <li className="lb-gap" aria-hidden>
+                      ···
+                    </li>
+                    <Row entry={myEntry} me />
+                  </>
+                )}
+              </ol>
+            )}
+          </section>
+          <div ref={cardRef} className={`lb-me-wrap${myEntry ? " has-entry" : ""}`}>
+            <MyCard entry={myEntry} total={latest?.total ?? result?.total ?? 0} result={result} />
+          </div>
         </div>
       </main>
 

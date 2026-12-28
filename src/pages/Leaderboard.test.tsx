@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { LEAGUE_LABELS, LEAGUES, type RankedEntry } from "../lib/leaderboard";
+import { BADGE_FAMILIES, LEAGUE_LABELS, LEAGUES, TIER_NAMES, type RankedEntry } from "../lib/leaderboard";
 import LeaderboardPage from "./Leaderboard";
 
 vi.mock("../lib/authClient", () => ({
@@ -135,5 +135,18 @@ describe("LeaderboardPage", () => {
     expect(screen.getByRole("link", { name: "How ranking works" })).toHaveAttribute("href", "/docs");
     expect(screen.queryByRole("region", { name: "How ranking works" })).toBeNull();
     expect(screen.queryByText("What do leagues, titles and badges mean?")).toBeNull();
+  });
+  it("names visible and hidden badges on hover", async () => {
+    const badges = BADGE_FAMILIES.slice(0, 5).map((f) => ({ id: f.id, icon: f.icon, tier: 1 as const, label: f.name, description: f.how }));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [entry({ badges })], total: 1 }))));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LeaderboardPage />
+      </QueryClientProvider>,
+    );
+
+    const tips = badges.map((b) => `${TIER_NAMES[b.tier]} · ${b.label}`);
+    expect(await screen.findByText("+2")).toHaveAttribute("title", tips.slice(3).join(", "));
+    for (const tip of tips.slice(0, 3)) expect(screen.getByTitle(tip)).toBeInTheDocument();
   });
 });
