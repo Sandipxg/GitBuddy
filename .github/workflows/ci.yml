@@ -53,3 +53,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$assert_status" -ne 0 ]; then exit "$assert_status"; fi
           exit "$upload_status"
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E smoke tests
+        run: npm run e2e -- --trace off

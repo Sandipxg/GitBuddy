@@ -1,5 +1,13 @@
 # Decisions
 
+## D-020 — Design v4: playful light-first theme
+- **Date:** 2026-12-28
+- **Status:** Accepted (supersedes the look of D-014; layout and shell stay)
+- **Context:** The owner wanted a theme with more character, like game-inspired developer sites, and picked option P1 on the theme canvas: a dotted paper background, chunky headline, hand-written notes, a curved ribbon, stickers and a flat live leaderboard card (no 3D).
+- **Decision:** Keep the existing token system and override it from one new stylesheet, `src/styles/playful.css`, loaded last. Light becomes the default. Fonts: Onest (body), Tektur (display), Caveat Brush (notes), Doto (LED numbers). Palette orange #ff5a1f / blue #2449e0 / ink #141418. The landing hero is rebuilt around the leaderboard (`HeroBoard`) and a curved SVG `textPath` ribbon; the tilted product preview and Aurora hero are removed.
+- **Alternatives considered:** Rewriting every stylesheet (much larger diff for the same result); a 3D leaderboard podium (rejected by the owner); a straight CSS ribbon (looked flat; the curve needs SVG).
+- **Consequences:** Four new font packages, Inter and Plus Jakarta Sans removed. Hard-coded violets in page CSS, charts, the PDF/README card and sign-in were switched to orange/blue. Users who chose dark keep it.
+
 ## D-019 — GitBuddy Bot on GitHub Actions
 - **Date:** 2026-12-18
 - **Status:** Accepted

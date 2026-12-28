@@ -1,6 +1,6 @@
 # GitBuddy
 
-Analyse any public GitHub profile, put two developers side by side, ask **Repo Buddy** whether a repository is a good first open-source contribution, and find unclaimed beginner issues from GSoC, GSSoC, CNCF and Hacktoberfest. Built with React 19, TypeScript, TanStack Query and Better Auth (sign in with GitHub).
+Analyse any public GitHub profile, put two developers side by side, ask **Repo Buddy** whether a repository is a good first open-source contribution, find unclaimed beginner issues from GSoC, GSSoC, CNCF and Hacktoberfest, and **climb the live leaderboard** with your GitBuddy Pulse. Built with React 19, TypeScript, TanStack Query and Better Auth (sign in with GitHub).
 
 **[Live demo](https://gitbuddy-project.vercel.app)** · **[Good first issues](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[Contributing guide](CONTRIBUTING.md)**
 
@@ -28,7 +28,10 @@ Analyse any public GitHub profile, put two developers side by side, ask **Repo B
 ## Preview
 
 ### Landing page
-![Landing page with sign-in](./public/screenshots/landing.png)
+![Landing page: "Climb the board" hero with the live top 3](./public/screenshots/landing.png)
+
+### Live leaderboard
+![Leaderboard: top 50 by GitBuddy Pulse, leagues, your rank card and badges](./public/screenshots/leaderboard.png)
 
 ### App home
 ![App home: one search box for users or repositories, and every tool](./public/screenshots/homepage.png)
@@ -65,7 +68,7 @@ Analyse any public GitHub profile, put two developers side by side, ask **Repo B
 ## Features
 
 **Profile analyzer** (`/analyze/:user`)
-- **Developer score and tier.** Score = stars × 2 + forks + followers + original repos × 3. The page shows the breakdown and your progress to the next tier.
+- **Developer score and tier.** Raw points = stars × 2 + forks + followers + original repos × 3, mapped onto a log-scaled `0–100` headline score (`normalizedScore`). The page shows both numbers, the point breakdown, and your progress to the next tier.
 - **Highlights.** Achievements earned from real data (Mega star, Influencer, Polyglot, Veteran, On fire, and others) plus your top three original repositories.
 - **Charts.**
   - Language mix (donut chart and bars).
@@ -124,7 +127,7 @@ Analyse any public GitHub profile, put two developers side by side, ask **Repo B
   - Press `/` to focus the search box.
 - **Sign in with GitHub.** Read-only access (public profile and email). Your own 5,000 GitHub API requests an hour, with a live indicator of what's left. No database: the session lives in an encrypted cookie.
 - **Caching.** Responses are cached for an hour (TanStack Query, persisted to sessionStorage), and up to 500 repos are loaded per user.
-- **Themes and layout.** Light and dark themes on a token-based design system, responsive down to 360 px.
+- **Themes and layout.** A playful light-first theme (dotted paper background, chunky Tektur headings, Onest body text, Caveat Brush hand-written notes, orange / blue / ink palette, flat cards with a pressed bottom edge) plus a matching dark theme, all on design tokens and responsive down to 360 px.
 
 ---
 

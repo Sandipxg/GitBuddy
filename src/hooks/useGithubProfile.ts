@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchProfile, normalizeUsername } from "../lib/github";
+import { fetchEvents, fetchProfile, normalizeUsername } from "../lib/github";
 import { useRateLimit } from "../stores/settings";
 import { useGithubToken } from "../stores/auth";
 
@@ -16,6 +16,19 @@ export function useGithubProfile(username: string | null | undefined) {
   return useQuery({
     queryKey: profileQueryKey(login, !!token),
     queryFn: ({ signal }) => fetchProfile(login, { signal, token, onRateLimit: setRateLimit }),
+    enabled: login.length > 0,
+  });
+}
+
+/** Loads a user's recent public events (1 request, cached like profiles). */
+export function useGithubEvents(username: string | null | undefined) {
+  const token = useGithubToken();
+  const setRateLimit = useRateLimit((s) => s.setRateLimit);
+  const login = normalizeUsername(username) ?? username?.trim() ?? "";
+
+  return useQuery({
+    queryKey: ["events", login.toLowerCase(), token ? "auth" : "anon"] as const,
+    queryFn: ({ signal }) => fetchEvents(login, { signal, token, onRateLimit: setRateLimit }),
     enabled: login.length > 0,
   });
 }

@@ -57,6 +57,24 @@ export interface GitHubProfile {
   reposTruncated: boolean;
 }
 
+/** Subset of `GET /users/{username}/events/public` used for the recent activity feed. */
+export interface GitHubEvent {
+  id: string;
+  type: string;
+  repo: { name: string };
+  created_at: string;
+  payload?: {
+    action?: string;
+    size?: number;
+    commits?: { sha?: string }[];
+    ref?: string | null;
+    ref_type?: string;
+    pull_request?: { number?: number; title?: string; merged?: boolean; html_url?: string };
+    issue?: { number?: number; title?: string; html_url?: string };
+    release?: { tag_name?: string; name?: string | null; html_url?: string };
+  };
+}
+
 export interface RateLimitInfo {
   limit: number;
   remaining: number;

@@ -6,6 +6,7 @@ import type {
   DiscoverIssue,
   DiscoverIssueResult,
   DiscoverResult,
+  GitHubEvent,
   GitHubLicense,
   GitHubProfile,
   GitHubRepo,
@@ -618,6 +619,19 @@ export async function fetchContributions(username: string, opts?: RequestOptions
   }
 
   return { login, totalMerged: merged.total_count, openCount: open.total_count, prs, repos, fetchedAt: Date.now() };
+}
+
+/** Recent public activity for a user (1 request, up to 30 events). */
+export async function fetchEvents(rawUsername: string, opts: RequestOptions = {}): Promise<GitHubEvent[]> {
+  const username = normalizeUsername(rawUsername);
+  if (!username) {
+    throw new GitHubApiError("invalid", "Enter a valid GitHub username (letters, numbers and hyphens).");
+  }
+  const events = await request<GitHubEvent[]>(
+    `/users/${encodeURIComponent(username)}/events/public?per_page=30`,
+    opts,
+  );
+  return Array.isArray(events) ? events : [];
 }
 
 /** Current rate-limit status. This endpoint does not count against the limit. */

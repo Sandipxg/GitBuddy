@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  globalIgnores(["dist", "coverage", "brag-output"]),
+  globalIgnores(["dist", "coverage", "brag-output", "playwright-report", "test-results"]),
   {
     files: ["**/*.{js,jsx,ts,tsx}"],
     extends: [
@@ -30,6 +30,17 @@ export default defineConfig([
   {
     files: ["**/*.test.{ts,tsx}", "src/test/**"],
     rules: { "react-refresh/only-export-components": "off" },
+  },
+  {
+    files: ["playwright.config.ts", "e2e/**/*.ts"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      globals: globals.node,
+    },
+    rules: {
+      "react-hooks/rules-of-hooks": "off",
+      "react-refresh/only-export-components": "off",
+    },
   },
   {
     // GitBuddy Bot scripts, run by actions/github-script and `node --test` (CommonJS, Node globals).
