@@ -12,6 +12,7 @@ _Last updated: 2026-12-28_
 - [ ] Recent activity (events API) feed
 
 ## ✅ Done (recent)
+- [x] T-041 Analyze page cleanup (no nested boxes); Compare start view centred (2026-12-28)
 - [x] T-040 Card customization window; landing Badges and Your card sections (2026-12-28)
 - [x] T-039 Shareable card page with PNG link previews; social icons (2026-12-28)
 - [x] T-038 New launch film in the Demo section (2026-12-28)

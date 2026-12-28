@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-28 — Calmer Analyze and Compare pages
+- Analyze profile: one card per section and no boxes inside cards. Stats sit in a strip split by hairlines; the developer score joins the profile card; the score formula is a quiet line of text; highlights, top repositories and recent activity are plain divided rows; issue and PR figures and the repository audit are divided strips.
+- Compare profiles: the "Two developers, one scoreboard" empty card is gone; before two names are entered, the heading and form sit centred on the page.
+
 ## 2026-12-28 — Card customization; landing sections
 - **Customize** on My Profile opens a window with a live preview of the real card: colour (League, Orange, Blue, Purple, Green, Pink, Mono), theme, which badges to show and in what order (up to 10), and the stat tiles on or off. Saved per user (D-028) and used everywhere the card appears: My Profile, link previews (PNG), README embeds.
 - New table `card_prefs` (`db/migrations/004_card_prefs.sql`, applied to Neon). `POST /api/card` saves your own settings (signed in, on the board); `GET /api/card?user=…&format=prefs` reads them.

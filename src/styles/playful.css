@@ -801,3 +801,184 @@ html[data-theme="dark"] .lb-rank--3 {
     transform: none;
   }
 }
+
+/* ===================================================================
+   Analyze profile: flat sections (T-041). One card per section; inside it,
+   numbers sit in rows split by hairlines instead of boxes in boxes.
+   =================================================================== */
+.dashboard .card-vignette {
+  padding: 1.5rem;
+}
+.dashboard .card-vignette > h3,
+.dashboard .panel-title-row h3 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+/* Stat strip: one row of numbers with dividers, not eight little cards. */
+.dashboard .analysis-stat-grid {
+  gap: 0;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.dashboard .analysis-stat {
+  padding: 0.9rem 1.1rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.dashboard .analysis-stat:not(:nth-child(4n + 1)) {
+  border-left: 1px solid var(--border);
+}
+.dashboard .analysis-stat:nth-child(n + 5) {
+  border-top: 1px solid var(--border);
+}
+.dashboard .analysis-stat > span {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+.dashboard .analysis-stat strong {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+/* Score formula as a quiet line of text. */
+.dashboard .score-breakdown {
+  gap: 0 0.25rem;
+  margin-top: 0.85rem;
+}
+.dashboard .score-breakdown__part {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.dashboard .score-breakdown__part + .score-breakdown__part::before {
+  content: "·";
+  margin: 0 0.45rem 0 0.2rem;
+  color: var(--text-subtle);
+}
+
+/* Developer score: part of the card, not a card inside it. */
+.dashboard .profile-card .score-badge {
+  border: 0;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Highlights and top repositories: lists, not tiles. */
+.dashboard .achievement {
+  padding: 0.35rem 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.dashboard .top-repos {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--border);
+}
+.dashboard .top-repo {
+  align-items: baseline;
+  padding: 0.85rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+}
+
+/* Issues & PRs, audit: figures in a divided strip. */
+.dashboard .collab-facts,
+.dashboard .audit-metrics-grid,
+.dashboard .audit-stats-summary {
+  gap: 0;
+  border-top: 1px solid var(--border);
+}
+.dashboard .collab-facts > div,
+.dashboard .audit-metric-item,
+.dashboard .audit-stat-box {
+  padding: 0.85rem 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+}
+.dashboard .collab-facts > div + div,
+.dashboard .audit-metric-item + .audit-metric-item,
+.dashboard .audit-stat-box + .audit-stat-box {
+  border-left: 1px solid var(--border);
+}
+.dashboard .collab-facts:not(.collab-facts--wide) > div:nth-child(2n + 1),
+.dashboard .collab-facts--wide > div:nth-child(3n + 1) {
+  border-left: 0;
+}
+.dashboard .collab-facts dd,
+.dashboard .audit-metric-header strong,
+.dashboard .audit-stat-box strong {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+.dashboard .audit-stats-summary {
+  margin-top: 0;
+  border-top: 0;
+}
+
+/* Recent activity: plain rows. */
+.dashboard .activity-list {
+  gap: 0;
+}
+.dashboard .activity-item {
+  padding: 0.65rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+}
+
+@media (max-width: 760px) {
+  .dashboard .analysis-stat:not(:nth-child(4n + 1)) {
+    border-left: 0;
+  }
+  .dashboard .analysis-stat:nth-child(2n) {
+    border-left: 1px solid var(--border);
+  }
+  .dashboard .analysis-stat:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+  .dashboard .profile-card .score-badge {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .dashboard .collab-facts > div,
+  .dashboard .audit-metric-item,
+  .dashboard .audit-stat-box {
+    border-left: 0 !important;
+  }
+}
+
+/* Compare: before two names are entered, the heading and form sit in the middle of the page (T-041). */
+.comparison-view--start {
+  display: grid;
+  min-height: calc(100vh - var(--topbar-height, 3.875rem) - 4rem);
+  place-items: center;
+}
+.comparison-view--start .hero {
+  width: min(52rem, 100%);
+  margin: 0 auto;
+  border-bottom: 0;
+  text-align: center;
+}
+.comparison-view--start .hero > p {
+  margin-inline: auto;
+}
+.comparison-view--start .recents {
+  justify-content: center;
+}
+.comparison-view--start .hero form {
+  text-align: left;
+}
