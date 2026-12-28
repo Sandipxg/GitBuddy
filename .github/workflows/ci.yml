@@ -35,7 +35,7 @@ jobs:
         run: npm run e2e -- --trace off
 
   lighthouse:
-    name: Lighthouse CI (warning budgets)
+    name: Lighthouse CI
     runs-on: ubuntu-latest
     permissions:
       contents: read

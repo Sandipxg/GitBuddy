@@ -16,8 +16,8 @@
     "assert": {
       "assertions": {
         "categories:performance": [
-          "warn",
-          { "minScore": 0.85, "aggregationMethod": "median" }
+          "error",
+          { "minScore": 0.6, "aggregationMethod": "median" }
         ],
         "categories:accessibility": [
           "error",
