@@ -13,6 +13,7 @@ _Last updated: 2026-12-28_
 
 ## ✅ Done (recent)
 - [x] Programs: LFX Mentorship, Outreachy, MLH Fellowship, Season of KDE (#166) (2026-12-28)
+- [x] T-030 Embroidered patch badges with a Legendary tier (2026-12-28)
 - [x] T-029 Mobile pass: leaderboard rows and folding card, phone ribbon, FAQ padding, search icon, tap targets (2026-12-28)
 - [x] T-028 Ranking v2: tiered icon badges, level titles, Pulse breakdown, badge progress, ranking guide (2026-12-28)
 - [x] T-027 Vercel Web Analytics: page views and visitors (2026-12-28)

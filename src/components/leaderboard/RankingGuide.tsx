@@ -124,14 +124,14 @@ export default function RankingGuide() {
           <span className="lb-guide__num">4</span> Badges
         </h3>
         <p>
-          Ten badges, most with three tiers: <span className="lb-tiername lb-tiername--1">Bronze</span>,{" "}
-          <span className="lb-tiername lb-tiername--2">Silver</span> and <span className="lb-tiername lb-tiername--3">Gold</span>. You
-          always show the highest tier you've reached.
+          Ten embroidered badges, most with four tiers: <span className="lb-tiername lb-tiername--1">Bronze</span>,{" "}
+          <span className="lb-tiername lb-tiername--2">Silver</span>, <span className="lb-tiername lb-tiername--3">Gold</span> and{" "}
+          <span className="lb-tiername lb-tiername--4">Legendary</span>. You always show the highest tier you've reached.
         </p>
         <ul className="lb-guide__families">
           {BADGE_FAMILIES.map((f) => (
             <li key={f.id}>
-              <Medal icon={f.icon} tier={3} size={44} />
+              <Medal id={f.id} icon={f.icon} tier={f.thresholds.length === 1 ? 3 : 4} size={56} />
               <div>
                 <strong>{f.name}</strong>
                 <p>{f.how}</p>
@@ -140,7 +140,7 @@ export default function RankingGuide() {
                     const tier = (f.thresholds.length === 1 ? 3 : i + 1) as BadgeTier;
                     return (
                       <li key={t}>
-                        <Medal icon={f.icon} tier={tier} size={20} />
+                        <Medal id={f.id} icon={f.icon} tier={tier} size={26} />
                         <span>
                           <em>{TIER_NAMES[tier]}</em> {f.label(t)}
                         </span>

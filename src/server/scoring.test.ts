@@ -95,7 +95,15 @@ describe("badges", () => {
 
   it("ranks badges by board position", () => {
     const rank = (r: number) => badgesFor(idle, r).find((b) => b.id === "rank")?.label ?? null;
-    expect([1, 3, 4, 10, 11, 25, 26].map(rank)).toEqual(["Podium", "Podium", "Top 10", "Top 10", "Top 25", "Top 25", null]);
+    expect([1, 2, 3, 4, 10, 11, 25, 26].map(rank)).toEqual(["Number 1", "Podium", "Podium", "Top 10", "Top 10", "Top 25", "Top 25", null]);
+  });
+
+  it("gives a legendary tier to the very best", () => {
+    const top = { ...busy, prs: 300, longestStreak: 220, activeWeeks: 52, commits: 6000, reviews: 250, repos: 120, contributions: 7000, currentStreak: 120 };
+    const badges = badgesFor(top, 1, 500);
+    expect(badges.every((b) => b.tier === 4)).toBe(true);
+    expect(badges.map((b) => b.label)).toContain("Every single week");
+    expect(badges).toHaveLength(9);
   });
 
   it("reports progress to the next tier", () => {
@@ -149,7 +157,7 @@ describe("rankEntries", () => {
       ["late", 4],
     ]);
     expect(ranked[0]).toMatchObject({ league: leagueFor(pulse(busy)), level: levelFor(1500) });
-    expect(ranked[0].badges.find((b) => b.id === "rank")?.label).toBe("Podium");
+    expect(ranked[0].badges.find((b) => b.id === "rank")?.label).toBe("Number 1");
     expect(ranked[0].title).toBe(titleFor(levelFor(1500)));
     // Join order follows firstCheckedAt.
     expect(Object.fromEntries(ranked.map((e) => [e.login, e.joinOrder]))).toEqual({ early: 1, late: 2, more: 3, star: 4 });

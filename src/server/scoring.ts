@@ -118,7 +118,7 @@ export function titleFor(level: number): string {
 
 // ── Badges ───────────────────────────────────────────────────────────────
 //
-// Ten badge families, each with up to three tiers (bronze, silver, gold).
+// Ten badge families, each with up to four tiers (bronze, silver, gold, legendary).
 // An entry shows the highest tier earned in each family.
 
 export type BadgeId =
@@ -133,8 +133,8 @@ export type BadgeId =
   | "on-fire"
   | "founder";
 
-export type BadgeTier = 1 | 2 | 3;
-export const TIER_NAMES: Record<BadgeTier, string> = { 1: "Bronze", 2: "Silver", 3: "Gold" };
+export type BadgeTier = 1 | 2 | 3 | 4;
+export const TIER_NAMES: Record<BadgeTier, string> = { 1: "Bronze", 2: "Silver", 3: "Gold", 4: "Legendary" };
 
 export type BadgeIcon = "trophy" | "git-pull-request" | "flame" | "calendar-check" | "git-commit-horizontal" | "eye" | "folder-git-2" | "sprout" | "zap" | "rocket";
 
@@ -164,7 +164,7 @@ export interface BadgeFamily {
   icon: BadgeIcon;
   /** How to earn it, in one sentence. */
   how: string;
-  /** Thresholds from bronze to gold. With one threshold the badge has a single (gold) tier. */
+  /** Thresholds from bronze to legendary. With one threshold the badge has a single (gold) tier. */
   thresholds: readonly number[];
   /** True when a smaller value is better (board positions). */
   lowerIsBetter?: boolean;
@@ -183,19 +183,19 @@ export const BADGE_FAMILIES: readonly BadgeFamily[] = [
     id: "rank",
     name: "Top of the board",
     icon: "trophy",
-    how: "Be in the top 25, top 10 or top 3 of the whole board.",
-    thresholds: [25, 10, 3],
+    how: "Be in the top 25, top 10 or top 3 of the whole board, or number 1 for Legendary.",
+    thresholds: [25, 10, 3, 1],
     lowerIsBetter: true,
     unit: "rank",
     value: (c) => c.rank,
-    label: (t) => (t === 3 ? "Podium" : `Top ${t}`),
+    label: (t) => (t === 1 ? "Number 1" : t === 3 ? "Podium" : `Top ${t}`),
   },
   {
     id: "pull-requests",
     name: "Pull requests",
     icon: "git-pull-request",
     how: "Open pull requests on GitHub in the last 12 months.",
-    thresholds: [1, 25, 100],
+    thresholds: [1, 25, 100, 250],
     unit: "PRs",
     value: (c) => c.stats.prs,
     label: (t) => (t === 1 ? "First PR" : `${n(t)} PRs`),
@@ -205,7 +205,7 @@ export const BADGE_FAMILIES: readonly BadgeFamily[] = [
     name: "Streak",
     icon: "flame",
     how: "Contribute every day, without a break, for a long run (best run in the last 12 months).",
-    thresholds: [7, 30, 100],
+    thresholds: [7, 30, 100, 200],
     unit: "days in a row",
     value: (c) => c.stats.longestStreak,
     label: (t) => `${t}-day streak`,
@@ -215,17 +215,17 @@ export const BADGE_FAMILIES: readonly BadgeFamily[] = [
     name: "Regular",
     icon: "calendar-check",
     how: "Contribute at least once in many different weeks of the year.",
-    thresholds: [13, 26, 48],
+    thresholds: [13, 26, 48, 52],
     unit: "active weeks",
     value: (c) => c.stats.activeWeeks,
-    label: (t) => `${t} active weeks`,
+    label: (t) => (t === 52 ? "Every single week" : `${t} active weeks`),
   },
   {
     id: "commits",
     name: "Commits",
     icon: "git-commit-horizontal",
     how: "Make commits in the last 12 months (they show on your GitHub contribution graph).",
-    thresholds: [100, 500, 2000],
+    thresholds: [100, 500, 2000, 5000],
     unit: "commits",
     value: (c) => c.stats.commits,
     label: (t) => `${n(t)} commits`,
@@ -235,7 +235,7 @@ export const BADGE_FAMILIES: readonly BadgeFamily[] = [
     name: "Reviewer",
     icon: "eye",
     how: "Review other people's pull requests.",
-    thresholds: [1, 10, 50],
+    thresholds: [1, 10, 50, 200],
     unit: "reviews",
     value: (c) => c.stats.reviews,
     label: (t) => (t === 1 ? "First review" : `${n(t)} reviews`),
@@ -245,7 +245,7 @@ export const BADGE_FAMILIES: readonly BadgeFamily[] = [
     name: "Explorer",
     icon: "folder-git-2",
     how: "Contribute to many different repositories.",
-    thresholds: [5, 15, 40],
+    thresholds: [5, 15, 40, 100],
     unit: "repositories",
     value: (c) => c.stats.repos,
     label: (t) => `${t} repositories`,
@@ -255,7 +255,7 @@ export const BADGE_FAMILIES: readonly BadgeFamily[] = [
     name: "Contributions",
     icon: "sprout",
     how: "Everything on your contribution graph counts: commits, PRs, issues and reviews.",
-    thresholds: [100, 500, 2000],
+    thresholds: [100, 500, 2000, 5000],
     unit: "contributions",
     value: (c) => c.stats.contributions,
     label: (t) => `${n(t)} contributions`,
@@ -265,7 +265,7 @@ export const BADGE_FAMILIES: readonly BadgeFamily[] = [
     name: "On fire",
     icon: "zap",
     how: "Have a streak going right now: contribute today or yesterday, and every day before that.",
-    thresholds: [3, 7, 30],
+    thresholds: [3, 7, 30, 100],
     unit: "days running",
     value: (c) => c.stats.currentStreak,
     label: (t) => `On fire: ${t} days`,
@@ -302,11 +302,11 @@ export interface BadgeProgress {
 }
 
 function describe(f: BadgeFamily, t: number): string {
-  if (f.id === "rank") return t === 3 ? "In the top 3 of the GitBuddy board" : `In the top ${t} of the GitBuddy board`;
+  if (f.id === "rank") return t === 1 ? "Number 1 on the GitBuddy board" : `In the top ${t} of the GitBuddy board`;
   if (f.id === "founder") return "One of the first 100 developers on the GitBuddy board";
   if (f.id === "on-fire") return `Contributing ${t}+ days in a row, right now`;
   if (f.id === "streak") return `Contributed ${t} days in a row (last 12 months)`;
-  if (f.id === "regular") return `Active in ${t} different weeks (last 12 months)`;
+  if (f.id === "regular") return t === 52 ? "Active in every single week of the last 12 months" : `Active in ${t} different weeks (last 12 months)`;
   return `${n(t)}+ ${f.unit} in the last 12 months`;
 }
 

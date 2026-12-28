@@ -1044,65 +1044,25 @@
 }
 
 /* ===================================================== ranking v2 (D-022) */
-/* Badge medal: icon in a bronze / silver / gold ring. */
-.bm {
-  --bm: 36px;
-  --ring: #b4622a;
-  --fill: #f8e6d6;
-  position: relative;
-  display: inline-grid;
+/* Badge patch (D-023): the SVG comes from src/server/patch.ts. */
+.bp {
+  display: inline-block;
   flex: none;
-  place-items: center;
-  width: var(--bm);
-  height: var(--bm);
-  border-radius: 50%;
-  background: var(--fill);
-  color: var(--ring);
-  box-shadow: inset 0 0 0 2px var(--ring), 0 2px 0 color-mix(in srgb, var(--ring) 45%, transparent);
+  line-height: 0;
 }
-.bm--t2 {
-  --ring: #6e7987;
-  --fill: #eceff3;
+.bp svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
-.bm--t3 {
-  --ring: #b98500;
-  --fill: #fff1c2;
+.bp--t4 {
+  filter: drop-shadow(0 0 6px rgba(180, 140, 255, 0.45));
 }
-html[data-theme="dark"] .bm {
-  --ring: #e0904f;
-  --fill: #3a2414;
-}
-html[data-theme="dark"] .bm--t2 {
-  --ring: #b6c0cc;
-  --fill: #262b33;
-}
-html[data-theme="dark"] .bm--t3 {
-  --ring: #f5c33b;
-  --fill: #3a2f0a;
-}
-.bm.is-locked {
-  --ring: var(--text-subtle);
-  --fill: var(--surface-2);
-  box-shadow: none;
-  border: 2px dashed var(--border-strong);
-  opacity: 0.7;
-}
-.bm__tier {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  min-width: 1rem;
-  padding: 0 0.2rem;
-  border-radius: 999px;
-  background: var(--ring);
-  color: var(--fill);
-  font-family: var(--font-display);
-  font-size: 0.55rem;
-  font-style: normal;
-  font-weight: 900;
-  line-height: 1rem;
-  text-align: center;
-  letter-spacing: 0.02em;
+.lb-tiername--4 {
+  background: linear-gradient(90deg, #ff4fc8, #e0a800, #13b37a, #2a9df4, #8b5cf6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Board rows: a column of badge medals before the league. */
@@ -1114,7 +1074,7 @@ html[data-theme="dark"] .bm--t3 {
   align-items: center;
 }
 .lb-row__badges {
-  gap: 0.25rem;
+  gap: 0.3rem;
 }
 .lb-row__more {
   margin-left: 0.3rem;

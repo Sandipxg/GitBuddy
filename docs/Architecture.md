@@ -48,7 +48,7 @@ db/
 src/
   App.tsx            # landing, /signin, or AuthGate + AppShell + route switch
   main.tsx           # providers (Query persister), theme bootstrap
-  server/            # imported by api/: relative imports need .js extensions (native ESM on Vercel); leaderboard rules (limits, blocks), Pulse scoring, titles and tiered badges, shared icon shapes (icons.ts), SVG card, GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
+  server/            # imported by api/: relative imports need .js extensions (native ESM on Vercel); leaderboard rules (limits, blocks), Pulse scoring, titles and tiered badges, shared icon shapes (icons.ts), badge patch art (patch.ts), SVG card, GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
   pages/             # Landing (/), SignIn (/signin), Leaderboard (/leaderboard), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
   components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, HeroBoard (landing live top 3), leaderboard/ (Medal, RankingGuide), charts, dialogs…)
     reactbits/       #   vendored React Bits sources (TS + CSS): Aurora, CountUp, LogoLoop, RotatingText, ShinyText, SpotlightCard, StarBorder, TiltedCard, GradientText

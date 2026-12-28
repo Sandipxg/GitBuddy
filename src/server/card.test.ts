@@ -29,7 +29,7 @@ describe("renderCard", () => {
     expect(svg).toContain("#1");
     expect(svg).toContain("of 42 on GitBuddy");
     expect(svg).toContain(entry.score.toFixed(1));
-    expect(svg).toContain("Podium");
+    expect(svg).toContain("Number 1");
     expect(svg).toContain("30-day streak");
     expect(svg).toContain(entry.title);
     expect(svg).toContain("Octo &lt;&quot;Cat&quot;&gt;");

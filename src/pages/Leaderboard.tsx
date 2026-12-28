@@ -97,7 +97,7 @@ function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
         {entry.badges.length > 0 ? (
           <span className="lb-row__badges" aria-hidden>
             {entry.badges.slice(0, 3).map((b) => (
-              <Medal key={b.id} icon={b.icon} tier={b.tier} size={26} />
+              <Medal key={b.id} id={b.id} icon={b.icon} tier={b.tier} size={30} />
             ))}
             {entry.badges.length > 3 && <span className="lb-row__more">+{entry.badges.length - 3}</span>}
           </span>
@@ -312,7 +312,7 @@ function BadgeGrid({ entry }: { entry: RankedEntry | null }) {
             : `Locked: ${f.how}`;
           return (
             <li key={f.id} className={b ? "is-earned" : "is-locked"} title={tip}>
-              <Medal icon={f.icon} tier={b?.tier ?? 1} locked={!b} size={40} />
+              <Medal id={f.id} icon={f.icon} tier={b?.tier ?? 1} locked={!b} size={46} />
               <span className="lb-bgrid__text">
                 <strong>{b ? b.label : f.name}</strong>
                 <small>
@@ -321,7 +321,7 @@ function BadgeGrid({ entry }: { entry: RankedEntry | null }) {
                       ? `Reach the top ${p.next.threshold} for ${TIER_NAMES[p.next.tier]}`
                       : `${formatNumber(p.value ?? 0)} / ${formatNumber(p.next.threshold)} ${f.unit} for ${TIER_NAMES[p.next.tier]}`
                     : b
-                      ? `${TIER_NAMES[b.tier]} · ${b.tier === 3 ? "maxed" : b.description}`
+                      ? `${TIER_NAMES[b.tier]} · maxed`
                       : f.id === "founder"
                         ? "The first 100 spots are taken"
                         : f.how}
