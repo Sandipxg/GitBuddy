@@ -1,4 +1,4 @@
-import { findProgram, orgProgramScope, programIssueQuery, programRepoQuery, programsForRepo, PROGRAMS } from "./programs";
+import { BEGINNER_LABELS, findProgram, orgProgramScope, programIssueQuery, programRepoQuery, programsForRepo, PROGRAMS } from "./programs";
 
 const NOW = Date.parse("2026-06-01T00:00:00Z");
 
@@ -15,6 +15,20 @@ describe("programs", () => {
     expect(findProgram("outreachy")?.short).toBe("Outreachy");
     expect(findProgram("mlh-fellowship")?.short).toBe("MLH");
     expect(findProgram("nope")).toBeUndefined();
+  });
+
+  it("describes Season of KDE with its GitHub scopes and official links", () => {
+    expect(findProgram("season-of-kde")).toMatchObject({
+      id: "season-of-kde",
+      kind: "Program",
+      repoScope: "org:KDE",
+      issueScope: `label:${BEGINNER_LABELS} org:KDE`,
+      links: [
+        { label: "Official site", url: "https://season.kde.org/" },
+        { label: "Community", url: "https://community.kde.org/SoK" },
+      ],
+      note: "Some KDE projects track work through KDE's own GitLab or Bugzilla, so not every project or issue appears in GitHub searches.",
+    });
   });
 
   it("builds repo and issue queries", () => {
@@ -38,6 +52,8 @@ describe("programs", () => {
     expect(programsForRepo("someone/app", ["outreachy"]).map((p) => p.id)).toEqual(["outreachy"]);
     expect(programsForRepo("someone/app", ["mlh-fellowship"]).map((p) => p.id)).toEqual(["mlh-fellowship"]);
     expect(programsForRepo("MLH-Fellowship/orientation-project", []).map((p) => p.id)).toEqual(["mlh-fellowship"]);
+    expect(programsForRepo("KDE/kdenlive", []).map((p) => p.id)).toContain("season-of-kde");
+    expect(programsForRepo("someone/unrelated", []).map((p) => p.id)).not.toContain("season-of-kde");
     expect(programsForRepo("someone/app", []).map((p) => p.id)).toEqual([]);
   });
 });

@@ -8,7 +8,7 @@
  * eligibility, the current list of participating organizations).
  */
 
-import { Award, Cloud, Code2, Compass, Feather, Flame, Flower2, Globe, HeartHandshake, Sprout, Sun, type LucideIcon } from "lucide-react";
+import { Award, Cloud, Code2, Compass, Feather, Flame, Flower2, Globe, HeartHandshake, Snowflake, Sprout, Sun, type LucideIcon } from "lucide-react";
 
 export interface ProgramLink {
   label: string;
@@ -290,6 +290,24 @@ export const PROGRAMS: Program[] = [
     issueScope: 'label:mlh-fellowship,"mlh fellowship",mlh',
     note: "Partner repositories vary by batch. Check the official site for upcoming cohorts and application deadlines.",
     topics: /^mlh-fellowship/,
+  },
+  {
+    id: "season-of-kde",
+    name: "Season of KDE",
+    short: "SoK",
+    icon: Snowflake,
+    color: "var(--cyan)",
+    kind: "Program",
+    tagline: "Mentored contributions to KDE projects in the KDE community.",
+    description:
+      "Season of KDE connects contributors with mentors to work on open-source projects and improve KDE software.",
+    links: [
+      { label: "Official site", url: "https://season.kde.org/" },
+      { label: "Community", url: "https://community.kde.org/SoK" },
+    ],
+    repoScope: "org:KDE",
+    issueScope: `label:${BEGINNER_LABELS} org:KDE`,
+    note: "Some KDE projects track work through KDE's own GitLab or Bugzilla, so not every project or issue appears in GitHub searches.",
   },
 ];
 
