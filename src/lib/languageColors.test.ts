@@ -28,7 +28,7 @@ describe("languageColor", () => {
   });
 
   it("returns first fallback color when index is omitted (default 0)", () => {
-    expect(languageColor()).toBe("#2f81f7");
+    expect(languageColor(undefined)).toBe("#2f81f7");
   });
 
   it("known languages return their color regardless of index", () => {
