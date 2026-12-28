@@ -2007,6 +2007,22 @@ html[data-theme="dark"] .me-social--x:hover {
 .me-social--in svg {
   color: #0a66c2;
 }
+.me-readme {
+  flex-basis: 100%;
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.me-readme code {
+  display: block;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
 .me-shared {
   display: grid;
   justify-items: center;

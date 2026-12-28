@@ -6,7 +6,7 @@ import { DEFAULT_CARD_PREFS, parseCardPrefs, type CardPrefs } from "../server/ca
 import ErrorState from "../components/ErrorState";
 import Skeleton from "../components/Skeleton";
 import ShareButton from "../components/ShareButton";
-import { BadgeShelf, LevelBar, Movement, PulseCard, ReadmeEmbed } from "../components/leaderboard/RankParts";
+import { BadgeShelf, LevelBar, Movement, PulseCard, AddToGitHubButton } from "../components/leaderboard/RankParts";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient } from "../lib/authClient";
 import { formatNumber } from "../lib/format";
@@ -194,9 +194,9 @@ export default function MyProfile() {
                   <a className="pdf-export-btn me-social me-social--in" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer">
                     <LinkedInLogo /> Share on LinkedIn
                   </a>
+                  <AddToGitHubButton login={entry.displayLogin} theme={theme} />
                 </div>
                 {saving === "failed" && <p className="lb-error">Couldn't make the PNG in this browser. Right-click the card and save the image instead.</p>}
-                <ReadmeEmbed login={entry.displayLogin} />
                 {customizing && (
                   <CardCustomizer
                     open

@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { ArrowDown, ArrowUp, Check, Copy } from "lucide-react";
+import { ArrowDown, ArrowUp, Check } from "lucide-react";
 import { Medal, Shape } from "./Medal";
 import { partValue } from "./partValue";
 import { formatNumber } from "../../lib/format";
@@ -41,47 +41,46 @@ export function Movement({ result }: { result: CheckResult }) {
   );
 }
 
-export function ReadmeEmbed({ login }: { login: string }) {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const [copied, setCopied] = useState(false);
+function GitHubMark() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.7 1.6.2 2.8.1 3.2.8.8 1.3 1.9 1.3 3.1 0 4.6-2.8 5.6-5.5 5.9.5.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z" />
+    </svg>
+  );
+}
+
+/** One click: copies the README snippet for the card shown above. */
+export function AddToGitHubButton({ login, theme }: { login: string; theme: "dark" | "light" }) {
+  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   const snippet = readmeSnippet(login, theme);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(snippet);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setState("copied");
+      setTimeout(() => setState((s) => (s === "copied" ? "idle" : s)), 4000);
     } catch {
-      /* clipboard blocked: the text stays selectable */
+      setState("manual");
     }
   };
   return (
-    <details className="lb-embed">
-      <summary>Add this card to your GitHub README</summary>
-      <div className="lb-embed__head">
-        <div className="lb-embed__theme" role="group" aria-label="Card theme">
-          {(["dark", "light"] as const).map((t) => (
-            <button key={t} type="button" className={theme === t ? "is-on" : ""} aria-pressed={theme === t} onClick={() => setTheme(t)}>
-              {t === "dark" ? "Dark" : "Light"}
-            </button>
-          ))}
+    <>
+      <button type="button" className="pdf-export-btn me-social me-social--gh" onClick={() => void copy()}>
+        {state === "copied" ? <Check size={16} aria-hidden /> : <GitHubMark />}
+        {state === "copied" ? "Copied" : "Add on your GitHub"}
+      </button>
+      {state !== "idle" && (
+        <div className="me-readme" role="status">
+          {state === "copied" ? (
+            <p>Copied. Paste it into your profile README (the repo named after your username); the card updates every time you check your rank.</p>
+          ) : (
+            <>
+              <p>Copy this into your profile README (the repo named after your username):</p>
+              <code>{snippet}</code>
+            </>
+          )}
         </div>
-      </div>
-      <img
-        className="lb-embed__preview"
-        src={`/api/card?user=${encodeURIComponent(login)}${theme === "light" ? "&theme=light" : ""}`}
-        alt={`GitBuddy rank card for @${login}`}
-        width={480}
-        loading="lazy"
-      />
-      <div className="lb-embed__code">
-        <code>{snippet}</code>
-        <button type="button" className="btn btn--sm" onClick={() => void copy()}>
-          {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
-          {copied ? "Copied" : "Copy"}
-        </button>
-      </div>
-      <p className="lb-embed__hint">Paste it into your profile README (the repo named after your username). It updates every time you check your rank.</p>
-    </details>
+      )}
+    </>
   );
 }
 
