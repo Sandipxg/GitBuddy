@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-28 — Docs page, FAQ removed
+- The "How ranking works" guide moved from the bottom of /leaderboard to a new public **Docs** page at `/docs`, linked in the top nav where FAQ was and in the footer. The leaderboard keeps only the "How ranking works" link; the "What do leagues, titles and badges mean?" link is gone.
+- The landing page FAQ section was removed.
+
 ## 2026-12-28 — Leaderboard speed and layout
 - The board lagged: every Legendary patch animated non-stop with an SVG blur, and the sticky nav used a live backdrop blur. Measured idle main-thread work went from ~337 ms to ~12 ms per 3 s.
 - Legendary patches are static (shimmer only on hover, off with reduced motion), small patches skip invisible stitch details, rows re-render only when their data changes, rows use CSS containment, and the guide renders only when scrolled near.

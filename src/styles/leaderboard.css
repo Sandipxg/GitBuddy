@@ -1661,3 +1661,18 @@ html[data-theme="dark"] .lb-tiername--3 {
 .lb-board__head {
   align-items: baseline;
 }
+
+/* ------------------------------------------------------------ docs page */
+.docs .lb-guide {
+  margin-top: 1rem;
+  content-visibility: visible;
+}
+.docs__cta {
+  display: flex;
+  justify-content: center;
+  margin: 2.5rem 0 1rem;
+}
+.lp-nav__links a.is-current {
+  color: var(--brand-text);
+  font-weight: 700;
+}

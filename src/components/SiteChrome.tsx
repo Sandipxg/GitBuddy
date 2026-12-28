@@ -48,11 +48,10 @@ const SECTIONS = [
   ["features", "Features"],
   ["repo-buddy", "Repo Buddy"],
   ["how", "How it works"],
-  ["faq", "FAQ"],
 ] as const;
 
 /** Top navbar of the public pages (landing, leaderboard). */
-export function SiteNav({ current }: { current: "landing" | "leaderboard" }) {
+export function SiteNav({ current }: { current: "landing" | "leaderboard" | "docs" }) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -78,6 +77,14 @@ export function SiteNav({ current }: { current: "landing" | "leaderboard" }) {
               {label}
             </a>
           ))}
+          <a
+            href="/docs"
+            className={current === "docs" ? "is-current" : undefined}
+            aria-current={current === "docs" ? "page" : undefined}
+            onClick={onNavClick({ name: "docs" })}
+          >
+            Docs
+          </a>
           <a
             href="/leaderboard"
             className={`lp-nav__leaderboard${current === "leaderboard" ? " is-current" : ""}`}
@@ -136,6 +143,9 @@ export function SiteFooter() {
           </div>
           <div>
             <strong>Project</strong>
+            <a href="/docs" onClick={onNavClick({ name: "docs" })}>
+              Docs: how ranking works
+            </a>
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
               Source code
             </a>

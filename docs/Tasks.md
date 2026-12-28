@@ -12,6 +12,7 @@ _Last updated: 2026-12-28_
 - [ ] Recent activity (events API) feed
 
 ## ✅ Done (recent)
+- [x] T-034 Docs page (/docs) with the ranking guide; FAQ removed (2026-12-28)
 - [x] T-033 Leaderboard performance and alignment fixes (2026-12-28)
 - [x] T-032 Remove team dashboard, star link and API pill; sidebar regroup; Programs fixed and SWoC added (2026-12-28)
 - [x] T-031 Landing ribbon text moves along the curve (2026-12-28)

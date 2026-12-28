@@ -24,6 +24,8 @@ describe("router", () => {
     ["/contributions/octocat", "", { name: "contributions", username: "octocat" }],
     ["/contributions/a/b", "", { name: "not_found" }],
     ["/team", "", { name: "not_found" }],
+    ["/docs", "", { name: "docs" }],
+    ["/docs/x", "", { name: "not_found" }],
     ["/repo-compare", "", { name: "repoCompare", first: null, second: null }],
     ["/repo-compare/a/b", "", { name: "repoCompare", first: "a/b", second: null }],
     ["/repo-compare/vercel/next.js/remix-run/remix", "", { name: "repoCompare", first: "vercel/next.js", second: "remix-run/remix" }],

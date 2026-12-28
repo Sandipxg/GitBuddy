@@ -2,7 +2,6 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type FormEvent, 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, BookOpen, Check, ChevronDown, Copy, ExternalLink, Flame, Loader2, Medal as MedalIcon, Radio, Trophy } from "lucide-react";
 import { Medal, Shape } from "../components/leaderboard/Medal";
-import RankingGuide from "../components/leaderboard/RankingGuide";
 import { partValue } from "../components/leaderboard/partValue";
 import GithubIcon from "../components/GithubIcon";
 import { SiteFooter, SiteNav } from "../components/SiteChrome";
@@ -10,6 +9,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient, signInWithGithub } from "../lib/authClient";
 import { formatNumber, formatRelative } from "../lib/format";
 import { navigate, useRoute } from "../lib/router";
+import { onNavClick } from "../lib/navClick";
 import {
   CHECK_AFTER_SIGN_IN,
   checkMyRank,
@@ -186,16 +186,10 @@ function ReadmeEmbed({ login }: { login: string }) {
   );
 }
 
+/** "How ranking works": the guide lives on the Docs page. */
 function GuideLink({ children }: { children: ReactNode }) {
   return (
-    <a
-      className="lb-guide-link"
-      href="#how-it-works"
-      onClick={(e) => {
-        e.preventDefault();
-        document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }}
-    >
+    <a className="lb-guide-link" href="/docs" onClick={onNavClick({ name: "docs" })}>
       <BookOpen size={14} aria-hidden />
       {children}
     </a>
@@ -602,7 +596,6 @@ export default function LeaderboardPage() {
             </span>
           </div>
           <LeagueFilter league={league} />
-          <GuideLink>What do leagues, titles and badges mean?</GuideLink>
 
           {board.isPending ? (
             <ol className="lb-list" aria-busy="true">
@@ -640,7 +633,6 @@ export default function LeaderboardPage() {
           <MyCard entry={myEntry} total={latest?.total ?? result?.total ?? 0} result={result} />
         </div>
         </div>
-        <RankingGuide />
       </main>
 
       <SiteFooter />

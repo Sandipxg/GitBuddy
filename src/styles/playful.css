@@ -575,7 +575,6 @@ html[data-theme="dark"] .hb-row.is-me .hb-rank {
   font-weight: 900;
 }
 .lp-feature,
-.lp-faq details,
 .lp-demo__frame {
   border: 0;
   border-radius: var(--radius-xl);
@@ -705,12 +704,6 @@ html[data-theme="dark"] .lb-rank--3 {
 .cmd-palette-trigger__search {
   display: none;
 }
-.lp-faq summary {
-  padding: 1.1rem 1.25rem;
-}
-.lp-faq details p {
-  padding: 0 1.25rem 1.2rem;
-}
 .score-badge h3 {
   white-space: nowrap;
 }
@@ -732,13 +725,6 @@ html[data-theme="dark"] .lb-rank--3 {
   }
   .lp-hero {
     padding-bottom: 9.5rem;
-  }
-  .lp-faq summary {
-    min-height: 3.25rem;
-    padding: 0.9rem 1rem;
-  }
-  .lp-faq details p {
-    padding: 0 1rem 1rem;
   }
   /* Comfortable tap targets in the footer. */
   .lp-footer__cols a {

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { BADGE_FAMILIES, LEAGUE_LABELS, LEAGUE_MIN, LEAGUES, type RankedEntry } from "../lib/leaderboard";
+import { LEAGUE_LABELS, LEAGUES, type RankedEntry } from "../lib/leaderboard";
 import LeaderboardPage from "./Leaderboard";
 
 vi.mock("../lib/authClient", () => ({
@@ -125,18 +125,15 @@ describe("LeaderboardPage", () => {
     expect(await screen.findByText("#2")).toBeInTheDocument();
   });
 
-  it("explains leagues, titles and every badge in the guide", () => {
+  it("links to the ranking guide on the Docs page", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [], total: 0 }))));
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LeaderboardPage />
       </QueryClientProvider>,
     );
-    const guide = screen.getByRole("region", { name: "How ranking works" });
-    for (const l of LEAGUES) expect(within(guide).getByText(LEAGUE_LABELS[l])).toBeInTheDocument();
-    expect(within(guide).getByText(`${LEAGUE_MIN.supernova}–100`)).toBeInTheDocument();
-    for (const f of BADGE_FAMILIES) expect(within(guide).getAllByText(f.name).length).toBeGreaterThan(0);
-    expect(within(guide).getByText("Legend")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /How ranking works|What do leagues/ })).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "How ranking works" })).toHaveAttribute("href", "/docs");
+    expect(screen.queryByRole("region", { name: "How ranking works" })).toBeNull();
+    expect(screen.queryByText("What do leagues, titles and badges mean?")).toBeNull();
   });
 });
