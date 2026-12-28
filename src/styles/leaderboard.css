@@ -1060,6 +1060,11 @@
   transform-box: fill-box;
   transform-origin: center;
 }
+.bp--paused .bp-spin,
+.bp--paused .bp-halo,
+.bp--paused .bp-twinkle {
+  animation-play-state: paused !important;
+}
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .bp--t4:hover .bp-spin {
     animation: bp-spin 2.4s linear infinite;

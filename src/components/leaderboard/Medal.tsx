@@ -1,4 +1,4 @@
-import { createElement, useId, useMemo } from "react";
+import { createElement, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ICONS, type IconName } from "../../server/icons";
 import { patchSvg } from "../../server/patch";
 import type { BadgeIcon, BadgeId, BadgeTier } from "../../lib/leaderboard";
@@ -46,10 +46,25 @@ export function Medal({
   label?: string;
 }) {
   const uid = `bp${useId()}`;
+  const ref = useRef<HTMLSpanElement>(null);
+  const isLegendary = !locked && tier === 4;
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !isLegendary || typeof IntersectionObserver !== "function") return;
+    const io = new IntersectionObserver(([entry]) => {
+      setPaused(!entry.isIntersecting);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [isLegendary]);
+
   const html = useMemo(() => patchSvg({ id, icon, tier, locked, size, uid, title: label }), [id, icon, tier, locked, size, uid, label]);
   return (
     <span
-      className={`bp bp--t${locked ? 0 : tier}`}
+      ref={ref}
+      className={`bp bp--t${locked ? 0 : tier}${isLegendary && paused ? " bp--paused" : ""}`}
       style={{ width: size, height: size }}
       title={label}
       // Markup from patchSvg: fixed shapes and an escaped title, never user HTML.
