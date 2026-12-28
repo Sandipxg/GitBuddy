@@ -12,6 +12,7 @@ _Last updated: 2026-12-28_
 - [ ] Recent activity (events API) feed
 
 ## ✅ Done (recent)
+- [x] T-043 Responsive pass: all pages at 360/390/768 px; Compare score label and stacking (2026-12-28)
 - [x] T-042 Compare results cleanup: flat sections, no tiles or nested cards (2026-12-28)
 - [x] T-041 Analyze page cleanup (no nested boxes); Compare start view centred (2026-12-28)
 - [x] T-040 Card customization window; landing Badges and Your card sections (2026-12-28)

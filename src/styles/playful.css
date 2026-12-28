@@ -1118,3 +1118,35 @@ html[data-theme="dark"] .lb-rank--3 {
     border-left: 0;
   }
 }
+/* Compare: keep the score on one line, short label below desktop widths */
+.comparison-view .compare-profile-stats strong {
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .comparison-view .compare-summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .comparison-view .compare-vs-pill {
+    justify-self: center;
+  }
+}
+@media (max-width: 400px) {
+  .comparison-view .compare-profile-stats strong {
+    font-size: 1rem;
+  }
+}
+.comparison-view .compare-profile-stats span.compare-score-label,
+.comparison-view .compare-profile-stats span.compare-score-pts {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+@media (max-width: 1100px) {
+  .comparison-view .compare-profile-stats span.compare-score-pts {
+    display: none;
+  }
+}
