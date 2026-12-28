@@ -79,7 +79,7 @@ function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
           <strong>{entry.name || entry.displayLogin}</strong>
           <span>
             <span className="lb-login">@{entry.displayLogin}</span>
-            <span className="lb-league-m" style={{ color: LEAGUE_COLORS[entry.league] }}>
+            <span className="lb-league-m" style={{ color: `var(--league-${entry.league}-text)` }}>
               {LEAGUE_LABELS[entry.league]}
             </span>
             <span className="lb-meta" title={`Level ${entry.level}`}>
@@ -104,7 +104,7 @@ function Row({ entry, me }: { entry: RankedEntry; me: boolean }) {
         ) : (
           <span className="lb-row__badges" aria-hidden />
         )}
-        <span className="lb-tier" style={{ color: LEAGUE_COLORS[entry.league] }}>
+        <span className="lb-tier" style={{ color: `var(--league-${entry.league}-text)` }}>
           <Shape name={LEAGUE_ICONS[entry.league]} size={13} />
           {LEAGUE_LABELS[entry.league]}
         </span>
@@ -257,7 +257,10 @@ function PulseCard({ entry }: { entry: RankedEntry }) {
             <small> / 100</small>
           </strong>
         </div>
-        <span className="lb-tier lb-tier--pill" style={{ "--lg": color } as CSSProperties}>
+        <span
+          className="lb-tier lb-tier--pill"
+          style={{ "--lg": color, "--lg-text": `var(--league-${entry.league}-text)` } as CSSProperties}
+        >
           <Shape name={LEAGUE_ICONS[entry.league]} size={14} />
           {LEAGUE_LABELS[entry.league]} league
         </span>

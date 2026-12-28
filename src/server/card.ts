@@ -7,7 +7,7 @@
  */
 import { iconMarkup } from "./icons.js";
 import { patchSvg } from "./patch.js";
-import { LEAGUE_COLORS, LEAGUE_ICONS, LEAGUE_LABELS, type Badge } from "./scoring.js";
+import { LEAGUE_COLORS, LEAGUE_ICONS, LEAGUE_LABELS, LEAGUE_TEXT_COLORS, type Badge } from "./scoring.js";
 import type { RankedEntry } from "./leaderboard.js";
 
 export type CardTheme = "dark" | "light";
@@ -53,7 +53,8 @@ export function renderCard(
   data: { entry: RankedEntry; total: number } | null,
   opts: { login: string; avatar: string | null; theme?: CardTheme },
 ): string {
-  const t = THEMES[opts.theme ?? "dark"];
+  const theme = opts.theme ?? "dark";
+  const t = THEMES[theme];
   if (!data) {
     const body = `
 <text x="${PAD}" y="44" font-size="13" font-weight="600" fill="${t.brand}">GitBuddy Pulse</text>
@@ -65,6 +66,7 @@ export function renderCard(
   const { entry: e, total } = data;
   const league = LEAGUE_LABELS[e.league];
   const color = LEAGUE_COLORS[e.league];
+  const textColor = LEAGUE_TEXT_COLORS[theme][e.league];
   const name = e.name || e.displayLogin;
 
   const avatar = opts.avatar
@@ -85,8 +87,8 @@ export function renderCard(
 <text x="${PAD + 14}" y="119" font-size="10" font-weight="600" letter-spacing="0.08em" fill="${t.muted}">PULSE</text>
 <text x="${PAD + 14}" y="142" font-size="22" font-weight="800" fill="${t.text}">${e.score.toFixed(1)}<tspan font-size="12" font-weight="500" fill="${t.muted}"> / 100</tspan></text>
 <rect x="${PAD + 130}" y="114" width="${pill}" height="22" rx="11" fill="${color}" fill-opacity="0.16" stroke="${color}" stroke-opacity="0.5"/>
-<g transform="translate(${PAD + 139} 118) scale(0.583)" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${iconMarkup(LEAGUE_ICONS[e.league])}</g>
-<text x="${PAD + 130 + 26}" y="129" font-size="11" font-weight="700" fill="${color}">${esc(league)}</text>`;
+<g transform="translate(${PAD + 139} 118) scale(0.583)" fill="none" stroke="${textColor}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${iconMarkup(LEAGUE_ICONS[e.league])}</g>
+<text x="${PAD + 130 + 26}" y="129" font-size="11" font-weight="700" fill="${textColor}">${esc(league)}</text>`;
 
   // Four stats on the right of the Pulse panel.
   const stats: [string, number][] = [

@@ -76,7 +76,7 @@ export default function RankingGuide() {
             {[...LEAGUES].reverse().map((l, i, all) => {
               const upper = i === 0 ? 100 : LEAGUE_MIN[all[i - 1]];
               return (
-                <li key={l} style={{ "--lg": LEAGUE_COLORS[l] } as CSSProperties}>
+                <li key={l} style={{ "--lg": LEAGUE_COLORS[l], "--lg-text": `var(--league-${l}-text)` } as CSSProperties}>
                   <span className="lb-guide__lgicon">
                     <Shape name={LEAGUE_ICONS[l]} size={18} />
                   </span>

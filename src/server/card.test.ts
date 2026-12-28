@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { esc, renderCard } from "./card";
-import { rankEntries } from "./scoring";
+import { LEAGUE_TEXT_COLORS, rankEntries } from "./scoring";
 
 const [entry] = rankEntries([
   {
@@ -41,6 +41,12 @@ describe("renderCard", () => {
     const svg = renderCard({ entry, total: 1 }, { login: "octo", avatar: null, theme: "light" });
     expect(svg).not.toContain("<image");
     expect(svg).toContain("#ffffff");
+    expect(svg).toContain(`fill="${LEAGUE_TEXT_COLORS.light[entry.league]}"`);
+  });
+
+  it("uses dark league text colour on dark cards", () => {
+    const svg = renderCard({ entry, total: 1 }, { login: "octo", avatar: null, theme: "dark" });
+    expect(svg).toContain(`fill="${LEAGUE_TEXT_COLORS.dark[entry.league]}"`);
   });
 
   it("renders a not-ranked card", () => {
