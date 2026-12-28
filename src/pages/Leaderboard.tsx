@@ -10,6 +10,7 @@ import { authClient, signInWithGithub } from "../lib/authClient";
 import { formatNumber, formatRelative } from "../lib/format";
 import { navigate, useRoute } from "../lib/router";
 import { onNavClick } from "../lib/navClick";
+import { TIER_NAMES } from "../server/scoring";
 import {
   CHECK_AFTER_SIGN_IN,
   checkMyRank,
@@ -94,9 +95,11 @@ function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
         {entry.badges.length > 0 ? (
           <span className="lb-row__badges" aria-hidden>
             {entry.badges.slice(0, 3).map((b) => (
+              <span key={b.id} className="lb-row__patch" title={b.label}>
               <Medal key={b.id} id={b.id} icon={b.icon} tier={b.tier} size={30} />
+              </span>
             ))}
-            {entry.badges.length > 3 && <span className="lb-row__more">+{entry.badges.length - 3}</span>}
+            {entry.badges.length > 3 && <span className="lb-row__more" title={entry.badges.slice(3).map((b) => `${TIER_NAMES[b.tier]} · ${b.label}`).join("\n")}>+{entry.badges.length - 3}</span>}
           </span>
         ) : (
           <span className="lb-row__badges" aria-hidden />

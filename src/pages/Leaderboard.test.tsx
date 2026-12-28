@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { LEAGUE_LABELS, LEAGUES, type RankedEntry } from "../lib/leaderboard";
 import LeaderboardPage from "./Leaderboard";
+import { TIER_NAMES } from "../server/scoring";
 
 vi.mock("../lib/authClient", () => ({
   authClient: { useSession: () => ({ data: { user: { login: "Octocat" } }, error: null }) },
@@ -139,4 +140,25 @@ describe("LeaderboardPage", () => {
     expect(screen.queryByRole("region", { name: "How ranking works" })).toBeNull();
     expect(screen.queryByText("What do leagues, titles and badges mean?")).toBeNull();
   });
+
+it("shows tooltips for visible and hidden badges", async () => {
+  const badges = ["One", "Two", "Three", "Four", "Five"].map((label, i) => ({
+    id: `b${i}`, tier: 1, label, description: "", icon: "zap",
+  })) as unknown as RankedEntry["badges"];
+
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [entry({ badges })], total: 1 }))));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <LeaderboardPage />
+    </QueryClientProvider>,
+  );
+
+  expect(await screen.findByText("+2")).toHaveAttribute(
+    "title",
+    `${TIER_NAMES[1]} · Four\n${TIER_NAMES[1]} · Five`,
+  );
+  for (const name of ["One", "Two", "Three"]) {
+    expect(screen.getByTitle(name)).toBeInTheDocument();
+  }
+});
 });
