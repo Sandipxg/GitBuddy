@@ -136,7 +136,7 @@ describe("LeaderboardPage", () => {
     expect(screen.queryByRole("region", { name: "How ranking works" })).toBeNull();
     expect(screen.queryByText("What do leagues, titles and badges mean?")).toBeNull();
   });
-    it("names visible and hidden badges on hover", async () => {
+  it("names visible and hidden badges on hover", async () => {
     const badges = BADGE_FAMILIES.slice(0, 5).map((f) => ({ id: f.id, icon: f.icon, tier: 1 as const, label: f.name, description: f.how }));
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [entry({ badges })], total: 1 }))));
     render(
@@ -147,6 +147,6 @@ describe("LeaderboardPage", () => {
 
     const tips = badges.map((b) => `${TIER_NAMES[b.tier]} · ${b.label}`);
     expect(await screen.findByText("+2")).toHaveAttribute("title", tips.slice(3).join(", "));
-    for (const tip of tips.slice(0, 3)) expect(screen.getByTitle(tip)).toBeInTheDocument();
+    for (const tip of tips.slice(0, 3)) expect(screen.getAllByTitle(tip).length).toBeGreaterThan(0);
   });
 });

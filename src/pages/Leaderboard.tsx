@@ -99,10 +99,14 @@ function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
                 <Medal id={b.id} icon={b.icon} tier={b.tier} size={30} />
               </span>
             ))}
+            {entry.badges.slice(0, 3).map((b) => (
+              <span key={b.id} className="lb-row__badge" title={`${TIER_NAMES[b.tier]} · ${b.label}`}>
+                <Medal id={b.id} icon={b.icon} tier={b.tier} size={30} />
+              </span>
+            ))}
             {entry.badges.length > 3 && (
               <span
                 className="lb-row__more"
-                style={{ pointerEvents: "auto" }}
                 title={entry.badges.slice(3).map((b) => `${TIER_NAMES[b.tier]} · ${b.label}`).join(", ")}
               >
                 +{entry.badges.length - 3}
@@ -290,12 +294,12 @@ export default function LeaderboardPage() {
 
       <main id="main" className="lp-container lb">
         <div className="lb-top">
-          <header className="lb-head">
-            <span className="eyebrow">
-              <Trophy size={14} aria-hidden /> Live leaderboard
-            </span>
-            <h1>Where do you rank?</h1>
-            <GuideLink>How ranking works</GuideLink>
+        <header className="lb-head">
+          <span className="eyebrow">
+            <Trophy size={14} aria-hidden /> Live leaderboard
+          </span>
+          <h1>Where do you rank?</h1>
+          <GuideLink>How ranking works</GuideLink>
           </header>
 
           <section className="lb-check" aria-label="Check your rank">
