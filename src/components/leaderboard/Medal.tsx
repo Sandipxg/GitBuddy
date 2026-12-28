@@ -1,6 +1,7 @@
-import { createElement, type CSSProperties } from "react";
+import { createElement, useId, useMemo } from "react";
 import { ICONS, type IconName } from "../../server/icons";
-import type { BadgeTier } from "../../lib/leaderboard";
+import { patchSvg } from "../../server/patch";
+import type { BadgeIcon, BadgeId, BadgeTier } from "../../lib/leaderboard";
 
 /** A Lucide shape from the shared icon set (also used by the README card). */
 export function Shape({ name, size = 16, className }: { name: IconName; size?: number; className?: string }) {
@@ -24,34 +25,35 @@ export function Shape({ name, size = 16, className }: { name: IconName; size?: n
 }
 
 /**
- * A round badge medal: the badge's icon in a bronze, silver or gold ring,
- * or a grey dashed ring when locked.
+ * A badge as an embroidered patch (D-023): bronze, silver, gold or legendary,
+ * or a stitched outline when locked. The SVG comes from the same function as
+ * the README card. It is built from fixed shapes only, never user text.
  */
 export function Medal({
+  id,
   icon,
   tier,
   locked = false,
   size = 36,
   label,
 }: {
-  icon: IconName;
+  id: BadgeId;
+  icon: BadgeIcon;
   tier: BadgeTier;
   locked?: boolean;
   size?: number;
-  /** Accessible name and tooltip; without it the medal is decorative. */
+  /** Accessible name and tooltip; without it the patch is decorative. */
   label?: string;
 }) {
+  const uid = `bp${useId()}`;
+  const html = useMemo(() => patchSvg({ id, icon, tier, locked, size, uid, title: label }), [id, icon, tier, locked, size, uid, label]);
   return (
     <span
-      className={`bm bm--t${tier}${locked ? " is-locked" : ""}`}
-      style={{ "--bm": `${size}px` } as CSSProperties}
+      className={`bp bp--t${locked ? 0 : tier}`}
+      style={{ width: size, height: size }}
       title={label}
-      role={label ? "img" : undefined}
-      aria-label={label}
-      aria-hidden={label ? undefined : true}
-    >
-      <Shape name={icon} size={Math.round(size * 0.5)} />
-      {!locked && size >= 30 && <i className="bm__tier" aria-hidden>{"I".repeat(tier)}</i>}
-    </span>
+      // Markup from patchSvg: fixed shapes and an escaped title, never user HTML.
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
   );
 }

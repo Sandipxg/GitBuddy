@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-28 — Embroidered badges
+- Proposed 12 badge designs in two rounds on the design canvas; the owner picked embroidered patches (C5).
+- New badge art (D-023) in the app and on the README card, with a new **Legendary** tier: bronze plain, silver satin, gold with gold thread and stars, legendary with a shimmering rainbow border, glow, crown star and "LEGEND" ribbon.
+- Guide, card and board rows updated; tests for the patch art and the legendary tier.
+
 ## 2026-12-28 — Mobile pass
 - Audited every page at 360 and 390 px (no sideways scroll, no page errors) and fixed what looked wrong on phones.
 - Leaderboard: the score stays on the row (the league moves under the name); your card folds the Pulse breakdown, level and locked badges behind "Show Pulse breakdown and all badges", and shows earned badges as a row of medals.

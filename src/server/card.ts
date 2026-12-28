@@ -6,7 +6,8 @@
  * nested inside an SVG, so the avatar must come in as a data: URI.
  */
 import { iconMarkup } from "./icons.js";
-import { LEAGUE_COLORS, LEAGUE_ICONS, LEAGUE_LABELS, type Badge, type BadgeTier } from "./scoring.js";
+import { patchSvg } from "./patch.js";
+import { LEAGUE_COLORS, LEAGUE_ICONS, LEAGUE_LABELS, type Badge } from "./scoring.js";
 import type { RankedEntry } from "./leaderboard.js";
 
 export type CardTheme = "dark" | "light";
@@ -16,18 +17,10 @@ const THEMES = {
   light: { bg: "#ffffff", panel: "#f6f8fa", border: "#d0d7de", text: "#1f2328", muted: "#656d76", brand: "#e24a12" },
 } as const;
 
-/** Medal colours per tier: ring/icon, fill. */
-const TIERS: Record<CardTheme, Record<BadgeTier, { ring: string; fill: string }>> = {
-  dark: { 1: { ring: "#e0904f", fill: "#3a2414" }, 2: { ring: "#b6c0cc", fill: "#262b33" }, 3: { ring: "#f5c33b", fill: "#3a2f0a" } },
-  light: { 1: { ring: "#b4622a", fill: "#f8e6d6" }, 2: { ring: "#6e7987", fill: "#eceff3" }, 3: { ring: "#b98500", fill: "#fff1c2" } },
-};
-
-/** A round badge medal centred on (cx, cy) with the badge's icon. */
-function medal(b: Badge, cx: number, cy: number, theme: CardTheme, r = 13): string {
-  const c = TIERS[theme][b.tier];
-  const scale = (r * 1.1) / 24;
-  const o = r * 0.55;
-  return `<g><title>${esc(`${b.label}: ${b.description}`)}</title><circle cx="${cx}" cy="${cy}" r="${r}" fill="${c.fill}" stroke="${c.ring}" stroke-width="2"/><g transform="translate(${cx - o} ${cy - o}) scale(${scale.toFixed(3)})" fill="none" stroke="${c.ring}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${iconMarkup(b.icon)}</g></g>`;
+/** A badge patch centred on (cx, cy), the same art as the web app (D-023). */
+function medal(b: Badge, cx: number, cy: number, r = 13, uid = "p"): string {
+  const size = r * 2.3;
+  return `<g><title>${esc(`${b.label}: ${b.description}`)}</title>${patchSvg({ id: b.id, icon: b.icon, tier: b.tier, size, uid, x: cx - size / 2, y: cy - size / 2 })}</g>`;
 }
 
 const W = 480;
@@ -127,7 +120,7 @@ export function renderCard(
       const cy = y + 16 + Math.floor(i / 3) * 36;
       const label = b.label.length > 18 ? `${b.label.slice(0, 17)}…` : b.label;
       body += `
-${medal(b, x + 14, cy, opts.theme ?? "dark")}
+${medal(b, x + 14, cy, 14, `b${i}`)}
 <text x="${x + 34}" y="${cy + 4}" font-size="11" font-weight="600" fill="${t.text}">${esc(label)}</text>`;
     });
     y += Math.ceil(shown.length / 3) * 36;

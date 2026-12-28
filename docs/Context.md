@@ -51,5 +51,5 @@ Charts use `SERIES_COLORS` (`components/chartStyles.ts`), starting orange, blue.
 
 ### Components & tone
 - Hand-written CSS components (no UI library): buttons (`.btn`, `--primary`, `--ghost`, `--github`, `--sm`, `--lg`; `.pdf-export-btn` is the secondary style), chips, cards, pills, modal.
-- Icons: Lucide (`lucide-react`); achievements use Lucide icons in orange hexagons; `GithubIcon` for the GitHub mark; `BrandMark` (3×3 contribution squares on an orange gradient) is the logo. The mock-up used GitHub's own logo as the brand; we keep our own mark so the app doesn't look like an official GitHub product.
+- Icons: Lucide (`lucide-react`); achievements use Lucide icons in orange hexagons; leaderboard badges are embroidered patches (`patchSvg`, D-023) with Bronze/Silver/Gold/Legendary tiers; `GithubIcon` for the GitHub mark; `BrandMark` (3×3 contribution squares on an orange gradient) is the logo. The mock-up used GitHub's own logo as the brand; we keep our own mark so the app doesn't look like an official GitHub product.
 - Copy is short, plain and friendly; numbers are always explained (score breakdown, tooltips).
