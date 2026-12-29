@@ -608,8 +608,7 @@ html[data-theme="dark"] .hb-row.is-me .hb-rank {
 /* ------------------------------------------------------------- responsive */
 @media (max-width: 960px) {
   .lp-hero {
-    /* Extra top room for the GitHub / theme / sign-in buttons (.lp-topbar) once the hero stacks. */
-    padding: 4.75rem 0 7rem;
+    padding: 2rem 0 7rem;
   }
   .lp-hero__inner {
     grid-template-columns: minmax(0, 1fr);
