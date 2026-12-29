@@ -7,7 +7,9 @@ test("landing page renders", async ({ page }) => {
 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("button", { name: /continue with github/i }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Check my rank" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Earn badges, tier by tier" })).toBeAttached();
+  await expect(page.getByRole("link", { name: /Get your card/ })).toBeAttached();
   expect(errors).toEqual([]);
 });
 

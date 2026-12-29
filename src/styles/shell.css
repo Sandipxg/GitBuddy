@@ -231,11 +231,6 @@
     background: var(--overlay);
   }
 }
-@media (max-width: 720px) {
-  .rate-pill__label {
-    display: none;
-  }
-}
 @media (max-width: 420px) {
   .topbar__brand > span:not(.brand-mark) {
     display: none;
@@ -260,48 +255,6 @@
   color: var(--text);
   background: var(--surface-2);
   text-decoration: none;
-}
-
-.rate-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  height: 2.125rem;
-  padding: 0 0.8rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.78rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.rate-pill:hover {
-  border-color: var(--accent);
-}
-.rate-pill__label {
-  color: var(--text-muted);
-  font-weight: 500;
-}
-.rate-pill__limit {
-  margin-left: -0.2rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-.rate-pill__dot {
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 0 3px var(--green-soft);
-}
-.rate-pill--mid .rate-pill__dot {
-  background: var(--amber);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 18%, transparent);
-}
-.rate-pill--low .rate-pill__dot {
-  background: var(--red);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 18%, transparent);
 }
 
 /* ----------------------------------------------------------------- modal */

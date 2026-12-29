@@ -102,6 +102,9 @@ async function thankRecentMerges(github, core, repo, config) {
   for (const pr of closed) {
     if (!pr.merged_at || new Date(pr.merged_at) < since) continue;
     if (await thank(github, repo, pr, config)) core.info(`#${pr.number}: thanked @${pr.user.login}`);
+    // GitHub only closes "Closes #n" issues on merges into the default branch; merges into the
+    // contribution branch (by the bot or with the Merge button) need the bot to do it.
+    if (pr.base.ref !== pr.base.repo.default_branch) await closeLinkedIssues(github, repo, pr, (m) => core.info(`#${pr.number}: ${m}`));
   }
 }
 
@@ -135,7 +138,8 @@ async function tryMerge(github, core, repo, number, opts = {}) {
   if (pr.labels.some((l) => l.name === config.labels.doNotMerge) || /^\s*(\[wip\]|wip\b)/i.test(pr.title)) {
     return log("held"), { merged: false, why: `it is labelled \`${config.labels.doNotMerge}\` or WIP` };
   }
-  if (pr.base.ref !== pr.base.repo.default_branch) return { merged: false, why: "it does not target the default branch" };
+  const target = L.contributionBranch(config, pr.base.repo.default_branch);
+  if (pr.base.ref !== target) return { merged: false, why: `it targets \`${pr.base.ref}\`, not \`${target}\`` };
   if (pr.mergeable === false || pr.mergeable_state === "dirty") {
     const comments = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: number, per_page: 100 });
     const told = comments.some((c) => L.isTrusted(c) && L.parseMarker(c.body, "conflict")?.sha === pr.head.sha);

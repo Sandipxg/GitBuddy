@@ -65,3 +65,78 @@ select:focus-visible,
   border-color: var(--accent);
   box-shadow: var(--ring);
 }
+
+/* Share link fallback, shown when the browser blocks copying. */
+.share-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.share-manual {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  width: min(22rem, 80vw);
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 6px 0 var(--border-strong), 0 18px 40px rgba(20, 20, 40, 0.14);
+}
+.share-manual label {
+  display: grid;
+  flex: 1;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.share-manual input {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+.share-manual__close {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 1.2rem;
+}
+
+/* Sign-in opened from a shared link. */
+.signin__shared {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+.signin__shared p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.signin__shared strong {
+  color: var(--text);
+}
+.signin__avatars {
+  display: inline-flex;
+}
+.signin__avatars img {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  border: 3px solid var(--surface);
+  background: var(--surface-2);
+  box-shadow: 0 4px 0 var(--border-strong);
+}
+.signin__avatars img + img {
+  margin-left: -0.6rem;
+}

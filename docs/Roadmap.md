@@ -32,5 +32,4 @@ This roadmap outlines the planned enhancements and future directions for the **G
 ## Phase 3: Advanced Exporters & Team Features (Long-Term)
 
 * [ ] **PDF Template Customization**: Introduce a PDF settings builder allowing users to choose print layouts (one-page resume style vs. multi-page report style).
-* [ ] **Team Dashboards**: Allow aggregating up to 5-10 developer profiles simultaneously to audit collective repository qualities or team stats.
 * [ ] **Browser Extension**: Build a companion browser extension that adds a "GPA Dashboard" shortcut button directly to GitHub user profiles.

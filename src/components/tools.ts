@@ -11,7 +11,7 @@ export interface Tool {
   tone: string;
 }
 
-/** The app's six tools, shared by the app home and the landing page. */
+/** The app's tools, shared by the app home and the landing page. */
 export const TOOLS: Tool[] = [
   {
     id: "analyze",
@@ -48,7 +48,7 @@ export const TOOLS: Tool[] = [
   {
     id: "programs",
     title: "Programs & orgs",
-    text: "Unclaimed beginner issues from GSoC, GSSoC, CNCF, Hacktoberfest and any GitHub organization.",
+    text: "Unclaimed beginner issues from SWoC, GSoC, GSSoC, CNCF, Hacktoberfest and any GitHub organization.",
     icon: BookOpenCheck,
     to: { name: "programs", id: null, org: null },
     tone: "var(--amber)",

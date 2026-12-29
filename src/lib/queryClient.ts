@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { removeOldestQuery } from "@tanstack/react-query-persist-client";
 import { GitHubApiError } from "./github";
 
 const NO_RETRY_KINDS = new Set(["not_found", "rate_limited", "unauthorized", "invalid"]);
@@ -22,5 +23,5 @@ export const queryClient = new QueryClient({
 /** Profiles are cached in sessionStorage so reloads and back-navigation don't spend rate limit. */
 export const queryPersister =
   typeof window !== "undefined"
-    ? createSyncStoragePersister({ storage: window.sessionStorage, key: "gpa-query-cache" })
+    ? createSyncStoragePersister({ storage: window.sessionStorage, key: "gpa-query-cache", retry: removeOldestQuery })
     : undefined;

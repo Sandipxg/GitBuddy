@@ -733,47 +733,6 @@ html[data-theme="light"] .lp-aurora {
   color: var(--text-subtle);
 }
 
-.lp-faq {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: 3rem;
-  align-items: start;
-}
-.lp-faq .lp-section__head {
-  margin: 0;
-  text-align: left;
-}
-.lp-faq details {
-  border-bottom: 1px solid var(--border);
-}
-.lp-faq summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.15rem 0;
-  font-weight: 550;
-  cursor: pointer;
-  list-style: none;
-}
-.lp-faq summary::-webkit-details-marker {
-  display: none;
-}
-.lp-faq summary::after {
-  content: "+";
-  font-family: var(--font-mono);
-  font-size: 1.1rem;
-  color: var(--text-subtle);
-  transition: transform 0.2s ease;
-}
-.lp-faq details[open] summary::after {
-  transform: rotate(45deg);
-}
-.lp-faq details p {
-  padding: 0 2rem 1.2rem 0;
-  font-size: 0.93rem;
-}
-
 .lp-cta {
   padding: 2rem 0 6rem;
 }
@@ -858,10 +817,6 @@ html[data-theme="light"] .lp-aurora {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .lp-split,
-  .lp-faq {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2.5rem;
-  }
   .lp-preview__body {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -29,6 +29,7 @@ export const GITHUB_API = "https://api.github.com";
 const PER_PAGE = 100;
 /** Hard cap on repository pages per profile (5 × 100 = 500 repos). */
 export const MAX_REPO_PAGES = 5;
+export const MAX_REPOS = MAX_REPO_PAGES * PER_PAGE;
 
 export type GitHubErrorKind = "not_found" | "rate_limited" | "unauthorized" | "network" | "invalid" | "unknown";
 
@@ -363,7 +364,10 @@ async function optional<T>(p: Promise<T>): Promise<T | null> {
   }
 }
 
-/** Loads a repository plus the activity data Repo Buddy scores (about 9–12 requests). */
+/** Asked for by name when a repo has too many labels to list in one request. */
+const COMMON_NEWCOMER_LABELS = ["good first issue", "help wanted"];
+
+/** Loads a repository plus the activity data Repo Buddy scores (about 9–14 requests). */
 export async function fetchRepoInsights(owner: string, name: string, opts?: RequestOptions): Promise<RepoInsights> {
   const ref = parseRepoRef(`${owner}/${name}`);
   if (!ref) throw new GitHubApiError("invalid", `"${owner}/${name}" isn't a valid repository name.`);
@@ -379,11 +383,16 @@ export async function fetchRepoInsights(owner: string, name: string, opts?: Requ
 
   /** Issues under the repo's own beginner / help-wanted labels, which may be older than the latest 100. */
   const labelledIssues = async (): Promise<RawIssue[]> => {
-    const labels = await request<{ name: string }[]>(`${canon}/labels?per_page=100`, opts);
+    const labels = await request<{ name: string }[]>(`${canon}/labels?per_page=${PER_PAGE}`, opts);
     const names = [
       ...labels.filter((l) => BEGINNER_LABEL_RE.test(l.name)).slice(0, 2),
       ...labels.filter((l) => HELP_LABEL_RE.test(l.name)).slice(0, 1),
     ].map((l) => l.name);
+    // A full page means there may be more labels. Reading them all could take many requests, and an unknown label just returns no issues.
+    if (labels.length >= PER_PAGE) {
+      const known = new Set(names.map((n) => n.toLowerCase()));
+      names.push(...COMMON_NEWCOMER_LABELS.filter((n) => !known.has(n)));
+    }
     const pages = await Promise.all(
       names.map((n) =>
         optional(request<RawIssue[]>(`${canon}/issues?state=open&per_page=50&labels=${encodeURIComponent(n)}`, opts)),
@@ -479,7 +488,7 @@ type RawSearchRepo = DiscoverRepo;
 /** Repository search (used by Repo Buddy's discovery). Search has its own limit: 10/min anonymous, 30/min with a token. */
 export async function searchRepositories(
   query: string,
-  sort: "stars" | "updated" | "help-wanted-issues" = "stars",
+  sort: "stars" | "forks" | "updated" | "help-wanted-issues" = "stars",
   opts?: RequestOptions,
 ): Promise<DiscoverResult> {
   const params = new URLSearchParams({

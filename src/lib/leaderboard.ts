@@ -17,7 +17,9 @@ export {
   contributionsForLevel,
   nextLeague,
   pulseBreakdown,
+  tierStates,
 } from "../server/scoring";
+export type { TierState } from "../server/scoring";
 export type { Badge, BadgeFamily, BadgeIcon, BadgeId, BadgeProgress, BadgeTier, League, PulsePart } from "../server/scoring";
 export type { CheckResult, RankedEntry };
 

@@ -7,7 +7,7 @@ GitBuddy Bot is the repository's maintainer assistant. It runs on GitHub Actions
 | When | What | Workflow |
 |---|---|---|
 | A PR is opened or updated | Adds area labels from the changed paths, posts a checklist if the PR misses CONTRIBUTING rules (title, `Closes #`, screenshots, tests, assignment), welcomes first-time contributors | `bot-pr-trigger.yml` → `bot-pr.yml` |
-| A PR is opened or updated, and every 30 minutes | Claude reviews the diff against the linked issue's acceptance criteria and leaves **inline comments with one-click suggestions**, a summary with a verdict, risk level and issue check, and labels (`bot: lgtm` / `bot: changes requested`). The 30-minute sweep reviews PRs from first-time contributors, whose PR events wait for approval | `bot-pr.yml` |
+| A PR is opened or updated, every 30 minutes, and whenever CI finishes | Claude reviews the diff against the linked issue's acceptance criteria and leaves **inline comments with one-click suggestions**, a summary with a verdict, risk level and issue check, and labels (`bot: lgtm` / `bot: changes requested`). The sweep reviews up to 3 PRs whose latest commit has no review yet, such as first-time contributors' PRs, whose PR events wait for approval. GitHub runs the 30-minute schedule hours late, so every finished CI run (any PR, or a push to `main`) also starts a sweep | `bot-pr.yml` |
 | CI finishes, a maintainer approves or comments `/merge`, or every hour | **Merges** PRs that are approved and green (rules below) and deletes the branch. For an approved PR from a first-time contributor, it first approves the waiting CI run | `bot-automerge.yml` |
 | A contributor's PR is merged (by the bot or with the Merge button) | Posts your thank-you message, tagging the author, and closes the linked issue if GitHub didn't | `bot-automerge.yml` |
 | An issue is opened by anyone but you | Claude labels it, points to the relevant files or answers it from the code, asks for missing details, flags duplicates. Your own issues are skipped, including the issue of the day, which is posted with your token | `bot-issues.yml` |
@@ -17,6 +17,13 @@ GitBuddy Bot is the repository's maintainer assistant. It runs on GitHub Actions
 | Daily | Reminds assignees with no PR after 7 days, unassigns after 10; marks PRs stale after 14 idle days and closes them 7 days later | `bot-housekeeping.yml` |
 | Weekly | Dependabot opens dependency updates; patch and minor ones auto-merge when CI passes | `dependabot.yml` |
 | The owner writes `@claude …` in an issue or PR | Claude does the work: implements an issue on a branch and opens a PR, fixes review feedback, answers questions | `bot-issues.yml` |
+
+## Branches
+
+- **`Contributors-branch`**: where all contributions go. The bot reviews pull requests into it, auto-merges into it (never into `main`), and closes their linked issues itself, because GitHub only auto-closes `Closes #n` on the default branch. Dependabot targets it too.
+- **`main`**: the deployment branch (Vercel production). Only the owner updates it, by merging `Contributors-branch` in when they choose.
+- A contributor's pull request opened against `main` is moved to `Contributors-branch` with a short comment. The owner's own pull requests and bot pull requests are left alone.
+- Set in `.github/bot/config.json` (`contributionBranch`). The bot's workflows run from the repository's default branch, so bot changes go into that branch.
 
 ## Auto-merge rules
 
