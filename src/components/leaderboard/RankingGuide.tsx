@@ -1,3 +1,4 @@
+
 import type { CSSProperties } from "react";
 import { BookOpen } from "lucide-react";
 import {
@@ -130,7 +131,7 @@ export default function RankingGuide() {
         </p>
         <ul className="lb-guide__families">
           {BADGE_FAMILIES.map((f) => (
-            <li key={f.id}>
+            <li key={f.id} id={`badge-${f.id}`}>
               <Medal id={f.id} icon={f.icon} tier={f.thresholds.length === 1 ? 3 : 4} size={56} />
               <div>
                 <strong>{f.name}</strong>
