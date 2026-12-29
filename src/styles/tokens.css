@@ -61,6 +61,14 @@ html {
   --side-a: #a78bfa;
   --side-b: #22d3ee;
 
+  /* league text (WCAG AA >= 4.5:1 on dark surfaces; keep in sync with LEAGUE_TEXT_COLORS in src/server/scoring.ts) */
+  --league-spark-text: #94a3b8;
+  --league-flame-text: #fb923c;
+  --league-blaze-text: #f87171;
+  --league-comet-text: #22d3ee;
+  --league-nova-text: #c084fc;
+  --league-supernova-text: #facc15;
+
   /* brand */
   --brand: #8b5cf6;
   --brand-strong: #7c3aed;
@@ -151,6 +159,14 @@ html[data-theme="light"] {
   --cream: #fbf6ea;
   --side-a: #7c3aed;
   --side-b: #0891b2;
+
+  /* league text (WCAG AA >= 4.5:1 on light surfaces; keep in sync with LEAGUE_TEXT_COLORS in src/server/scoring.ts) */
+  --league-spark-text: #475569;
+  --league-flame-text: #b84309;
+  --league-blaze-text: #c81e1e;
+  --league-comet-text: #0e7490;
+  --league-nova-text: #7e22ce;
+  --league-supernova-text: #8c6100;
 
   --brand: #7c3aed;
   --brand-strong: #6d28d9;

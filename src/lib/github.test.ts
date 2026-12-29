@@ -2,6 +2,7 @@ import {
   CONTRIBUTION_META_REPOS,
   describeError,
   fetchCollaboration,
+  fetchCommitActivity,
   fetchContributions,
   fetchEvents,
   fetchProfile,
@@ -575,5 +576,22 @@ describe("fetchCollaboration", () => {
     await expect(fetchCollaboration("not valid", { fetchImpl })).rejects.toMatchObject({ kind: "invalid" });
     expect(queries).toHaveLength(0);
     await expect(fetchCollaboration("octocat", { fetchImpl })).rejects.toMatchObject({ kind: "not_found" });
+  });
+});
+
+describe("fetchCommitActivity", () => {
+  it("loads default branch statistics through the shared client", async () => {
+    const weeks = [{ week: 1703980800, days: [0, 2, 3, 0, 0, 0, 1] }];
+    const fetchImpl = vi.fn(async () => jsonResponse(weeks));
+    expect(await fetchCommitActivity("acme/proj", { fetchImpl })).toEqual(weeks);
+    expect(fetchImpl).toHaveBeenCalledWith("https://api.github.com/repos/acme/proj/stats/commit_activity", expect.anything());
+  });
+
+  it("distinguishes preparing statistics from an empty response", async () => {
+    const request = (status: number) => fetchCommitActivity("acme/proj", {
+      fetchImpl: async () => new Response(null, { status }),
+    });
+    await expect(request(202)).rejects.toMatchObject({ status: 202 });
+    await expect(request(204)).resolves.toEqual([]);
   });
 });

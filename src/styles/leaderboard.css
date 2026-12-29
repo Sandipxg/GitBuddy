@@ -88,6 +88,9 @@
   font: inherit;
   font-size: 1rem;
 }
+.lb-form__field input:focus-visible {
+  outline: 0;
+}
 .lb-notice {
   color: var(--text-muted);
   font-size: 0.85rem;
@@ -1093,6 +1096,9 @@
 .lb-row__badges {
   gap: 0.3rem;
 }
+.lb-row__patch {
+  display: inline-flex;
+}
 .lb-row__more {
   margin-left: 0.3rem;
   color: var(--text-subtle);
@@ -1192,7 +1198,7 @@
   font-weight: 500;
 }
 .lb-tier--pill {
-  color: var(--lg);
+  color: var(--lg-text, var(--lg));
   white-space: nowrap;
 }
 .lb-pulse__next {
@@ -1421,10 +1427,10 @@
   height: 2rem;
   border-radius: 10px;
   background: color-mix(in srgb, var(--lg) 16%, var(--surface));
-  color: var(--lg);
+  color: var(--lg-text, var(--lg));
 }
 .lb-guide__leagues strong {
-  color: var(--lg);
+  color: var(--lg-text, var(--lg));
 }
 .lb-guide__range {
   font-family: var(--font-display);

@@ -127,7 +127,10 @@ export function PulseCard({ entry }: { entry: RankedEntry }) {
             <small> / 100</small>
           </strong>
         </div>
-        <span className="lb-tier lb-tier--pill" style={{ "--lg": color } as CSSProperties}>
+        <span
+          className="lb-tier lb-tier--pill"
+          style={{ "--lg": color, "--lg-text": `var(--league-${entry.league}-text)` } as CSSProperties}
+        >
           <Shape name={LEAGUE_ICONS[entry.league]} size={14} />
           {LEAGUE_LABELS[entry.league]} league
         </span>
