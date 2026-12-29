@@ -74,7 +74,8 @@ export default function RankingGuide() {
           <p>Your league comes from your Pulse. Climb a league by raising any part of it.</p>
           <ol className="lb-guide__leagues">
             {[...LEAGUES].reverse().map((l, i, all) => {
-              const upper = i === 0 ? 100 : LEAGUE_MIN[all[i - 1]];
+              // Pulse has one decimal, so a league ends 0.1 below the next one.
+              const upper = i === 0 ? "100" : (LEAGUE_MIN[all[i - 1]] - 0.1).toFixed(1);
               return (
                 <li key={l} style={{ "--lg": LEAGUE_COLORS[l] } as CSSProperties}>
                   <span className="lb-guide__lgicon">
@@ -85,7 +86,7 @@ export default function RankingGuide() {
                     <small>{LEAGUE_BLURBS[l]}</small>
                   </span>
                   <span className="lb-guide__range">
-                    {LEAGUE_MIN[l]}–{i === 0 ? 100 : upper}
+                    {LEAGUE_MIN[l]}–{upper}
                   </span>
                 </li>
               );
@@ -124,7 +125,7 @@ export default function RankingGuide() {
           <span className="lb-guide__num">4</span> Badges
         </h3>
         <p>
-          Ten embroidered badges, most with four tiers: <span className="lb-tiername lb-tiername--1">Bronze</span>,{" "}
+          {BADGE_FAMILIES.length} embroidered badges, most with four tiers: <span className="lb-tiername lb-tiername--1">Bronze</span>,{" "}
           <span className="lb-tiername lb-tiername--2">Silver</span>, <span className="lb-tiername lb-tiername--3">Gold</span> and{" "}
           <span className="lb-tiername lb-tiername--4">Legendary</span>. You always show the highest tier you've reached.
         </p>

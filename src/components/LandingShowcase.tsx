@@ -19,7 +19,7 @@ export function BadgesSection() {
           <span className="eyebrow">Badges</span>
           <h2>Earn badges, tier by tier</h2>
           <p>
-            Ten embroidered badges for real work: pull requests, streaks, commits, reviews, climbing the board and more. Each one has four
+            {BADGE_FAMILIES.length} embroidered badges for real work: pull requests, streaks, commits, reviews, climbing the board and more. Each one has four
             tiers, Bronze, Silver, Gold and a glowing Legendary, and you can see exactly what the next one takes.
           </p>
           <ul className="lp-checklist">
