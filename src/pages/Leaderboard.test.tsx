@@ -162,6 +162,7 @@ describe("LeaderboardPage", () => {
   });
 
   it("loads the rows after Try again", async () => {
+    // Three failures: the page retries twice before showing the error.
     const fail = async () => new Response("{}", { status: 500 });
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [entry({})], total: 1 })))
       .mockImplementationOnce(fail).mockImplementationOnce(fail).mockImplementationOnce(fail));
