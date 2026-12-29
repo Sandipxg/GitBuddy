@@ -11,7 +11,20 @@ interface Props {
   className?: string;
 }
 
-/** Accessible modal dialog: Escape / backdrop closes, focus moves in and is restored on close. */
+/** Keeps Tab and Shift+Tab inside the dialog. */
+function trapTab(e: KeyboardEvent, dialog: HTMLElement | null) {
+  if (!dialog) return;
+  const items = Array.from(dialog.querySelectorAll<HTMLElement>("input, button, select, textarea, a[href], [tabindex]")).filter(
+    (el) => el.tabIndex >= 0 && !el.matches(":disabled") && !el.closest("[hidden]"),
+  );
+  if (items.length === 0) return;
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  if (e.shiftKey ? at > 0 : at >= 0 && at < items.length - 1) return;
+  e.preventDefault();
+  items[e.shiftKey ? items.length - 1 : 0].focus();
+}
+
+/** Accessible modal dialog: Escape / backdrop closes, focus moves in, stays in and is restored on close. */
 export default function Modal({ open, title, description, onClose, children, footer, className }: Props) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -23,6 +36,7 @@ export default function Modal({ open, title, description, onClose, children, foo
     first?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      if (e.key === "Tab") trapTab(e, dialogRef.current);
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -34,7 +48,14 @@ export default function Modal({ open, title, description, onClose, children, foo
   if (!open) return null;
 
   return (
-    <div className="modal-backdrop" onMouseDown={onClose}>
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => {
+        // Without this the browser moves focus to the page after the dialog has given it back.
+        e.preventDefault();
+        onClose();
+      }}
+    >
       <div
         ref={dialogRef}
         className={`modal${className ? ` ${className}` : ""}`}
@@ -43,7 +64,8 @@ export default function Modal({ open, title, description, onClose, children, foo
         aria-labelledby={titleId}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <header className="modal__header">
+        {/* Not a <header>: outside <main> that would count as a second page banner. */}
+        <div className="modal__header">
           <div>
             <h2 id={titleId}>{title}</h2>
             {description && <p>{description}</p>}
@@ -51,7 +73,7 @@ export default function Modal({ open, title, description, onClose, children, foo
           <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
             ×
           </button>
-        </header>
+        </div>
         <div className="modal__body">{children}</div>
         {footer && <footer className="modal__footer">{footer}</footer>}
       </div>

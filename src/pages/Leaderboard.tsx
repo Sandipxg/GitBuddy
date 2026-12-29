@@ -1,6 +1,8 @@
-import { memo, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, ExternalLink, Flame, Loader2, Medal as MedalIcon, Radio, Trophy, UserRound } from "lucide-react";
+import BadgeDetails from "../components/leaderboard/BadgeDetails";
+import { useBadgeDialog } from "../components/leaderboard/badgeDialog";
 import { Medal, Shape } from "../components/leaderboard/Medal";
 import { Movement } from "../components/leaderboard/RankParts";
 import GithubIcon from "../components/GithubIcon";
@@ -19,6 +21,7 @@ import {
   LEAGUE_LABELS,
   LEAGUES,
   TIER_NAMES,
+  type BadgeId,
   type CheckResult,
   type League,
   type RankedEntry,
@@ -46,9 +49,12 @@ function RankBadge({ rank }: { rank: number }) {
 const rowKey = (e: RankedEntry) =>
   [e.login, e.displayLogin, e.name, e.avatarUrl, e.rank, e.score, e.league, e.level, e.title, e.currentStreak, e.badges.map((b) => b.id + b.tier).join(".")].join("|");
 
-const Row = memo(RowView, (a, b) => a.me === b.me && rowKey(a.entry) === rowKey(b.entry));
+const Row = memo(RowView, (a, b) => a.me === b.me && a.onBadge === b.onBadge && rowKey(a.entry) === rowKey(b.entry));
 
-function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
+/** `id` is null for the "+N" button. A memoised row's `entry` can be older than the board's. */
+type OpenBadge = (entry: RankedEntry, id: BadgeId | null, trigger: HTMLElement) => void;
+
+function RowView({ entry, me, onBadge }: { entry: RankedEntry; me: boolean; onBadge: OpenBadge }) {
   // Without a label, a screen reader reads the numbers in the row one after another.
   const details = [
     `${LEAGUE_LABELS[entry.league]} league`,
@@ -61,59 +67,82 @@ function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
     `Rank ${entry.rank}${me ? " (you)" : ""}: ${entry.name || entry.displayLogin} (@${entry.displayLogin}), ` +
     `${details.join(", ")}. Opens GitHub profile.`;
   const hiddenTitle = entry.badges.slice(3).map((b) => `${TIER_NAMES[b.tier]} · ${b.label}`).join("\n");
+  const hidden = entry.badges.length - 3;
+  // The link and the badge buttons are siblings; CSS stretches the link over the rest of the row.
+  // The link's label says everything the row shows, so the loose text around it is hidden.
   return (
-    <li>
+    <li className={`lb-row${me ? " is-me" : ""}`}>
+      <span className="lb-row__rank" aria-hidden>
+        <RankBadge rank={entry.rank} />
+      </span>
+      <img className="lb-avatar" src={avatar(entry.avatarUrl)} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" />
       <a
-        className={`lb-row${me ? " is-me" : ""}`}
+        className="lb-who lb-row__link"
         href={`https://github.com/${encodeURIComponent(entry.displayLogin)}`}
         target="_blank"
         rel="noopener noreferrer"
         title={`Open @${entry.displayLogin} on GitHub`}
         aria-label={label}
+        data-trigger={`row-${entry.login}`}
       >
-        <RankBadge rank={entry.rank} />
-        <img className="lb-avatar" src={avatar(entry.avatarUrl)} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" />
-        <span className="lb-who">
-          <strong>{entry.name || entry.displayLogin}</strong>
-          <span>
-            <span className="lb-login">@{entry.displayLogin}</span>
-            <span className="lb-league-m" style={{ color: `var(--league-${entry.league}-text)` }}>
-              {LEAGUE_LABELS[entry.league]}
-            </span>
-            <span className="lb-meta" title={`Level ${entry.level}`}>
-              {entry.title} · Lv {entry.level}
-            </span>
-            {entry.currentStreak > 0 && (
-              <span className="lb-meta" title={`${entry.currentStreak}-day streak`}>
-                <Flame size={12} aria-hidden />
-                {entry.currentStreak}
-              </span>
-            )}
-            {me && <em className="lb-you">You</em>}
+        <strong>{entry.name || entry.displayLogin}</strong>
+        <span>
+          <span className="lb-login">@{entry.displayLogin}</span>
+          <span className="lb-league-m" style={{ color: `var(--league-${entry.league}-text)` }}>
+            {LEAGUE_LABELS[entry.league]}
           </span>
-        </span>
-        {entry.badges.length > 0 ? (
-          <span className="lb-row__badges" aria-hidden>
-            {entry.badges.slice(0, 3).map((b) => (
-              <span key={b.id} className="lb-row__patch" title={`${TIER_NAMES[b.tier]} · ${b.label}`}>
-                <Medal id={b.id} icon={b.icon} tier={b.tier} size={30} />
-              </span>
-            ))}
-            {entry.badges.length > 3 && <span className="lb-row__more" title={hiddenTitle}>+{entry.badges.length - 3}</span>}
+          <span className="lb-meta" title={`Level ${entry.level}`}>
+            {entry.title} · Lv {entry.level}
           </span>
-        ) : (
-          <span className="lb-row__badges" aria-hidden />
-        )}
-        <span className="lb-tier" style={{ color: `var(--league-${entry.league}-text)` }}>
-          <Shape name={LEAGUE_ICONS[entry.league]} size={13} />
-          {LEAGUE_LABELS[entry.league]}
+          {entry.currentStreak > 0 && (
+            <span className="lb-meta" title={`${entry.currentStreak}-day streak`}>
+              <Flame size={12} aria-hidden />
+              {entry.currentStreak}
+            </span>
+          )}
+          {me && <em className="lb-you">You</em>}
         </span>
-        <span className="lb-score" title="Pulse, out of 100">
-          {entry.score.toFixed(1)}
-          <small>pulse</small>
-        </span>
-        <ExternalLink className="lb-out" size={15} aria-hidden />
       </a>
+      <span className="lb-row__badges">
+        {entry.badges.slice(0, 3).map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            className="lb-row__badge"
+            data-trigger={`${entry.login}:${b.id}`}
+            aria-haspopup="dialog"
+            aria-label={`${TIER_NAMES[b.tier]} ${b.label}, details for @${entry.displayLogin}`}
+            onClick={(e) => onBadge(entry, b.id, e.currentTarget)}
+          >
+            <span className="lb-row__patch" title={`${TIER_NAMES[b.tier]} · ${b.label}`} aria-hidden>
+              <Medal id={b.id} icon={b.icon} tier={b.tier} size={30} />
+            </span>
+          </button>
+        ))}
+        {hidden > 0 && (
+          <button
+            type="button"
+            className="lb-row__badge lb-row__more"
+            data-trigger={`${entry.login}:more`}
+            aria-haspopup="dialog"
+            aria-label={`Show ${hidden} more ${hidden === 1 ? "badge" : "badges"} for @${entry.displayLogin}`}
+            onClick={(e) => onBadge(entry, null, e.currentTarget)}
+          >
+            <span title={hiddenTitle} aria-hidden>
+              +{hidden}
+            </span>
+          </button>
+        )}
+      </span>
+      <span className="lb-tier" style={{ color: `var(--league-${entry.league}-text)` }} aria-hidden>
+        <Shape name={LEAGUE_ICONS[entry.league]} size={13} />
+        {LEAGUE_LABELS[entry.league]}
+      </span>
+      <span className="lb-score" title="Pulse, out of 100" aria-hidden>
+        {entry.score.toFixed(1)}
+        <small>pulse</small>
+      </span>
+      <ExternalLink className="lb-out" size={15} aria-hidden />
     </li>
   );
 }
@@ -216,6 +245,19 @@ export default function LeaderboardPage() {
   const myEntry = (me && top.find((e) => e.login === me)) || (latest?.me?.login === me && latest?.me) || result?.entry || null;
   // Below a league's rows, your own row belongs only if you are in that league.
   const showMine = !!myEntry && !meInTop && (!league || myEntry.league === league);
+  // The open badge is read from the newest board data, not from the row that opened it.
+  const dialog = useBadgeDialog<{ entry: RankedEntry; id: BadgeId | null; fromList: boolean }>();
+  const { open: openDialog, setTarget } = dialog;
+  const openBadge = useCallback<OpenBadge>(
+    (entry, id, trigger) => openDialog({ entry, id, fromList: id === null }, trigger, `${entry.login}:more`, `row-${entry.login}`),
+    [openDialog],
+  );
+  const opened = dialog.target;
+  const openedEntry =
+    opened && (top.find((e) => e.login === opened.entry.login) ?? (myEntry?.login === opened.entry.login ? myEntry : opened.entry));
+  const openedBadge = opened?.id ? openedEntry?.badges.find((b) => b.id === opened.id) : undefined;
+  const openedTier = openedBadge?.tier ?? opened?.entry.badges.find((b) => b.id === opened.id)?.tier ?? 1;
+
   const notConfigured = board.error instanceof LeaderboardApiError && board.error.status === 503;
   const err =
     localError ??
@@ -398,14 +440,14 @@ export default function LeaderboardPage() {
           ) : (
             <ol className="lb-list">
               {top.map((e) => (
-                <Row key={e.login} entry={e} me={e.login === me} />
+                <Row key={e.login} entry={e} me={e.login === me} onBadge={openBadge} />
               ))}
               {showMine && (
                 <>
                   <li className="lb-gap" aria-hidden>
                     ···
                   </li>
-                  <Row entry={myEntry} me />
+                  <Row entry={myEntry} me onBadge={openBadge} />
                 </>
               )}
             </ol>
@@ -413,6 +455,15 @@ export default function LeaderboardPage() {
         </section>
         </div>
       </main>
+
+      <BadgeDetails
+        open={!!opened}
+        selection={opened?.id ? { id: opened.id, tier: openedTier, badge: openedBadge, entry: openedEntry ?? undefined } : null}
+        list={openedEntry?.badges.slice(3)}
+        onSelect={(id) => setTarget((t) => t && { ...t, id })}
+        onBack={opened?.fromList ? () => setTarget((t) => t && { ...t, id: null }) : undefined}
+        onClose={dialog.close}
+      />
 
       <SiteFooter />
     </div>

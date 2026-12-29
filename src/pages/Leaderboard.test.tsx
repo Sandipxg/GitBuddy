@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { LEAGUE_LABELS, LEAGUES, TIER_NAMES, type RankedEntry } from "../lib/leaderboard";
 import LeaderboardPage from "./Leaderboard";
 
@@ -174,4 +175,203 @@ describe("LeaderboardPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }, { timeout: 5000 }));
     expect(await screen.findByRole("link", { name: /^Rank 3: / })).toBeInTheDocument();
   }, 10_000);
+});
+
+describe("LeaderboardPage badge details", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, "", "/");
+  });
+
+  const badge = (id: RankedEntry["badges"][number]["id"], tier: 1 | 2 | 3 | 4, label: string, description = "") => ({
+    id,
+    tier,
+    label,
+    description,
+    icon: "zap" as const,
+  });
+
+  const badges: RankedEntry["badges"] = [
+    badge("rank", 3, "Podium", "In the top 3 of the GitBuddy board"),
+    badge("pull-requests", 2, "25 PRs", "25+ PRs in the last 12 months"),
+    badge("streak", 1, "7-day streak", "Contributed 7 days in a row (last 12 months)"),
+    badge("founder", 3, "Founding 100", "One of the first 100 developers on the GitBuddy board"),
+    badge("reviews", 1, "First review", "1+ reviews in the last 12 months"),
+  ];
+
+  /** Stats that really earn these badges, so progress comes from the scoring rules. */
+  const many = entry({
+    rank: 3,
+    joinOrder: 7,
+    prs: 40,
+    longestStreak: 9,
+    currentStreak: 4,
+    reviews: 1,
+    badges,
+  });
+
+  async function renderBoard(...entries: ReturnType<typeof entry>[]) {
+    let top = entries;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top, total: top.length }))));
+    const client = new QueryClient();
+    const view = render(
+      <QueryClientProvider client={client}>
+        <LeaderboardPage />
+      </QueryClientProvider>,
+    );
+    const link = await screen.findByRole("link", { name: /^Rank 3: / });
+    return {
+      ...view,
+      link,
+      user: userEvent.setup(),
+      refresh: async (...next: ReturnType<typeof entry>[]) => {
+        top = next;
+        await act(() => client.invalidateQueries());
+      },
+    };
+  }
+
+  const prButton = () => screen.getByRole("button", { name: "Silver 25 PRs, details for @gaearon" });
+  const dialog = () => screen.getByRole("dialog");
+
+  it("keeps the profile link and the badge buttons as siblings", async () => {
+    const { link, container } = await renderBoard(many);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(within(link).queryByRole("button")).toBeNull();
+    expect(container.querySelector("a button, button a, button button, a a")).toBeNull();
+    expect(container.querySelector('[aria-hidden="true"] :is(a, button)')).toBeNull();
+    expect(prButton().closest("li")).toBe(link.closest("li"));
+  });
+
+  it("renders a row without badges", async () => {
+    const { link } = await renderBoard(entry({ badges: [] }));
+    expect(within(link.closest("li")!).queryByRole("button")).toBeNull();
+  });
+
+  it.each(["{Enter}", " "])("opens with the %j key, takes focus and gives it back on Escape", async (key) => {
+    const { user, link } = await renderBoard(many);
+    link.focus();
+    await user.tab();
+    await user.tab();
+    expect(prButton()).toHaveFocus();
+
+    await user.keyboard(key);
+    expect(within(dialog()).getByRole("button", { name: "Close" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(prButton()).toHaveFocus();
+  });
+
+  it("closes from the close button and the backdrop, not from inside the dialog", async () => {
+    const { user } = await renderBoard(many);
+    await user.click(prButton());
+    await user.click(within(dialog()).getByRole("heading", { name: "Pull requests" }));
+    expect(dialog()).toBeInTheDocument();
+    await user.click(within(dialog()).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(prButton()).toHaveFocus();
+
+    await user.click(prButton());
+    fireEvent.mouseDown(document.querySelector(".modal-backdrop")!);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(prButton()).toHaveFocus();
+  });
+
+  it("describes an earned badge and its next tier from the developer's numbers", async () => {
+    const { user } = await renderBoard(many);
+    await user.click(prButton());
+    const view = within(dialog());
+    expect(view.getByText("Earned")).toBeInTheDocument();
+    expect(view.getByText("Silver · 25 PRs")).toBeInTheDocument();
+    expect(view.getByText("25+ PRs in the last 12 months")).toBeInTheDocument();
+    const bar = view.getByRole("progressbar", { name: "Next tier: Gold" });
+    expect(bar).toHaveAttribute("aria-valuetext", "40 of 100 PRs");
+    expect(view.getByRole("link", { name: "View in badge guide" })).toHaveAttribute("href", "/docs#badge-pull-requests-2");
+  });
+
+  it("shows a single-tier badge without progress", async () => {
+    const { user } = await renderBoard(many);
+    await user.click(screen.getByRole("button", { name: /^Show 2 more badges/ }));
+    await user.click(within(dialog()).getByRole("button", { name: /Founding 100/ }));
+    expect(within(dialog()).getByText("Single-tier badge · Founding 100")).toBeInTheDocument();
+    expect(within(dialog()).queryByRole("progressbar")).toBeNull();
+    expect(dialog()).not.toHaveTextContent(/NaN|undefined/);
+  });
+
+  it("says when the top tier is reached", async () => {
+    const top = entry({ prs: 300, badges: [badge("pull-requests", 4, "250 PRs")] });
+    const { user } = await renderBoard(top);
+    await user.click(screen.getByRole("button", { name: "Legendary 250 PRs, details for @gaearon" }));
+    expect(within(dialog()).getByText("Top tier: there is nothing higher to reach.")).toBeInTheDocument();
+    expect(within(dialog()).queryByRole("progressbar")).toBeNull();
+  });
+
+  it("copes with a badge the app doesn't know", async () => {
+    const unknown = badge("mystery" as never, 1, "Mystery", "Something new");
+    const { user } = await renderBoard(entry({ badges: [unknown] }));
+    await user.click(screen.getByRole("button", { name: /^Bronze Mystery/ }));
+    expect(within(dialog()).getByText("Something new")).toBeInTheDocument();
+    expect(within(dialog()).queryByRole("link")).toBeNull();
+  });
+
+  it("lists the badges behind +N, opens each one and returns focus along the way", async () => {
+    const { user } = await renderBoard(many);
+    const more = screen.getByRole("button", { name: "Show 2 more badges for @gaearon" });
+    more.focus();
+    await user.keyboard("{Enter}");
+    for (const [item, heading] of [
+      [/Founding 100/, "Founding 100"],
+      [/First review/, "Reviewer"],
+    ] as const) {
+      await user.click(within(dialog()).getByRole("button", { name: item }));
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      expect(within(dialog()).getByRole("heading", { name: heading })).toBeInTheDocument();
+      const back = within(dialog()).getByRole("button", { name: "Back to more badges" });
+      expect(back).toHaveFocus();
+      await user.click(back);
+      expect(within(dialog()).getByRole("button", { name: item })).toHaveFocus();
+    }
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(more).toHaveFocus();
+  });
+
+  it("has no +N for exactly three badges", async () => {
+    await renderBoard(entry({ badges: badges.slice(0, 3) }));
+    expect(screen.queryByRole("button", { name: /more badge/ })).toBeNull();
+  });
+
+  it("shows new progress and keeps focus through a refresh, then returns to the badge", async () => {
+    const { user, refresh } = await renderBoard(many);
+    await user.click(prButton());
+    const guide = within(dialog()).getByRole("link", { name: "View in badge guide" });
+    guide.focus();
+    // Same badges and tiers, so the memoised row skips this update.
+    await refresh({ ...many, prs: 60 });
+    await waitFor(() => expect(within(dialog()).getByRole("progressbar")).toHaveAttribute("aria-valuetext", "60 of 100 PRs"));
+    expect(guide).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(prButton()).toHaveFocus();
+  });
+
+  it.each([
+    ["the +N button", ["pull-requests"], "button", "Show 1 more badge for @gaearon"],
+    ["the row's link", ["pull-requests", "reviews"], "link", /^Rank 3: /],
+  ] as const)("moves focus to %s when a refresh removes the badge", async (_, gone, role, name) => {
+    const { user, refresh } = await renderBoard(many);
+    await user.click(prButton());
+    await refresh({ ...many, prs: 0, reviews: 0, badges: badges.filter((b) => !(gone as readonly string[]).includes(b.id)) });
+    await waitFor(() => expect(within(dialog()).getByText("Locked")).toBeInTheDocument());
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole(role, { name })).toHaveFocus();
+  });
+
+  it("goes to the badge in the guide", async () => {
+    const { user } = await renderBoard(many);
+    await user.click(prButton());
+    await user.click(within(dialog()).getByRole("link", { name: "View in badge guide" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(window.location.pathname + window.location.hash).toBe("/docs#badge-pull-requests-2");
+  });
 });

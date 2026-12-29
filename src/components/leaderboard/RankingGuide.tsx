@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { BookOpen } from "lucide-react";
 import {
   BADGE_FAMILIES,
@@ -12,9 +12,12 @@ import {
   PULSE_PARTS,
   TIER_NAMES,
   contributionsForLevel,
+  type BadgeId,
   type BadgeTier,
 } from "../../lib/leaderboard";
 import { formatNumber } from "../../lib/format";
+import BadgeDetails from "./BadgeDetails";
+import { revealBadge, useBadgeDialog } from "./badgeDialog";
 import { Medal, Shape } from "./Medal";
 import { partValue } from "./partValue";
 
@@ -29,6 +32,14 @@ const PART_HELP: Record<string, string> = {
 
 /** The ranking guide: Pulse, leagues, titles and every badge with its tiers. */
 export default function RankingGuide() {
+  const dialog = useBadgeDialog<{ id: BadgeId; tier: BadgeTier }>();
+
+  // Arriving on /docs#badge-… (from the badge dialog, or a shared link).
+  useEffect(() => {
+    const anchor = window.location.hash.slice(1);
+    if (anchor.startsWith("badge-")) revealBadge(anchor);
+  }, []);
+
   return (
     <section className="lb-guide" id="how-it-works" aria-labelledby="lb-guide-title">
       <header className="lb-guide__head">
@@ -141,10 +152,19 @@ export default function RankingGuide() {
                     const tier = (f.thresholds.length === 1 ? 3 : i + 1) as BadgeTier;
                     return (
                       <li key={t}>
-                        <Medal id={f.id} icon={f.icon} tier={tier} size={26} />
-                        <span>
-                          <em>{TIER_NAMES[tier]}</em> {f.label(t)}
-                        </span>
+                        <button
+                          type="button"
+                          id={`badge-${f.id}-${tier}`}
+                          data-trigger={`badge-${f.id}-${tier}`}
+                          aria-haspopup="dialog"
+                          aria-label={`${f.name}: ${TIER_NAMES[tier]} ${f.label(t)}, details`}
+                          onClick={(e) => dialog.open({ id: f.id, tier }, e.currentTarget)}
+                        >
+                          <Medal id={f.id} icon={f.icon} tier={tier} size={26} />
+                          <span>
+                            <em>{TIER_NAMES[tier]}</em> {f.label(t)}
+                          </span>
+                        </button>
                       </li>
                     );
                   })}
@@ -154,6 +174,7 @@ export default function RankingGuide() {
           ))}
         </ul>
       </article>
+      <BadgeDetails open={!!dialog.target} selection={dialog.target} onClose={dialog.close} />
     </section>
   );
 }
