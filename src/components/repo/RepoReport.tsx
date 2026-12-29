@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import AnimatedValue from "../AnimatedValue";
+import { Check as CheckIcon, HelpCircle, Minus, X, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ErrorState from "../ErrorState";
@@ -16,7 +17,12 @@ import { programsForRepo } from "../../lib/programs";
 import { navigate } from "../../lib/router";
 import type { RepoInsights } from "../../lib/types";
 
-const STATUS_ICON: Record<Check["status"], string> = { good: "✓", ok: "~", bad: "✕", unknown: "?" };
+const STATUS: Record<Check["status"], { icon: LucideIcon; text: string }> = {
+  good: { icon: CheckIcon, text: "Passed" },
+  ok: { icon: Minus, text: "Partly" },
+  bad: { icon: X, text: "Failed" },
+  unknown: { icon: HelpCircle, text: "Unknown" },
+};
 
 export function ScoreRing({ score, verdict }: { score: number; verdict: string }) {
   const r = 52;
@@ -45,7 +51,7 @@ export function ScoreRing({ score, verdict }: { score: number; verdict: string }
   );
 }
 
-function VerdictCard({ a }: { a: Assessment }) {
+export function VerdictCard({ a }: { a: Assessment }) {
   return (
     <section className={`card-vignette repo-verdict repo-verdict--${a.verdict.id}`} aria-labelledby="verdict-title">
       <div className="repo-verdict__head">
@@ -58,25 +64,31 @@ function VerdictCard({ a }: { a: Assessment }) {
       </div>
 
       <ul className="repo-checks">
-        {a.checks.map((c) => (
-          <li key={c.id} className={`repo-check repo-check--${c.status}`}>
-            <span className="repo-check__icon" aria-hidden>
-              {STATUS_ICON[c.status]}
-            </span>
-            <div className="repo-check__body">
-              <div className="repo-check__row">
-                <strong>{c.label}</strong>
-                <span className="repo-check__pts">
-                  {c.points}/{c.max}
-                </span>
+        {a.checks.map((c) => {
+          const { icon: Icon, text } = STATUS[c.status];
+          return (
+            <li key={c.id} className={`repo-check repo-check--${c.status}`}>
+              <span className="repo-check__icon" aria-hidden>
+                <Icon size={15} strokeWidth={2.5} aria-hidden />
+              </span>
+              <div className="repo-check__body">
+                <div className="repo-check__row">
+                  <strong>
+                    <span className="sr-only">{text}: </span>
+                    {c.label}
+                  </strong>
+                  <span className="repo-check__pts">
+                    {c.points}/{c.max}
+                  </span>
+                </div>
+                <div className="repo-check__bar" aria-hidden>
+                  <span style={{ width: `${(c.points / c.max) * 100}%` }} />
+                </div>
+                <p>{c.detail}</p>
               </div>
-              <div className="repo-check__bar" aria-hidden>
-                <span style={{ width: `${(c.points / c.max) * 100}%` }} />
-              </div>
-              <p>{c.detail}</p>
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
 
       {a.warnings.length > 0 && (
