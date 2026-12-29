@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { authClient } from "../lib/authClient";
 import { onNavClick } from "../lib/navClick";
-import { fetchBoard, LEAGUE_LABELS, type RankedEntry } from "../lib/leaderboard";
+import { fetchBoard, LeaderboardApiError, LEAGUE_LABELS, type RankedEntry } from "../lib/leaderboard";
 
 const RANK_COLORS = ["var(--pl-orange)", "var(--pl-blue)", "var(--pl-ink)"];
 
@@ -66,7 +66,18 @@ export default function HeroBoard() {
           ))}
         </ol>
       ) : top.length === 0 ? (
-        <p className="hb-empty">{board.isError ? "The board is taking a break. Try again in a minute." : "No one's on the board yet. Be the first!"}</p>
+          <p className="hb-empty">
+            {board.isError ? "The board is taking a break. Try again in a minute." : "No one's on the board yet. Be the first!"}
+            {board.isError && !(board.error instanceof LeaderboardApiError && board.error.status === 503) && (
+              <>
+                {" "}
+                <button type="button" className="btn btn--sm" disabled={board.isFetching} onClick={() => void board.refetch()}>
+                  {board.isFetching && <Loader2 className="spin" size={14} aria-hidden />}
+                  Try again
+                </button>
+              </>
+            )}
+          </p>
       ) : (
         <ol className="hb-list">
           {top.map((e) => (

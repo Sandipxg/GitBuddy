@@ -385,7 +385,13 @@ export default function LeaderboardPage() {
           ) : notConfigured ? (
             <p className="lb-empty">The leaderboard isn't set up on this deployment yet.</p>
           ) : board.isError ? (
-            <p className="lb-empty">Couldn't load the leaderboard. It'll retry in a few seconds.</p>
+            <div className="lb-empty">
+              <p>Couldn't load the leaderboard. It'll retry in a few seconds.</p>
+              <button type="button" className="btn btn--sm" disabled={board.isFetching} onClick={() => void board.refetch()}>
+                {board.isFetching && <Loader2 className="spin" size={14} aria-hidden />}
+                Try again
+              </button>
+            </div>           
           ) : top.length === 0 && league ? (
             <p className="lb-empty">No one is in the {LEAGUE_LABELS[league]} league right now.</p>
           ) : top.length === 0 ? (

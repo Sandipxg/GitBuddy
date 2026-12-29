@@ -160,4 +160,17 @@ describe("LeaderboardPage", () => {
       expect(screen.getByTitle(`${TIER_NAMES[1]} · ${name}`)).toBeInTheDocument();
     }
   });
+
+  it("loads the rows after Try again", async () => {
+    const fail = async () => new Response("{}", { status: 500 });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [entry({})], total: 1 })))
+      .mockImplementationOnce(fail).mockImplementationOnce(fail).mockImplementationOnce(fail));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LeaderboardPage />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }, { timeout: 5000 }));
+    expect(await screen.findByRole("link", { name: /^Rank 3: / })).toBeInTheDocument();
+  }, 10_000);
 });
