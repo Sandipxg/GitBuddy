@@ -1,4 +1,4 @@
-import { Award, Check, Copy } from "lucide-react";
+import { AlertCircle, Award, Check, Copy } from "lucide-react";
 import AnimatedValue from "../components/AnimatedValue";
 import EmptyState from "../components/EmptyState";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -19,8 +19,7 @@ import type { ContributionsData } from "../lib/types";
 const PRS_SHOWN = 15;
 const TOP_REPOS = 8;
 
-
-function CopyMarkdownButton({ data }: { data: ContributionsData }) {
+export function CopyMarkdownButton({ data }: { data: ContributionsData }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timerRef = useRef<number | null>(null);
 
@@ -58,7 +57,9 @@ function CopyMarkdownButton({ data }: { data: ContributionsData }) {
     >
       {state === "copied" ? (
         <Check size={16} aria-hidden="true" />
-      ) : (
+      ): state === "failed" ? (
+  <AlertCircle size={16} aria-hidden="true" />
+) : (
         <Copy size={16} aria-hidden="true" />
       )}
       <span aria-live="polite">
