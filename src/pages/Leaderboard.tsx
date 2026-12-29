@@ -14,7 +14,6 @@ import {
   CHECK_AFTER_SIGN_IN,
   checkMyRank,
   fetchBoard,
-  isPeriod,
   LeaderboardApiError,
   LEAGUE_COLORS,
   LEAGUE_ICONS,
@@ -30,41 +29,26 @@ import {
 
 const LIMIT = 50;
 
-const PERIOD_META: Record<
-  Period,
-  { label: string; short: string; emptyBoard: string; emptyCardTitle: string; emptyCardBody: string; rankBoard: string }
-> = {
+const PERIOD_META: Record<Period, { label: string; short: string; emptyBoard: string; rankBoard: string }> = {
   week: {
     label: "Week",
     short: "7d",
     emptyBoard: "No one has checked in for the last 7 days yet. Check your rank to start this week's board.",
-    emptyCardTitle: "Not on this week's board yet",
-    emptyCardBody: "Refresh your rank to include your last 7 days of GitHub activity.",
     rankBoard: "this week's board",
   },
   month: {
     label: "Month",
     short: "30d",
     emptyBoard: "No one has checked in for the last 30 days yet. Check your rank to start this month's board.",
-    emptyCardTitle: "Not on this month's board yet",
-    emptyCardBody: "Refresh your rank to include your last 30 days of GitHub activity.",
     rankBoard: "this month's board",
   },
   year: {
     label: "Year",
     short: "12m",
     emptyBoard: "No one is on the board yet. Check your rank and be the first.",
-    emptyCardTitle: "Your card appears here",
-    emptyCardBody: "Check your rank to see your Pulse, league, badges and README card.",
     rankBoard: "the GitBuddy board",
   },
 };
-
-function readInitialPeriod(): Period {
-  if (typeof window === "undefined") return "year";
-  const raw = new URLSearchParams(window.location.search).get("period")?.trim().toLowerCase() ?? "";
-  return isPeriod(raw) ? raw : "year";
-}
 
 function PeriodTabs({ period, onChange }: { period: Period; onChange: (next: Period) => void }) {
   const refs = useRef<Record<Period, HTMLButtonElement | null>>({ week: null, month: null, year: null });
@@ -208,7 +192,7 @@ function GuideLink({ children }: { children: ReactNode }) {
   );
 }
 
-function LeagueFilter({ league }: { league: League | null }) {
+function LeagueFilter({ league, period }: { league: League | null; period: Period }) {
   return (
     <div className="lb-filter" role="group" aria-label="Filter by league">
       {[null, ...LEAGUES].map((l) => (
@@ -217,7 +201,12 @@ function LeagueFilter({ league }: { league: League | null }) {
           type="button"
           className="chip"
           aria-pressed={league === l}
-          onClick={() => navigate({ name: "leaderboard", league: l ?? undefined }, { replace: true, scroll: false })}
+          onClick={() =>
+            navigate(
+              { name: "leaderboard", league: l ?? undefined, period: period === "year" ? undefined : period },
+              { replace: true, scroll: false },
+            )
+          }
         >
           {l ? LEAGUE_LABELS[l] : "All"}
         </button>
@@ -230,24 +219,22 @@ export default function LeaderboardPage() {
   const qc = useQueryClient();
   const route = useRoute();
   const league = (route.name === "leaderboard" && route.league) || null;
+  const period: Period = (route.name === "leaderboard" && route.period) || "year";
   useDocumentTitle(league ? `${LEAGUE_LABELS[league]} league · Leaderboard` : "Leaderboard");
   const { data: session, error: sessionError } = authClient.useSession();
   // Sessions from before the login fix carry no GitHub login; they still count as signed in.
   const signedIn = !!session?.user;
   const login = (session?.user as { login?: string | null } | undefined)?.login || null;
-  const [period, setPeriod] = useState<Period>(readInitialPeriod);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [username, setUsername] = useState("");
   const [localError, setLocalError] = useState<LeaderboardApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
   const selectPeriod = (next: Period) => {
-    setPeriod(next);
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    if (next === "year") url.searchParams.delete("period");
-    else url.searchParams.set("period", next);
-    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    navigate(
+      { name: "leaderboard", league: league ?? undefined, period: next === "year" ? undefined : next },
+      { replace: true, scroll: false },
+    );
   };
   // Signed-in users see their own username in the field.
   const [prefilled, setPrefilled] = useState<string | null>(null);
@@ -469,7 +456,7 @@ export default function LeaderboardPage() {
               {board.dataUpdatedAt > 0 && <> · updated {formatRelative(new Date(board.dataUpdatedAt).toISOString())}</>}
             </span>
           </div>
-          <LeagueFilter league={league} />
+          <LeagueFilter league={league} period={period} />
 
           <div id="lb-board-panel" role="tabpanel" aria-labelledby={`lb-tab-${period}`}>
             {board.isPending ? (
@@ -485,7 +472,9 @@ export default function LeaderboardPage() {
             ) : board.isError ? (
               <p className="lb-empty">Couldn't load the leaderboard. It'll retry in a few seconds.</p>
             ) : top.length === 0 && league ? (
-              <p className="lb-empty">No one is in the {LEAGUE_LABELS[league]} league right now.</p>
+              <p className="lb-empty">
+                No one is in the {LEAGUE_LABELS[league]} league{period !== "year" ? ` on ${PERIOD_META[period].rankBoard}` : ""} right now.
+              </p>
             ) : top.length === 0 ? (
               <p className="lb-empty">{PERIOD_META[period].emptyBoard}</p>
             ) : (
