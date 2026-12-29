@@ -66,17 +66,17 @@ export default function HeroBoard() {
           ))}
         </ol>
       ) : top.length === 0 ? (
-          <p className="hb-empty">
-            {board.isError ? "The board is taking a break. Try again in a minute." : "No one's on the board yet. Be the first!"}
-            {board.isError && !(board.error instanceof LeaderboardApiError && board.error.status === 503) && (
-              <>
-                {" "}
-                <button type="button" className="btn btn--sm" disabled={board.isFetching} onClick={() => void board.refetch()}>
-                  {board.isFetching && <Loader2 className="spin" size={14} aria-hidden />}
-                  Try again
-                </button>
-              </>
-            )}
+        <p className="hb-empty">
+          {board.isError ? "The board is taking a break. Try again in a minute." : "No one's on the board yet. Be the first!"}
+          {board.isError && !(board.error instanceof LeaderboardApiError && board.error.status === 503) && (
+            <>
+              {" "}
+              <button type="button" className="btn btn--sm" disabled={board.isFetching} onClick={() => void board.refetch()}>
+                {board.isFetching && <Loader2 className="spin" size={14} aria-hidden />}
+                Try again
+              </button>
+            </>
+          )}
           </p>
       ) : (
         <ol className="hb-list">
