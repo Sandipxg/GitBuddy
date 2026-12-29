@@ -7,9 +7,9 @@ export default function RepoAuditPanel({ repos }: { repos: GitHubRepo[] }) {
 
   const metrics = [
     { label: "Original Projects", value: audit.originalityRate, color: "var(--accent-blue)", hint: "Repos that are not forks" },
-    { label: "Documentation Rate", value: audit.documentationRate, color: "#a371f7", hint: "Repos with a description" },
+    { label: "Documentation Rate", value: audit.documentationRate, color: "var(--purple)", hint: "Repos with a description" },
     { label: "Open Source Rate", value: audit.licenseRate, color: "var(--accent-green)", hint: "Repos with a licence" },
-    { label: "Homepage Rate", value: audit.homepageRate, color: "#db6d28", hint: "Repos with a homepage / live demo" },
+    { label: "Homepage Rate", value: audit.homepageRate, color: "var(--orange)", hint: "Repos with a homepage / live demo" },
   ];
 
   return (
