@@ -88,6 +88,9 @@
   font: inherit;
   font-size: 1rem;
 }
+.lb-form__field input:focus-visible {
+  outline: 0;
+}
 .lb-notice {
   color: var(--text-muted);
   font-size: 0.85rem;
