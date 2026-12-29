@@ -1,8 +1,28 @@
 import type { CheckResult, RankedEntry } from "../server/leaderboard";
+import type { League, Period } from "../server/scoring";
 import { authClient } from "./authClient";
 
-export { LEAGUE_COLORS, LEAGUE_LABELS, PERIODS, PULSE_PARTS, BADGE_RULES, isPeriod } from "../server/scoring";
-export type { Badge, BadgeId, League, Period } from "../server/scoring";
+export {
+  LEAGUES,
+  LEAGUE_MIN,
+  LEAGUE_COLORS,
+  LEAGUE_LABELS,
+  LEAGUE_BLURBS,
+  LEAGUE_ICONS,
+  LEVEL_TITLES,
+  PERIODS,
+  PULSE_PARTS,
+  BADGE_FAMILIES,
+  TIER_NAMES,
+  badgeProgress,
+  contributionsForLevel,
+  isPeriod,
+  nextLeague,
+  pulseBreakdown,
+  tierStates,
+} from "../server/scoring";
+export type { TierState } from "../server/scoring";
+export type { Badge, BadgeFamily, BadgeIcon, BadgeId, BadgeProgress, BadgeTier, League, Period, PulsePart } from "../server/scoring";
 export type { CheckResult, RankedEntry };
 
 export const SITE_URL = "https://gitbuddy-project.vercel.app";
@@ -49,12 +69,15 @@ export async function fetchBoard(
   limit = 50,
   user?: string | null,
   signal?: AbortSignal,
-  period: "week" | "month" | "year" = "year",
+  league?: League | null,
+  period: Period = "year",
 ): Promise<Board> {
-  const params = new URLSearchParams({ limit: String(limit) });
-  if (user) params.set("user", user);
-  if (period !== "year") params.set("period", period);
-  return parse<Board>(await fetch(`/api/leaderboard?${params.toString()}`, { signal }));
+  const q =
+    `limit=${limit}` +
+    `${user ? `&user=${encodeURIComponent(user)}` : ""}` +
+    `${league ? `&league=${league}` : ""}` +
+    `${period !== "year" ? `&period=${period}` : ""}`;
+  return parse<Board>(await fetch(`/api/leaderboard?${q}`, { signal }));
 }
 
 /**

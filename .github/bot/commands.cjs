@@ -50,6 +50,8 @@ module.exports = async ({ github, context, core }) => {
   const repo = context.repo;
   const { comment, issue } = context.payload;
   if (!comment || comment.user.type === "Bot") return;
+  // The bot's own comments (posted with the owner's token) are never commands.
+  if (/<!-- gitbuddy-bot:/.test(comment.body || "")) return;
   const login = comment.user.login;
   const isPR = Boolean(issue.pull_request);
   const maintainer = MAINTAINER.has(comment.author_association);

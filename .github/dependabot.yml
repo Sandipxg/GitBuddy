@@ -1,8 +1,10 @@
-# Weekly dependency updates. GitBuddy Bot auto-merges patch and minor updates once CI passes.
+# Weekly dependency updates into the contributors' branch. GitBuddy Bot auto-merges patch and
+# minor updates once CI passes.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    target-branch: Contributors-branch
     schedule:
       interval: weekly
       day: monday
@@ -14,6 +16,7 @@ updates:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
+    target-branch: Contributors-branch
     schedule:
       interval: weekly
     commit-message:

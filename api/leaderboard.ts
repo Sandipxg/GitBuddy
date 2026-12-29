@@ -2,7 +2,7 @@
 /**
  * Live leaderboard API, one Vercel function (D-017, D-018).
  *
- *   GET  /api/leaderboard?limit=10[&user=login] -> { top, total, me? }  (CDN-cached for 10 s)
+ *   GET  /api/leaderboard?limit=10[&user=login][&league=comet] -> { top, total, me? }  (CDN-cached for 10 s)
  *   POST /api/leaderboard            -> { entry, total, previousRank, checksLeft }
  *
  * Reading the board is public. Checking a rank requires GitHub sign-in. The
@@ -24,7 +24,7 @@
 import { createHash } from "node:crypto";
 import { checkRank, LeaderboardError, readBoard, type Store } from "../src/server/leaderboard.js";
 import { fetchActivityStats } from "../src/server/githubStats.js";
-import { isPeriod, type Period } from "../src/server/scoring.js";
+import { isPeriod, LEAGUES, parseLeague, type Period } from "../src/server/scoring.js";
 import { MemoryStore, NeonStore } from "../src/server/stores.js";
 import { sessionLogin } from "./auth.js";
 
@@ -71,13 +71,18 @@ export async function GET(req: Request): Promise<Response> {
   const params = new URL(req.url).searchParams;
   const limit = Number(params.get("limit") ?? 10);
   const user = (params.get("user") ?? "").trim().toLowerCase();
+  const wanted = params.get("league");
+  const league = parseLeague(wanted);
+  if (wanted && !league) {
+    return json(400, { error: "invalid_league", message: `Unknown league. Use one of: ${LEAGUES.join(", ")}.` });
+  }
   const rawPeriod = (params.get("period") ?? "").trim().toLowerCase();
   if (rawPeriod && !isPeriod(rawPeriod)) {
     return json(400, { error: "invalid_period", message: "Period must be week, month, or year." });
   }
   const period: Period = rawPeriod ? (rawPeriod as Period) : "year";
   try {
-    const board = await readBoard(s, limit, user || undefined, period);
+    const board = await readBoard(s, limit, user || undefined, league ?? undefined, period);
     return json(200, board, { "Cache-Control": "public, max-age=0, s-maxage=10, stale-while-revalidate=30" });
   } catch {
     return json(500, { error: "server_error", message: "Couldn't load the leaderboard." });

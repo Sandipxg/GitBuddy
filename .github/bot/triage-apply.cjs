@@ -26,7 +26,7 @@ module.exports = async ({ github, context, core }) => {
   if (triage.needsInfo) labels.push(config.labels.needsInfo);
   if (labels.length) await github.rest.issues.addLabels({ ...repo, issue_number: issue.number, labels: [...new Set(labels)] });
 
-  const reply = String(triage.reply || "").replace(/<!--[\s\S]*?-->/g, "").trim().slice(0, 4000);
+  const reply = L.cleanPosted(triage.reply, 4000);
   if (reply) await L.comment(github, repo, issue.number, reply, "triage");
   core.info(`Triaged #${issue.number}: ${labels.join(", ") || "no labels"}`);
 };

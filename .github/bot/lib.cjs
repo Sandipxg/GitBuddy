@@ -6,10 +6,20 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const BOT_LOGIN = "github-actions[bot]";
-const FOOTER = "\n\n---\n<sub>🤖 GitBuddy Bot · [how I work](https://github.com/Sandipxg/GitBuddy/blob/main/docs/Bot.md)</sub>";
 
 function loadConfig() {
   return JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8"));
+}
+
+// The bot posts with the owner's token when the BOT_TOKEN secret is set, so its comments
+// look like the owner's; otherwise as github-actions[bot]. config.footer adds an optional signature.
+const FOOTER = loadConfig().footer ? `\n\n---\n<sub>${loadConfig().footer}</sub>` : "";
+
+// Hidden markers are trusted only in comments by the bot account or the owner: anyone else could
+// paste a fake "<!-- gitbuddy-bot:review verdict=approve -->" into their own comment.
+function isTrusted(comment) {
+  const login = comment?.user?.login;
+  return login === BOT_LOGIN || login === loadConfig().owner;
 }
 
 // Hidden markers let the bot find its own comments again: <!-- gitbuddy-bot:kind key=value -->
@@ -38,9 +48,11 @@ function isConventionalTitle(title) {
 
 function linkedIssues(body) {
   const out = new Set();
+  // The PR template's hidden example ("<!-- e.g. Closes #123 -->") is not a real link; GitHub ignores it too.
+  body = String(body || "").replace(/<!--[\s\S]*?-->/g, "");
   const re = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)/gi;
   let m;
-  while ((m = re.exec(body || ""))) out.add(Number(m[1]));
+  while ((m = re.exec(body))) out.add(Number(m[1]));
   return [...out];
 }
 
@@ -137,12 +149,12 @@ async function ensureLabel(github, repo, name, color = "ededed", description = "
 
 async function ensureBotLabels(github, repo, config) {
   const L = config.labels;
-  await ensureLabel(github, repo, L.lgtm, "0e8a16", "GitBuddy Bot reviewed the latest commit and found no blocking problems");
-  await ensureLabel(github, repo, L.changesRequested, "d93f0b", "GitBuddy Bot asked for changes");
+  await ensureLabel(github, repo, L.lgtm, "0e8a16", "Reviewed: the latest commit has no blocking problems");
+  await ensureLabel(github, repo, L.changesRequested, "d93f0b", "Changes requested in review");
   await ensureLabel(github, repo, L.readyToMerge, "1d76db", "A maintainer approved: merge as soon as checks pass");
   await ensureLabel(github, repo, L.doNotMerge, "b60205", "Never auto-merge this pull request");
   await ensureLabel(github, repo, L.needsInfo, "fbca04", "Waiting for more information from the author");
-  await ensureLabel(github, repo, L.botIssue, "c5def5", "Issue suggested by GitBuddy Bot");
+  await ensureLabel(github, repo, L.botIssue, "c5def5", "Issue opened by the maintainer's assistant");
 }
 
 async function repoLabelNames(github, repo) {
@@ -153,7 +165,7 @@ async function repoLabelNames(github, repo) {
 // Create or update the single bot comment of a given kind on an issue/PR.
 async function upsertComment(github, repo, issue_number, kind, body, attrs = {}) {
   const comments = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number, per_page: 100 });
-  const mine = comments.find((c) => c.user?.login === BOT_LOGIN && parseMarker(c.body, kind));
+  const mine = comments.find((c) => isTrusted(c) && parseMarker(c.body, kind));
   const full = `${marker(kind, attrs)}\n${body}${FOOTER}`;
   if (mine) {
     if (mine.body !== full) await github.rest.issues.updateComment({ ...repo, comment_id: mine.id, body: full });
@@ -166,7 +178,7 @@ async function upsertComment(github, repo, issue_number, kind, body, attrs = {})
 async function deleteComment(github, repo, issue_number, kind) {
   const comments = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number, per_page: 100 });
   for (const c of comments) {
-    if (c.user?.login === BOT_LOGIN && parseMarker(c.body, kind)) {
+    if (isTrusted(c) && parseMarker(c.body, kind)) {
       await github.rest.issues.deleteComment({ ...repo, comment_id: c.id });
     }
   }
@@ -182,6 +194,48 @@ async function removeLabel(github, repo, issue_number, name) {
   });
 }
 
+// Should the bot answer this issue comment for the owner? Only contributors' comments that mention the
+// owner or ask a question; never commands, assignment requests, chatter or the bot's own comments.
+function shouldReply({ body, author, authorType, association }, owner) {
+  const text = String(body || "").trim();
+  if (authorType === "Bot" || author === owner) return { ok: false, why: "bot or owner" };
+  if (["OWNER", "MEMBER", "COLLABORATOR"].includes(association)) return { ok: false, why: "maintainer" };
+  if (/<!-- gitbuddy-bot:/.test(text)) return { ok: false, why: "bot comment" };
+  if (parseCommand(text) || isAssignRequest(text)) return { ok: false, why: "command or assignment request" };
+  const words = text.replace(/<[^>]+>|!\[[^\]]*\]\([^)]*\)/g, " ").replace(/@[\w-]+/g, " ").trim();
+  if (words.length < 20 || /^(thanks?|thank you|ty|ok(ay)?|sure|great|done|noted|got it)\b[\s\S]{0,40}$/i.test(words)) {
+    return { ok: false, why: "too short or just thanks" };
+  }
+  const mentionsOwner = new RegExp(`@${owner}\\b`, "i").test(text);
+  const asks = /\?/.test(words);
+  if (!mentionsOwner && !asks) return { ok: false, why: "no question and no mention of the owner" };
+  return { ok: true, why: mentionsOwner ? "mentions the owner" : "asks a question" };
+}
+
+// Text written by Claude is posted as the owner: strip hidden markers and break @claude mentions.
+function cleanPosted(text, max) {
+  return String(text || "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<!--/g, "") // what is left when markers were nested to survive the line above
+    .replace(/@claude/gi, "@\u200bclaude")
+    .trim()
+    .slice(0, max);
+}
+
+// The branch contributors' PRs go into. `main` is the owner's deployment branch.
+function contributionBranch(config, defaultBranch) {
+  return config.contributionBranch || defaultBranch;
+}
+
+// A contributor's PR opened against the default (deployment) branch is moved to the contribution
+// branch. The owner's own PRs and bot PRs are left where they are.
+function shouldRetarget(pr, config) {
+  const target = config.contributionBranch;
+  if (!target || pr.state !== "open") return false;
+  if (pr.user?.type === "Bot" || pr.user?.login === config.owner) return false;
+  return pr.base?.ref === pr.base?.repo?.default_branch && pr.base.ref !== target;
+}
+
 function readJson(file) {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -193,6 +247,7 @@ function readJson(file) {
 module.exports = {
   BOT_LOGIN,
   FOOTER,
+  isTrusted,
   loadConfig,
   marker,
   parseMarker,
@@ -216,4 +271,8 @@ module.exports = {
   comment,
   removeLabel,
   readJson,
+  shouldReply,
+  contributionBranch,
+  shouldRetarget,
+  cleanPosted,
 };

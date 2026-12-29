@@ -1,63 +1,24 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Award,
-  BookOpenCheck,
-  GitCompareArrows,
-  House,
+  ArrowUp,
+  Command,
+  Search,
   Menu,
-  Scale,
   Settings,
-  Sparkles,
-  Star,
-  Trophy,
-  UserRoundSearch,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import { buildPath, type Route } from "../lib/router";
 import { onNavClick } from "../lib/navClick";
 import BrandMark from "./BrandMark";
-import RateLimitIndicator from "./RateLimitIndicator";
+import CommandPalette from "./CommandPalette";
+import { NAV } from "./navItems";
 import SettingsDialog from "./SettingsDialog";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
 
-interface NavItem {
-  label: string;
-  icon: LucideIcon;
-  to: Route;
-  match: Route["name"][];
-}
-
-/** Rail groups; a divider separates them. */
-const NAV: { title: string; items: NavItem[] }[] = [
-  {
-    title: "Home",
-    items: [
-      { label: "Home", icon: House, to: { name: "home" }, match: ["home"] },
-      { label: "Leaderboard", icon: Trophy, to: { name: "leaderboard" }, match: ["leaderboard"] },
-    ],
-  },
-  {
-    title: "Profiles",
-    items: [
-      { label: "Analyze profile", icon: UserRoundSearch, to: { name: "analyze", username: null }, match: ["analyze"] },
-      { label: "Compare profiles", icon: Scale, to: { name: "compare", first: null, second: null }, match: ["compare"] },
-      { label: "My contributions", icon: Award, to: { name: "contributions", username: null }, match: ["contributions"] },
-    ],
-  },
-  {
-    title: "Open source",
-    items: [
-      { label: "Repo Buddy", icon: Sparkles, to: { name: "repo", owner: null, repo: null }, match: ["repo"] },
-      { label: "Compare repos", icon: GitCompareArrows, to: { name: "repoCompare", first: null, second: null }, match: ["repoCompare"] },
-      { label: "Programs", icon: BookOpenCheck, to: { name: "programs", id: null, org: null }, match: ["programs"] },
-    ],
-  },
-];
-
 /** Section and page names for the top bar breadcrumb. */
 function crumbs(route: Route): string[] {
+  if (route.name === "card") return ["Shared card", `@${route.username}`];
   for (const group of NAV) {
     const item = group.items.find((i) => i.match.includes(route.name));
     if (item) return group.title === item.label ? [item.label] : [group.title, item.label];
@@ -99,15 +60,6 @@ function Rail({ route, onNavigate, onSettings }: RailProps) {
       </nav>
 
       <div className="rail__footer">
-        <a
-          className="rail__link"
-          href="https://github.com/Sandipxg/GitBuddy"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Star size={19} strokeWidth={1.8} aria-hidden />
-          <span className="rail__label">Star on GitHub</span>
-        </a>
         <button type="button" className="rail__link" onClick={onSettings}>
           <Settings size={19} strokeWidth={1.8} aria-hidden />
           <span className="rail__label">Settings</span>
@@ -117,17 +69,55 @@ function Rail({ route, onNavigate, onSettings }: RailProps) {
   );
 }
 
+const BACK_TO_TOP_THRESHOLD = 800;
+
 export default function AppShell({ route, children }: { route: Route; children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const isMacPlatform =
+    typeof navigator !== "undefined" &&
+    /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
   const trail = crumbs(route);
 
+  // Show the back-to-top button after scrolling past one screen.
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > BACK_TO_TOP_THRESHOLD);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    const reducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+  };
+
+  // Close the drawer on Escape.
   useEffect(() => {
     if (!drawerOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawerOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
+
+  // Open the command palette with Ctrl+K / ⌘K.
+  // Guard: do nothing when the user is typing inside an input, textarea, select
+  // or any contenteditable element — the shortcut must not steal keystrokes.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (settingsOpen || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k") return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (!paletteOpen && target?.closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+      setPaletteOpen((v) => !v);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [paletteOpen, settingsOpen]);
 
   const openSettings = () => {
     setDrawerOpen(false);
@@ -164,7 +154,21 @@ export default function AppShell({ route, children }: { route: Route; children: 
           ))}
         </ol>
         <div className="topbar__actions">
-          <RateLimitIndicator onClick={openSettings} showLabel />
+          <button
+            type="button"
+            className="icon-button cmd-palette-trigger"
+            aria-label={paletteOpen ? "Close command palette" : "Open command palette"}
+            aria-expanded={paletteOpen}
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+k Meta+k"
+            onClick={() => setPaletteOpen((open) => !open)}
+          >
+            <Search className="cmd-palette-trigger__search" size={17} aria-hidden />
+            {isMacPlatform && <Command className="cmd-palette-trigger__cmd" size={15} aria-hidden />}
+            <span className="cmd-palette-trigger__hint" aria-hidden>
+              {isMacPlatform ? "K" : "Ctrl K"}
+            </span>
+          </button>
           <ThemeToggle />
           <UserMenu onSettings={openSettings} />
         </div>
@@ -178,7 +182,19 @@ export default function AppShell({ route, children }: { route: Route; children: 
       <main id="main" className="shell__main">
         {children}
       </main>
+      <button
+        type="button"
+        className={`back-to-top${showBackToTop ? " is-visible" : ""}`}
+        aria-label="Back to top"
+        aria-hidden={!showBackToTop || drawerOpen}
+        tabIndex={showBackToTop && !drawerOpen ? undefined : -1}
+        data-pdf-hide
+        onClick={scrollToTop}
+      >
+        <ArrowUp size={18} strokeWidth={2} aria-hidden />
+      </button>
       {settingsOpen && <SettingsDialog open onClose={() => setSettingsOpen(false)} />}
+      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
     </div>
   );
 }

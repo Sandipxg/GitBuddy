@@ -3,7 +3,7 @@
 Neon Postgres (project `gitbuddy`, region `aws-us-east-1`, Postgres 17), used only by the live leaderboard ([D-017](./Decisions.md#d-017--live-leaderboard-on-neon-postgres)). Sign-in still needs no database (D-013).
 
 - **Connection:** `DATABASE_URL` (pooled connection string) on Vercel → Production. Accessed over HTTP with `@neondatabase/serverless`.
-- **Migrations:** plain SQL files in [`db/migrations/`](../db/migrations), applied in order. Every statement is idempotent (`create … if not exists`). Applied so far: `001_leaderboard.sql`, `002_leaderboard_activity.sql`, `003_leaderboard_pulse.sql`, `004_leaderboard_periods.sql`.
+- **Migrations:** plain SQL files in [`db/migrations/`](../db/migrations), applied in order. Every statement is idempotent (`create … if not exists`). Applied so far: `001_leaderboard.sql`, `002_leaderboard_activity.sql`, `003_leaderboard_pulse.sql`, `004_card_prefs.sql`, `005_leaderboard_periods.sql`.
 
 ## Schema
 
@@ -22,22 +22,22 @@ erDiagram
     int prs "last 12 months"
     int reviews "last 12 months"
     int repos "committed to, last 12 months"
-    real week_score "nullable, 7-day Pulse (004)"
-    int week_active_days "nullable, 0..7 (004)"
-    int week_longest_streak "nullable, 7d (004)"
-    int week_contributions "nullable, 7d (004)"
-    int week_commits "nullable, 7d (004)"
-    int week_prs "nullable, 7d (004)"
-    int week_reviews "nullable, 7d (004)"
-    int week_repos "nullable, 7d (004)"
-    real month_score "nullable, 30-day Pulse (004)"
-    int month_active_days "nullable, 0..30 (004)"
-    int month_longest_streak "nullable, 30d (004)"
-    int month_contributions "nullable, 30d (004)"
-    int month_commits "nullable, 30d (004)"
-    int month_prs "nullable, 30d (004)"
-    int month_reviews "nullable, 30d (004)"
-    int month_repos "nullable, 30d (004)"
+    real week_score "nullable, 7-day Pulse (005)"
+    int week_active_days "nullable, 0..7 (005)"
+    int week_longest_streak "nullable, 7d (005)"
+    int week_contributions "nullable, 7d (005)"
+    int week_commits "nullable, 7d (005)"
+    int week_prs "nullable, 7d (005)"
+    int week_reviews "nullable, 7d (005)"
+    int week_repos "nullable, 7d (005)"
+    real month_score "nullable, 30-day Pulse (005)"
+    int month_active_days "nullable, 0..30 (005)"
+    int month_longest_streak "nullable, 30d (005)"
+    int month_contributions "nullable, 30d (005)"
+    int month_commits "nullable, 30d (005)"
+    int month_prs "nullable, 30d (005)"
+    int month_reviews "nullable, 30d (005)"
+    int month_repos "nullable, 30d (005)"
     int checks "times this account checked its rank"
     timestamptz first_checked_at "tie-breaker"
     timestamptz last_checked_at
@@ -63,7 +63,7 @@ erDiagram
 
 ## Ranking: GitBuddy Pulse
 
-In `src/server/scoring.ts` ([D-018](./Decisions.md#d-018--gitbuddy-pulse-leagues-and-badges), [D-020](./Decisions.md#d-020--weekly-and-monthly-leaderboard-boards)). Boards exist for `year` (last 12 months, default), `month` (last 30 days) and `week` (last 7 days). On every read the server loads all entries, filters out stale rows for shorter boards (`last_checked_at` older than 7 days for `week`, 30 days for `month`), and computes:
+In `src/server/scoring.ts` ([D-018](./Decisions.md#d-018--gitbuddy-pulse-leagues-and-badges), [D-029](./Decisions.md#d-029--weekly-and-monthly-leaderboard-boards)). Boards exist for `year` (last 12 months, default), `month` (last 30 days) and `week` (last 7 days). On every read the server loads all entries, filters out stale rows for shorter boards (`last_checked_at` older than 7 days for `week`, 30 days for `month`), and computes:
 
 1. **Pulse (0–100):** six parts, each worth `points × value / (value + half)`.
 
@@ -79,9 +79,35 @@ In `src/server/scoring.ts` ([D-018](./Decisions.md#d-018--gitbuddy-pulse-leagues
    Pulse is absolute: it doesn't depend on anyone else on the board.
 2. **Rank:** Pulse desc, then contributions desc, then who joined first, then login.
 3. **League:** Spark 0, Flame 15, Blaze 30, Comet 50, Nova 65, Supernova 80.
-4. **Level:** `floor(sqrt(contributions / 10)) + 1` (always from 12-month contributions).
-5. **Badges (11):** Podium (top 3 on the active period's board), Top 10 (top 10 on the active period's board), plus 9 yearly milestone badges (Marathon, Every Week, Commit Machine, PR Pro, Reviewer, Explorer, Centurion, On Fire, First PR) from 12-month stats.
+4. **Level and title:** level = `floor(sqrt(contributions / 10)) + 1` (always from 12-month contributions). Titles (D-022): Newcomer (1), Apprentice (2), Contributor (4), Builder (7), Veteran (11), Expert (15), Legend (20+).
+5. **Join order:** position by `first_checked_at` (1 = first to join), for the Founding 100 badge.
+6. **Badges (10 families, D-022, D-023):** each shows the highest tier earned: Bronze, Silver, Gold or Legendary. Highest tier first, then family order. On `week` and `month` boards, **Top of the board** reflects the rank on the active period's board, while the other 9 families remain based on 12-month / global stats.
+
+| Badge | Icon | Bronze | Silver | Gold | Legendary |
+|---|---|---|---|---|---|
+| Top of the board | trophy | top 25 | top 10 | top 3 (Podium) | #1 |
+| Pull requests | git-pull-request | 1 | 25 | 100 | 250 |
+| Streak (best run) | flame | 7 days | 30 days | 100 days | 200 days |
+| Regular (active weeks) | calendar-check | 13 | 26 | 48 | 52 (every week) |
+| Commits | git-commit | 100 | 500 | 2,000 | 5,000 |
+| Reviewer | eye | 1 | 10 | 50 | 200 |
+| Explorer (repositories) | folder-git | 5 | 15 | 40 | 100 |
+| Contributions | sprout | 100 | 500 | 2,000 | 5,000 |
+| On fire (streak running now) | zap | 3 days | 7 days | 30 days | 100 days |
+| Founding 100 | rocket | | | first 100 to join | |
+
+Thresholds were set from the real board on 2026-12-28 (median: 17 PRs, 334 commits, 0 reviews, 18 repos, 10-day best streak), so most people earn a few bronze badges on day one and gold stays rare.
 
 Reading all rows is fine for thousands of entries; past that, cache the ranked board or precompute it on a schedule.
 
-Migrations 002 and 003 each cleared the board, because the stored activity changed meaning; migration 004 is **additive** and keeps all existing rows valid for `year` (with `week_*` / `month_*` nullable until a user re-checks).
+Migrations 002 and 003 each cleared the board, because the stored activity changed meaning; migration 005 is **additive** and keeps all existing rows valid for `year` (with `week_*` / `month_*` nullable until a user re-checks).
+
+
+## `card_prefs` (D-028)
+| Column | Type | Notes |
+|---|---|---|
+| login | text, primary key | references `leaderboard_entries.login`, deleted with it |
+| prefs | jsonb | `{ color, theme, badges, stats }`, validated by `src/server/cardPrefs.ts` |
+| updated_at | timestamptz | |
+
+Migration: `db/migrations/004_card_prefs.sql`.

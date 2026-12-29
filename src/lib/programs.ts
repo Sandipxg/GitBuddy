@@ -8,7 +8,7 @@
  * eligibility, the current list of participating organizations).
  */
 
-import { Cloud, Code2, Feather, Flame, Flower2, Globe, Sprout, Sun, type LucideIcon } from "lucide-react";
+import { Award, Cloud, Code2, Compass, Feather, Flame, Flower2, Globe, HeartHandshake, Snowflake, Sprout, Sun, type LucideIcon } from "lucide-react";
 
 export interface ProgramLink {
   label: string;
@@ -33,10 +33,17 @@ export interface Program {
   /** Organizations shown as chips; each opens its own organization view. */
   orgs?: { login: string; name?: string }[];
   orgsTitle?: string;
+  /** True when `orgs` only lists past participants and must not claim current membership. */
+  orgsArePast?: boolean;
   /** Extra caveat shown on the program page. */
   note?: string;
   /** Repo topics that mark membership (for "Part of" badges on repo reports). */
   topics?: RegExp;
+  /**
+   * Only list projects that have open good first issues. Used for topic-based
+   * programs, where anyone can add the topic (awesome-lists, personal repos).
+   */
+  beginnerReposOnly?: boolean;
 }
 
 /** Labels most projects use for newcomer issues (GitHub search OR syntax). */
@@ -86,6 +93,26 @@ export const GSOC_PAST_ORGS = [
 
 export const PROGRAMS: Program[] = [
   {
+    id: "swoc",
+    name: "Social Winter of Code",
+    short: "SWoC",
+    icon: Snowflake,
+    color: "var(--cyan)",
+    kind: "Program",
+    tagline: "A winter open-source program for beginners, with points for merged PRs.",
+    description:
+      "Season 7 runs through the winter of 2026–27: registrations close on 31 December 2026 and coding runs from 1 January to 30 March 2027. Selected projects label issues by difficulty, and merged pull requests earn points on the SWoC leaderboard. GitBuddy is one of the selected projects.",
+    links: [
+      { label: "Official site", url: "https://www.swoc.in/" },
+      { label: "GitBuddy's SWoC issues", url: "https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3ASWoC27" },
+      { label: "How to take part here", url: "https://github.com/Sandipxg/GitBuddy/blob/main/docs/SWOC.md" },
+    ],
+    repoScope: "topic:swoc,swoc27,swoc2026,social-winter-of-code",
+    issueScope: 'label:SWoC27,swoc,swoc27,swoc2026,swoc-2026,"social winter of code"',
+    note: "Register on swoc.in before you start, and comment on an issue to get it assigned. Points only count for issues assigned to you.",
+    topics: /^(swoc|social-winter-of-code)/,
+  },
+  {
     id: "gsoc",
     name: "Google Summer of Code",
     short: "GSoC",
@@ -101,11 +128,13 @@ export const PROGRAMS: Program[] = [
       { label: "Contributor guide", url: "https://google.github.io/gsocguides/student/" },
     ],
     repoScope: "topic:gsoc",
-    issueScope: 'label:gsoc,"google summer of code",gsoc2025,gsoc2026',
+    issueScope: 'label:gsoc,"google summer of code",gsoc2026,gsoc2027',
     orgs: GSOC_PAST_ORGS,
     orgsTitle: "Organizations that mentored in past editions",
+    orgsArePast: true,
     note: "The list of organizations changes every year. Check the official site for this year's participants.",
     topics: /^(gsoc|google-summer-of-code)/,
+    beginnerReposOnly: true,
   },
   {
     id: "gssoc",
@@ -120,10 +149,11 @@ export const PROGRAMS: Program[] = [
     links: [
       { label: "Official site", url: "https://gssoc.girlscript.tech/" },
     ],
-    repoScope: "topic:gssoc",
-    issueScope: "label:gssoc,gssoc24,gssoc25,gssoc-ext,GSSoC24,GSSoC25",
+    repoScope: "topic:gssoc,gssoc26,gssoc2026",
+    issueScope: "label:gssoc,gssoc26,gssoc2026,GSSoC26,GSSoC2026,gssoc-26,gssoc-ext,gssoc25,GSSoC25",
     note: "Issues usually need to be assigned by a project admin first. Comment on the issue and wait for assignment.",
     topics: /^gssoc/,
+    beginnerReposOnly: true,
   },
   {
     id: "cncf",
@@ -161,6 +191,7 @@ export const PROGRAMS: Program[] = [
     repoScope: "topic:hacktoberfest",
     issueScope: "label:hacktoberfest",
     topics: /^hacktoberfest/,
+    beginnerReposOnly: true,
   },
   {
     id: "apache",
@@ -196,6 +227,7 @@ export const PROGRAMS: Program[] = [
     repoScope: "topic:first-timers-only",
     issueScope: 'label:"first-timers-only","first timers only","first-timer"',
     topics: /^(first-timers|beginner-friendly)/,
+    beginnerReposOnly: true,
   },
   {
     id: "mozilla",
@@ -231,6 +263,63 @@ export const PROGRAMS: Program[] = [
     repoScope: "org:python org:pypa",
     issueScope: `label:${BEGINNER_LABELS},"easy" org:python org:pypa`,
   },
+  {
+    id: "lfx-mentorship",
+    name: "LFX Mentorship",
+    short: "LFX",
+    icon: Compass,
+    color: "var(--teal)",
+    kind: "Program",
+    tagline: "Paid, mentored open-source terms hosted by the Linux Foundation.",
+    description:
+      "Mentees work with maintainers from Linux Foundation and CNCF projects across Spring, Summer and Fall terms. Strong applications usually start with a few merged pull requests beforehand.",
+    links: [
+      { label: "Official portal", url: "https://mentorship.lfx.linuxfoundation.org/" },
+      { label: "Mentee guide", url: "https://docs.linuxfoundation.org/lfx/mentorship/mentee-guide" },
+    ],
+    repoScope: "topic:lfx-mentorship",
+    issueScope: 'label:lfx-mentorship,"lfx mentorship",lfx',
+    note: "Terms run three times a year (Spring, Summer and Fall). Check the official portal for current projects and application dates.",
+    topics: /^lfx-mentorship/,
+  },
+  {
+    id: "outreachy",
+    name: "Outreachy",
+    short: "Outreachy",
+    icon: HeartHandshake,
+    color: "var(--purple)",
+    kind: "Program",
+    tagline: "Paid remote open-source internships for underrepresented people in tech.",
+    description:
+      "Outreachy runs twice-yearly three-month internships with open-source and open-science communities. Applicants make initial contributions during the application period before submitting a final application.",
+    links: [
+      { label: "Official site", url: "https://www.outreachy.org/" },
+      { label: "Applicant guide", url: "https://www.outreachy.org/docs/applicant/" },
+    ],
+    repoScope: "topic:outreachy",
+    issueScope: 'label:outreachy,"outreachy-2025","outreachy-2026","outreachy-2027"',
+    note: "Participating communities change each round (May and December). Check the official site for eligibility and current projects.",
+    topics: /^outreachy/,
+  },
+  {
+    id: "mlh-fellowship",
+    name: "MLH Fellowship",
+    short: "MLH",
+    icon: Award,
+    color: "var(--cyan)",
+    kind: "Program",
+    tagline: "A 12-week remote internship alternative contributing to real open-source projects.",
+    description:
+      "Fellows collaborate in small pods with mentors on partner open-source repositories across Open Source, Software Engineering and Site Reliability tracks.",
+    links: [
+      { label: "Official site", url: "https://fellowship.mlh.io/" },
+      { label: "Open Source track", url: "https://fellowship.mlh.io/programs/open-source" },
+    ],
+    repoScope: "org:MLH-Fellowship",
+    issueScope: 'label:mlh-fellowship,"mlh fellowship",mlh',
+    note: "Partner repositories vary by batch. Check the official site for upcoming cohorts and application deadlines.",
+    topics: /^mlh-fellowship/,
+  },
 ];
 
 export function findProgram(id: string | null | undefined): Program | undefined {
@@ -245,14 +334,20 @@ export function orgProgramScope(login: string): { repoScope: string; issueScope:
   return { repoScope: `org:${login}`, issueScope: `label:${BEGINNER_LABELS} org:${login}` };
 }
 
-/** Repository search for a program: active, not archived, sorted by stars by the caller. */
-export function programRepoQuery(scope: string, now = Date.now(), activeWithinDays = 180): string {
-  return `${scope} archived:false pushed:>=${sinceDate(activeWithinDays, now)}`;
+/**
+ * Repository search for a program: active, not archived, sorted by stars by the
+ * caller. With `beginnerOnly`, only repositories with open good first issues.
+ */
+export function programRepoQuery(scope: string, now = Date.now(), activeWithinDays = 180, beginnerOnly = false): string {
+  return `${scope} archived:false pushed:>=${sinceDate(activeWithinDays, now)}${beginnerOnly ? " good-first-issues:>=1" : ""}`;
 }
 
-/** Open, unassigned issues for a program. */
-export function programIssueQuery(scope: string): string {
-  return `is:issue is:open no:assignee archived:false ${scope}`;
+/**
+ * Open, unassigned issues for a program that someone touched in the last six
+ * months. Older ones are usually abandoned, and they crowded out live issues.
+ */
+export function programIssueQuery(scope: string, now = Date.now(), activeWithinDays = 180): string {
+  return `is:issue is:open no:assignee archived:false updated:>=${sinceDate(activeWithinDays, now)} ${scope}`;
 }
 
 /** Programs a repository visibly belongs to (by topic or owner organization). */
@@ -260,7 +355,7 @@ export function programsForRepo(fullName: string, topics: string[]): Program[] {
   const owner = fullName.split("/")[0].toLowerCase();
   return PROGRAMS.filter((p) => {
     if (p.topics && topics.some((t) => p.topics!.test(t))) return true;
-    if (p.id === "gsoc") return false; // past participation isn't proof of current membership
+    if (p.orgsArePast) return false;
     if (p.orgs?.some((o) => o.login.toLowerCase() === owner)) return true;
     const scopeOrgs = [...p.repoScope.matchAll(/org:([\w.-]+)/g)].map((m) => m[1].toLowerCase());
     return scopeOrgs.includes(owner);

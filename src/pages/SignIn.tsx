@@ -7,10 +7,11 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { signInWithGithub } from "../lib/authClient";
 import { onNavClick } from "../lib/navClick";
 import { safeNextPath } from "../lib/router";
+import { sharedTarget } from "../lib/shareTarget";
 import { useDocumentTheme } from "../hooks/useDocumentTheme";
 
 const Aurora = lazy(() => import("../components/reactbits/Aurora/Aurora"));
-const AURORA = { dark: ["#5b21b6", "#22d3ee", "#8b5cf6"], light: ["#c4b5fd", "#a5f3fc", "#ddd6fe"] };
+const AURORA = { dark: ["#b83a0c", "#2449e0", "#ff5a1f"], light: ["#ffc2a6", "#c3cdff", "#ffe0d2"] };
 import { useAuthStore } from "../stores/auth";
 
 const ERRORS: Record<string, string> = {
@@ -33,6 +34,8 @@ export default function SignIn({ next, unavailable = false, problem = null }: Pr
   const params = new URLSearchParams(window.location.search);
   const target = next ?? safeNextPath(params.get("next"));
   const errorCode = params.get("error");
+  // Opened from a shared link: say what's behind the sign-in, so it doesn't look like a dead end.
+  const shared = sharedTarget(target);
   const theme = useDocumentTheme();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -70,9 +73,26 @@ export default function SignIn({ next, unavailable = false, problem = null }: Pr
 
       <main className="signin__main" id="main">
         <div className="signin__card">
-          <BrandMark size={44} />
-          <h1>Sign in to continue</h1>
-          <p className="signin__lead">Use your GitHub account to analyze profiles, check repositories and find issues to work on.</p>
+          {shared ? (
+            <div className="signin__shared">
+              <span className="signin__avatars" aria-hidden>
+                {shared.accounts.map((a) => (
+                  <img key={a} src={`https://github.com/${encodeURIComponent(a)}.png?size=96`} alt="" width={48} height={48} referrerPolicy="no-referrer" />
+                ))}
+              </span>
+              <p>
+                Someone shared <strong>{shared.label}</strong> with you.
+              </p>
+            </div>
+          ) : (
+            <BrandMark size={44} />
+          )}
+          <h1>{shared ? "Sign in to see it" : "Sign in to continue"}</h1>
+          <p className="signin__lead">
+            {shared
+              ? "One click with GitHub and it opens right away. Signing in gives you your own GitHub API allowance, so the analysis loads fast."
+              : "Use your GitHub account to analyze profiles, check repositories and find issues to work on."}
+          </p>
 
           {unavailable ? (
             <div className="signin__notice" role="alert">

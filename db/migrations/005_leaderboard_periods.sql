@@ -1,7 +1,7 @@
--- 004: weekly and monthly leaderboard boards (D-020).
+-- 005: weekly and monthly leaderboard boards (D-029).
 -- Additive: unlike 002 and 003, this does NOT clear leaderboard_entries.
 -- Existing rows stay valid for the yearly board and populate week/month
--- columns on their next rank check. Apply once, after 003.
+-- columns on their next rank check. Apply once, after 004.
 
 alter table leaderboard_entries
   add column if not exists week_score           real    check (week_score is null or (week_score >= 0 and week_score <= 100)),

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { motion } from "motion/react";
 import { useGithubProfile } from "../hooks/useGithubProfile";
 import { useExportableAvatarSrc } from "../hooks/useExportableAvatarSrc";
+import { normalizedScore } from "../lib/analytics";
 import { COMPARE_METRICS, compareValues, tally, winner, type Side } from "../lib/compare";
 import { formatDate, formatNumber } from "../lib/format";
 import type { GitHubProfile } from "../lib/types";
@@ -62,8 +63,10 @@ function ProfileSummary({
           followers
         </span>
         <span>
-          <strong>{formatNumber(score)}</strong>
-          score
+          <strong>{normalizedScore(score)} / 100</strong>
+          <span className="compare-score-label">
+            score<span className="compare-score-pts"> ({formatNumber(score)} pts)</span>
+          </span>
         </span>
       </div>
 
@@ -163,24 +166,31 @@ export default function ComparisonMetrics({ usernames, onExportReady }: Props) {
         {COMPARE_METRICS.map((metric) => {
           const value1 = a[metric.key];
           const value2 = b[metric.key];
-          const max = Math.max(value1, value2, 1);
+          const isScore = metric.key === "score";
+          const max = isScore ? 100 : Math.max(value1, value2, 1);
+          const bar1 = isScore ? normalizedScore(value1) : value1;
+          const bar2 = isScore ? normalizedScore(value2) : value2;
           const w = metric.key === "following" ? "tie" : winner(value1, value2);
 
           return (
             <div className={`compare-row ${"featured" in metric ? "compare-row--featured" : ""}`} key={metric.key}>
               <div className={`compare-value ${w === "first" ? "is-leader" : ""}`}>
-                <strong>{formatNumber(value1)}</strong>
+                <strong title={isScore ? `${formatNumber(value1)} pts` : undefined}>
+                  {isScore ? `${normalizedScore(value1)} / 100` : formatNumber(value1)}
+                </strong>
                 <div className="compare-bar compare-bar--left">
-                  <span style={{ width: `${(value1 / max) * 100}%` }}></span>
+                  <span style={{ width: `${(bar1 / max) * 100}%` }}></span>
                 </div>
               </div>
 
               <div className="compare-label">{metric.label}</div>
 
               <div className={`compare-value ${w === "second" ? "is-leader" : ""}`}>
-                <strong>{formatNumber(value2)}</strong>
+                <strong title={isScore ? `${formatNumber(value2)} pts` : undefined}>
+                  {isScore ? `${normalizedScore(value2)} / 100` : formatNumber(value2)}
+                </strong>
                 <div className="compare-bar compare-bar--right">
-                  <span style={{ width: `${(value2 / max) * 100}%` }}></span>
+                  <span style={{ width: `${(bar2 / max) * 100}%` }}></span>
                 </div>
               </div>
             </div>
