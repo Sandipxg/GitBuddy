@@ -77,7 +77,7 @@ export default function HeroBoard() {
               </button>
             </>
           )}
-          </p>
+        </p>
       ) : (
         <ol className="hb-list">
           {top.map((e) => (
