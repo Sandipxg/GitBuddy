@@ -2,10 +2,9 @@ import { useEffect, useMemo } from "react";
 import AnimatedValue from "../AnimatedValue";
 import { Check as CheckIcon, HelpCircle, Minus, X, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import ActivityChart from "./ActivityChart";
 import ErrorState from "../ErrorState";
 import Skeleton from "../Skeleton";
-import { chartTooltipStyle } from "../chartStyles";
 import { useRepoInsights, useRepoSearch } from "../../hooks/useRepoInsights";
 import { assessRepo, BEGINNER_LABEL_RE, buildSimilarReposQuery, filterSimilarRepos, languageShares, type Assessment, type Check } from "../../lib/repoBuddy";
 import RepoResultCard from "./RepoResultCard";
@@ -99,32 +98,6 @@ export function VerdictCard({ a }: { a: Assessment }) {
         </ul>
       )}
     </section>
-  );
-}
-
-function ActivityChart({ a }: { a: Assessment }) {
-  const total = a.activity.weekly.reduce((s, w) => s + w.commits, 0);
-  return (
-    <div className="card-vignette repo-panel">
-      <h3>Commit activity</h3>
-      <p className="repo-panel__sub">
-        Commits per week on the default branch, last 12 weeks
-        {a.activity.commits90dCapped ? " (latest 100 commits shown)" : ""}.
-      </p>
-      {total === 0 ? (
-        <p className="empty-panel-message">No commits in the last 12 weeks.</p>
-      ) : (
-        <ResponsiveContainer width="100%" height={200}>
-          <BarChart data={a.activity.weekly} margin={{ top: 8, right: 8, left: -28, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} vertical={false} />
-            <XAxis dataKey="week" tick={{ fill: "var(--text-muted)", fontSize: 11 }} tickLine={false} axisLine={false} interval={1} />
-            <YAxis tick={{ fill: "var(--text-muted)", fontSize: 11 }} tickLine={false} axisLine={false} allowDecimals={false} />
-            <Tooltip contentStyle={chartTooltipStyle} cursor={{ fill: "rgba(127,127,127,0.08)" }} />
-            <Bar dataKey="commits" name="Commits" fill="var(--accent)" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      )}
-    </div>
   );
 }
 
@@ -525,7 +498,7 @@ export default function RepoReport({ owner, repo }: { owner: string; repo: strin
       <RepoHeader data={data} a={assessment} />
       <VerdictCard a={assessment} />
       <div className="repo-grid">
-        <ActivityChart a={assessment} />
+        <ActivityChart data={data} activity={assessment.activity} />
         <PullPanel a={assessment} />
         <IssuesPanel data={data} a={assessment} />
         <LanguagesPanel data={data} />

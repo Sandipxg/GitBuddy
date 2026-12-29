@@ -1,5 +1,6 @@
 import type {
   CollaborationData,
+  CommitWeek,
   DiscoverRepo,
   ContributionPR,
   ContributionRepoMeta,
@@ -120,6 +121,9 @@ async function request<T>(path: string, opts: InternalOptions = {}): Promise<T> 
   const resource = res.headers.get("x-ratelimit-resource");
   if (rateLimit && (!resource || resource === "core")) opts.onRateLimit?.(rateLimit);
 
+  if (res.status === 202 && path.endsWith("/stats/commit_activity")) {
+    throw new GitHubApiError("unknown", "GitHub is preparing commit statistics. Try again shortly.", 202);
+  }
   if (res.status === 204) return null as T;
   if (res.ok) return (await res.json()) as T;
 
@@ -366,6 +370,15 @@ async function optional<T>(p: Promise<T>): Promise<T | null> {
 
 /** Asked for by name when a repo has too many labels to list in one request. */
 const COMMON_NEWCOMER_LABELS = ["good first issue", "help wanted"];
+
+export async function fetchCommitActivity(fullName: string, opts?: RequestOptions): Promise<CommitWeek[]> {
+  const repo = fullName.split("/").map(encodeURIComponent).join("/");
+  const weeks = await request<CommitWeek[] | null>(`/repos/${repo}/stats/commit_activity`, {
+    ...opts,
+    notFoundMessage: "Commit statistics are unavailable for this repository.",
+  });
+  return weeks ?? [];
+}
 
 /** Loads a repository plus the activity data Repo Buddy scores (about 9–14 requests). */
 export async function fetchRepoInsights(owner: string, name: string, opts?: RequestOptions): Promise<RepoInsights> {
