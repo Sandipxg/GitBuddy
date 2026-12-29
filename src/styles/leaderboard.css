@@ -1284,6 +1284,22 @@
   border-radius: var(--radius-sm);
   background: var(--surface-2);
 }
+
+.lb-bgrid__link {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.lb-bgrid__link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
 .lb-bgrid li.is-locked {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--border);
@@ -1486,6 +1502,12 @@ html[data-theme="dark"] .lb-tiername--3 {
   padding: 0.85rem;
   border-radius: var(--radius);
   background: var(--surface-2);
+  scroll-margin-top: 6rem;
+}
+
+.lb-guide__families > li:target {
+  outline: 2px solid var(--text-subtle);
+  outline-offset: 3px;
 }
 .lb-guide__families > li > div {
   display: grid;
