@@ -33,3 +33,7 @@ dist-ssr
 
 # GitBuddy Bot scratch files (CI only)
 .bot-work
+
+# Playwright test artifacts
+/test-results/
+/playwright-report/

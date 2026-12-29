@@ -2,9 +2,16 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { queryClient, queryPersister, CACHE_MAX_AGE, shouldPersistQuery } from "./lib/queryClient";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/plus-jakarta-sans";
+import {
+  queryClient,
+  queryPersister,
+  CACHE_MAX_AGE,
+  shouldPersistQuery,
+} from "./lib/queryClient";
+import "@fontsource-variable/onest";
+import "@fontsource-variable/tektur";
+import "@fontsource/caveat-brush";
+import "@fontsource-variable/doto";
 import "@fontsource-variable/geist-mono";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -19,6 +26,7 @@ import "./styles/repo.css";
 import "./styles/feedback.css";
 import "./styles/export.css";
 import "./styles/polish.css";
+import "./styles/playful.css";
 import App from "./App";
 import PwaRegistrationProvider from "./components/PwaRegistrationProvider";
 import { removeLegacyToken } from "./stores/settings";
@@ -27,11 +35,8 @@ import { removeLegacyToken } from "./stores/settings";
   const key = "gpa-theme";
   const stored = localStorage.getItem(key);
   document.documentElement.dataset.theme =
-    stored === "light" || stored === "dark"
-      ? stored
-      : window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
+    // The playful theme is light first: dark only when the user chose it.
+    stored === "dark" ? "dark" : "light";
 }
 
 removeLegacyToken();
@@ -54,7 +59,7 @@ createRoot(root).render(
           persister: queryPersister,
           maxAge: CACHE_MAX_AGE,
           buster: "v1",
-          // Never write tokens or authenticated GitHub responses (meta.persist === false) to localStorage.
+          // Never persist tokens or authenticated GitHub responses.
           dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
         }}
       >
