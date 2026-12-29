@@ -391,7 +391,7 @@ export default function LeaderboardPage() {
                 {board.isFetching && <Loader2 className="spin" size={14} aria-hidden />}
                 Try again
               </button>
-            </div>           
+            </div>
           ) : top.length === 0 && league ? (
             <p className="lb-empty">No one is in the {LEAGUE_LABELS[league]} league right now.</p>
           ) : top.length === 0 ? (
