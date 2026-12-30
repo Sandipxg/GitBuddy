@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowUp,
   Command,
+  Search,
   Menu,
   Settings,
   Star,
@@ -21,10 +22,13 @@ import UserMenu from "./UserMenu";
 
 /** Section and page names for the top bar breadcrumb. */
 function crumbs(route: Route): string[] {
+  if (route.name === "card") return ["Shared card", `@${route.username}`];
+
   for (const group of NAV) {
     const item = group.items.find((i) => i.match.includes(route.name));
     if (item) return group.title === item.label ? [item.label] : [group.title, item.label];
   }
+
   return ["Not found"];
 }
 
@@ -225,7 +229,10 @@ export default function AppShell({
             aria-keyshortcuts="Control+k Meta+k"
             onClick={() => setPaletteOpen((open) => !open)}
           >
-            {isMacPlatform && <Command size={15} aria-hidden />}
+            <Search className="cmd-palette-trigger__search" size={17} aria-hidden />
+            {isMacPlatform && (
+              <Command className="cmd-palette-trigger__cmd" size={15} aria-hidden />
+            )}
             <span className="cmd-palette-trigger__hint" aria-hidden>
               {isMacPlatform ? "K" : "Ctrl K"}
             </span>

@@ -1,5 +1,6 @@
 import { QueryClient, type Query } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { removeOldestQuery } from "@tanstack/react-query-persist-client";
 import { GitHubApiError } from "./github";
 
 const NO_RETRY_KINDS = new Set(["not_found", "rate_limited", "unauthorized", "invalid"]);
@@ -20,13 +21,14 @@ export const queryClient = new QueryClient({
   },
 });
 
-/** Profiles are cached in localStorage so data survives tab close and is
- *  available when the app reopens offline. The SW caches the app shell;
- *  this persister caches the fetched API data (GitHub profiles, repos, etc.).
- */
+/** Persist public profile data so it remains available when the app reopens offline. */
 export const queryPersister =
   typeof window !== "undefined"
-    ? createSyncStoragePersister({ storage: window.localStorage, key: QUERY_CACHE_KEY })
+    ? createSyncStoragePersister({
+        storage: window.localStorage,
+        key: QUERY_CACHE_KEY,
+        retry: removeOldestQuery,
+      })
     : undefined;
 
 /** Persist only successful queries that have not opted out (e.g. tokens or authenticated requests). */
@@ -34,7 +36,7 @@ export function shouldPersistQuery(query: Query): boolean {
   return query.state.status === "success" && query.meta?.persist !== false;
 }
 
-/** Clear report data held by TanStack Query and remove it from persistent storage. */
+/** Clear in-memory and persistent query data, including the public GitHub API cache. */
 export async function clearPersistedQueryCache() {
   queryClient.clear();
 

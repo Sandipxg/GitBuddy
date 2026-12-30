@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { fetchContributions, fetchRepoInsights, searchIssues, searchRepositories } from "../lib/github";
+import { fetchCollaboration, fetchContributions, fetchRepoInsights, searchIssues, searchRepositories } from "../lib/github";
 import type { DiscoverSort } from "../lib/repoBuddy";
 import { issueSortParams, type IssueSort } from "../lib/issueFilters";
 import { useRateLimit } from "../stores/settings";
@@ -49,5 +49,14 @@ export function useContributions(username: string | null) {
     queryFn: ({ signal }) => fetchContributions(username!, { signal, token }),
     enabled: !!username,
     meta: { persist: !token },
+  });
+}
+
+export function useCollaboration(username: string | null) {
+  const token = useGithubToken();
+  return useQuery({
+    queryKey: ["collaboration", username?.toLowerCase(), token ? "auth" : "anon"],
+    queryFn: ({ signal }) => fetchCollaboration(username!, { signal, token }),
+    enabled: !!username,
   });
 }

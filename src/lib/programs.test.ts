@@ -15,11 +15,16 @@ describe("programs", () => {
     expect(findProgram("outreachy")?.short).toBe("Outreachy");
     expect(findProgram("mlh-fellowship")?.short).toBe("MLH");
     expect(findProgram("nope")).toBeUndefined();
+    // SWoC is the current program, so it comes first.
+    expect(PROGRAMS[0]).toMatchObject({ id: "swoc", short: "SWoC" });
+    expect(findProgram("swoc")?.issueScope).toContain("SWoC27");
+    expect(findProgram("gssoc")?.issueScope).toContain("gssoc26");
   });
 
   it("builds repo and issue queries", () => {
     expect(programRepoQuery("topic:gssoc", NOW)).toBe("topic:gssoc archived:false pushed:>=2025-12-03");
-    expect(programIssueQuery("label:gssoc")).toBe("is:issue is:open no:assignee archived:false label:gssoc");
+    expect(programRepoQuery("topic:gssoc", NOW, 180, true)).toBe("topic:gssoc archived:false pushed:>=2025-12-03 good-first-issues:>=1");
+    expect(programIssueQuery("label:gssoc", NOW)).toBe("is:issue is:open no:assignee archived:false updated:>=2025-12-03 label:gssoc");
     const org = orgProgramScope("freeCodeCamp");
     expect(org.repoScope).toBe("org:freeCodeCamp");
     expect(org.issueScope).toContain('"good first issue"');
@@ -39,5 +44,6 @@ describe("programs", () => {
     expect(programsForRepo("someone/app", ["mlh-fellowship"]).map((p) => p.id)).toEqual(["mlh-fellowship"]);
     expect(programsForRepo("MLH-Fellowship/orientation-project", []).map((p) => p.id)).toEqual(["mlh-fellowship"]);
     expect(programsForRepo("someone/app", []).map((p) => p.id)).toEqual([]);
+    expect(programsForRepo("someone/app", ["swoc27"]).map((p) => p.id)).toEqual(["swoc"]);
   });
 });

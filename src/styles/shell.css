@@ -7,10 +7,10 @@
   flex: none;
   border-radius: 9px;
   color: #fff;
-  background: linear-gradient(140deg, #a78bfa 0%, #7c3aed 55%, #5b21b6 100%);
+  background: linear-gradient(140deg, #ff8a5c 0%, #e24a12 55%, #b83a0c 100%);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.3) inset,
-    0 6px 18px -6px rgba(124, 58, 237, 0.75);
+    0 6px 18px -6px rgba(255, 90, 31, 0.75);
 }
 
 /* ---------------------------------------------------------------- shell */
@@ -159,8 +159,8 @@
 .rail__link.is-active {
   color: #fff;
   font-weight: 600;
-  background: linear-gradient(140deg, #8b5cf6, #6d28d9);
-  box-shadow: 0 8px 20px -8px rgba(124, 58, 237, 0.9);
+  background: linear-gradient(140deg, #ff5a1f, #c2380a);
+  box-shadow: 0 8px 20px -8px rgba(255, 90, 31, 0.9);
 }
 .rail__label {
   overflow: hidden;
@@ -231,11 +231,6 @@
     background: var(--overlay);
   }
 }
-@media (max-width: 720px) {
-  .rate-pill__label {
-    display: none;
-  }
-}
 @media (max-width: 420px) {
   .topbar__brand > span:not(.brand-mark) {
     display: none;
@@ -260,48 +255,6 @@
   color: var(--text);
   background: var(--surface-2);
   text-decoration: none;
-}
-
-.rate-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  height: 2.125rem;
-  padding: 0 0.8rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.78rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.rate-pill:hover {
-  border-color: var(--accent);
-}
-.rate-pill__label {
-  color: var(--text-muted);
-  font-weight: 500;
-}
-.rate-pill__limit {
-  margin-left: -0.2rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-.rate-pill__dot {
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 0 3px var(--green-soft);
-}
-.rate-pill--mid .rate-pill__dot {
-  background: var(--amber);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 18%, transparent);
-}
-.rate-pill--low .rate-pill__dot {
-  background: var(--red);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 18%, transparent);
 }
 
 /* ----------------------------------------------------------------- modal */

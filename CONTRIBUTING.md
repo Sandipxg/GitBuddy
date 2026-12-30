@@ -10,7 +10,7 @@ Thanks for helping out! This project welcomes first-time contributors, so you do
    - [`help wanted`](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) for bigger challenges
 2. **Comment `/assign` on the issue** (or just ask to work on it). [GitBuddy Bot](docs/Bot.md) assigns you automatically if it's free. This avoids two people doing the same work.
 3. Once assigned, you have **7 days** to open a pull request (a draft is fine). If you need more time, say so in the issue. Issues with no activity after 7 days may be reassigned.
-4. Work on **one issue at a time**.
+4. You can be assigned **up to 3 issues at a time**. Finish or `/unassign` one before asking for another.
 5. Have an idea that isn't an issue yet? Open a feature request first, so we can agree on it before you write code.
 
 **Social Winter of Code (SWoC) Season 7:** GitBuddy is a selected project. Issues labelled [`SWoC27`](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3ASWoC27) count when merged between 1 January and 30 March 2027, scored `Easy` +20, `Medium` +30, `Hard` +40. Read the [SWoC guide](docs/SWOC.md) before you start.
@@ -25,9 +25,12 @@ Requires **Node 22** (see `.nvmrc`).
 # 1. Fork the repo on GitHub, then:
 git clone https://github.com/YOUR_USERNAME/GitBuddy.git
 cd GitBuddy
+git checkout Contributors-branch
 npm install
 npm run dev
 ```
+
+> **All contributions go into the `Contributors-branch` branch**, not `main`. `main` is the deployment branch and only the maintainer updates it. Base your branches on `Contributors-branch` and open pull requests against it. A pull request opened against `main` is moved there automatically.
 
 Open http://localhost:5173.
 
@@ -68,11 +71,12 @@ npm run check   # lint, typecheck, tests, production build
 
 Then:
 
-1. Create a branch off `main`: `git checkout -b fix/short-description`.
+1. Create a branch off `Contributors-branch`: `git checkout -b fix/short-description origin/Contributors-branch`.
 2. Use [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `docs:`, `test:`, `perf:`, `refactor:`, `style:`, e.g. `fix(profile): label open issues and PRs`.
 3. Keep the pull request focused on one issue, and write `Closes #123` in the description.
 4. Fill in the PR template: what changed, why, **before/after screenshots** for anything visual, and the test checklist.
-5. If your branch falls behind `main`, rebase or merge `main` in and resolve conflicts.
+5. Open the pull request against **`Contributors-branch`** (the "base" dropdown on GitHub).
+6. If your branch falls behind `Contributors-branch`, rebase or merge `Contributors-branch` in and resolve conflicts.
 
 ## 6. Review
 
@@ -85,5 +89,7 @@ Then:
 ## 7. Getting help
 
 Stuck? Ask in the issue you're working on. Questions are welcome, and asking early saves time.
+
+Found a security problem? Please don't open a public issue: report it privately as described in [SECURITY.md](SECURITY.md).
 
 By contributing you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).

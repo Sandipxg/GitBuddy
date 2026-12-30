@@ -93,6 +93,12 @@ export function calculateDeveloperScore(
   return scoreBreakdown(user, repos).total;
 }
 
+/** Log-scaled 0–100 score: 0 at 0, monotonic, and smoothly approaches 100. */
+export function normalizedScore(points: number): number {
+  if (!Number.isFinite(points) || points <= 0) return 0;
+  return Math.min(100, Math.round(100 * (1 - Math.exp(-Math.log10(1 + points) / 2.2))));
+}
+
 /* ----------------------------------------------------------------------------
  * Tier & persona
  * ------------------------------------------------------------------------- */

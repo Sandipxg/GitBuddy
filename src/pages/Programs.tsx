@@ -184,7 +184,7 @@ function IssueList({ scopeQuery }: { scopeQuery: string }) {
         }}
       />
       {error ? (
-        <ErrorState error={error} subject="repository" onRetry={() => refetch()} />
+        <ErrorState error={error} subject="search" onRetry={() => refetch()} />
       ) : isPending ? (
         <div className="repo-issues">
           {Array.from({ length: 4 }, (_, i) => (
@@ -192,7 +192,7 @@ function IssueList({ scopeQuery }: { scopeQuery: string }) {
           ))}
         </div>
       ) : data.items.length === 0 ? (
-        <p className="empty-panel-message">No issues match these filters. Try a wider age range or any difficulty.</p>
+        <p className="empty-panel-message">No open, unassigned issues updated in the last six months match these filters. Try any difficulty or a wider age range.</p>
       ) : (
         <>
           <ul className={`repo-issues${isFetching ? " is-stale" : ""}`}>
@@ -246,7 +246,7 @@ function ProjectList({ query }: { query: string }) {
         Projects{data ? <small> · {formatNumber(data.total)} active repositories</small> : null}
       </h3>
       {error ? (
-        <ErrorState error={error} subject="repository" onRetry={() => refetch()} />
+        <ErrorState error={error} subject="search" onRetry={() => refetch()} />
       ) : isPending ? (
         <div className="repo-results">
           {Array.from({ length: 3 }, (_, i) => (
@@ -254,7 +254,7 @@ function ProjectList({ query }: { query: string }) {
           ))}
         </div>
       ) : data.items.length === 0 ? (
-        <p className="empty-panel-message">No repositories pushed to in the last six months.</p>
+        <p className="empty-panel-message">No active repositories with open beginner issues right now. Check the issues above, or the official site.</p>
       ) : (
         <ul className="repo-results">
           {data.items.map((r) => (
@@ -269,8 +269,11 @@ function ProjectList({ query }: { query: string }) {
 function ProgramDetail({ program, org }: { program?: Program; org?: string }) {
   const scope = program ?? orgProgramScope(org!);
   // Freeze the date-dependent query per view so the cache key is stable across renders.
-  const repoQuery = useMemo(() => programRepoQuery(scope.repoScope), [scope.repoScope]);
-  const issueQuery = programIssueQuery(scope.issueScope);
+  const beginnerOnly = program?.beginnerReposOnly ?? false;
+  // Date-dependent queries: freeze "now" per view so the cache key stays stable.
+  const [now] = useState(() => Date.now());
+  const repoQuery = useMemo(() => programRepoQuery(scope.repoScope, now, 180, beginnerOnly), [scope.repoScope, now, beginnerOnly]);
+  const issueQuery = useMemo(() => programIssueQuery(scope.issueScope, now), [scope.issueScope, now]);
   const ProgramIcon = program?.icon;
 
   return (
@@ -345,7 +348,7 @@ export default function Programs({ id, org }: { id: string | null; org: string |
     <div className="dashboard programs">
       <section className={`hero${program || org ? " hero--compact" : ""}`}>
         <span className="eyebrow">Programs & organizations</span>
-        <h1>Contribute through GSoC, GSSoC, CNCF and more</h1>
+        <h1>Contribute through SWoC, GSoC, GSSoC, CNCF and more</h1>
         <p>
           Open beginner issues and active projects from open-source programs, foundations and any GitHub organization, each
           one a click away from its Repo Buddy report.

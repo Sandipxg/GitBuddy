@@ -12,10 +12,21 @@ const REPO_URL = "https://github.com/Sandipxg/GitBuddy";
 const YEAR = new Date().getFullYear();
 
 /** Primary call to action: GitHub sign-in when signed out, the app when signed in. */
-export function PrimaryCta({ size = "lg", label, github = false }: { size?: "sm" | "lg"; label?: string; github?: boolean }) {
+export function PrimaryCta({
+  size = "lg",
+  label,
+  github = false,
+  secondary = false,
+}: {
+  size?: "sm" | "lg";
+  label?: string;
+  github?: boolean;
+  /** Plain white button, for a second action next to a primary one. */
+  secondary?: boolean;
+}) {
   const { data } = authClient.useSession();
   const signedIn = !!data?.user;
-  const cls = `btn ${github ? "btn--github" : "btn--primary"} btn--${size}`;
+  const cls = `btn ${secondary ? "" : github ? "btn--github" : "btn--primary"} btn--${size}`;
   if (signedIn) {
     return (
       <a className={cls} href="/app" onClick={onNavClick({ name: "home" })}>
@@ -37,11 +48,10 @@ const SECTIONS = [
   ["features", "Features"],
   ["repo-buddy", "Repo Buddy"],
   ["how", "How it works"],
-  ["faq", "FAQ"],
 ] as const;
 
 /** Top navbar of the public pages (landing, leaderboard). */
-export function SiteNav({ current }: { current: "landing" | "leaderboard" }) {
+export function SiteNav({ current }: { current: "landing" | "leaderboard" | "docs" }) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -67,6 +77,14 @@ export function SiteNav({ current }: { current: "landing" | "leaderboard" }) {
               {label}
             </a>
           ))}
+          <a
+            href="/docs"
+            className={current === "docs" ? "is-current" : undefined}
+            aria-current={current === "docs" ? "page" : undefined}
+            onClick={onNavClick({ name: "docs" })}
+          >
+            Docs
+          </a>
           <a
             href="/leaderboard"
             className={`lp-nav__leaderboard${current === "leaderboard" ? " is-current" : ""}`}
@@ -125,6 +143,9 @@ export function SiteFooter() {
           </div>
           <div>
             <strong>Project</strong>
+            <a href="/docs" onClick={onNavClick({ name: "docs" })}>
+              Docs: how ranking works
+            </a>
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
               Source code
             </a>

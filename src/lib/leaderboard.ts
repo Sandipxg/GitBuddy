@@ -2,8 +2,25 @@ import type { CheckResult, RankedEntry } from "../server/leaderboard";
 import type { League } from "../server/scoring";
 import { authClient } from "./authClient";
 
-export { LEAGUES, LEAGUE_MIN, LEAGUE_COLORS, LEAGUE_LABELS, PULSE_PARTS, BADGE_RULES } from "../server/scoring";
-export type { Badge, BadgeId, League } from "../server/scoring";
+export {
+  LEAGUES,
+  LEAGUE_MIN,
+  LEAGUE_COLORS,
+  LEAGUE_LABELS,
+  LEAGUE_BLURBS,
+  LEAGUE_ICONS,
+  LEVEL_TITLES,
+  PULSE_PARTS,
+  BADGE_FAMILIES,
+  TIER_NAMES,
+  badgeProgress,
+  contributionsForLevel,
+  nextLeague,
+  pulseBreakdown,
+  tierStates,
+} from "../server/scoring";
+export type { TierState } from "../server/scoring";
+export type { Badge, BadgeFamily, BadgeIcon, BadgeId, BadgeProgress, BadgeTier, League, PulsePart } from "../server/scoring";
 export type { CheckResult, RankedEntry };
 
 export const SITE_URL = "https://gitbuddy-project.vercel.app";

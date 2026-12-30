@@ -85,7 +85,7 @@ export default function Home() {
                 key={t.id}
                 className="tool-card-spot"
                 theme={theme}
-                spotlightColor="rgba(139, 92, 246, 0.2)"
+                spotlightColor="rgba(255, 90, 31, 0.2)"
                 style={{ "--tone": t.tone } as CSSProperties}
               >
                 <a className="tool-card" href={buildPath(t.to)} onClick={onNavClick(t.to)}>

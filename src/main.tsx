@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { Analytics } from "@vercel/analytics/react";
 import {
   queryClient,
   queryPersister,
@@ -47,6 +48,8 @@ if (!root) throw new Error("Root element #root not found");
 const appContent = (
   <StrictMode>
     <App />
+    {/* Vercel Web Analytics: cookie-less page views and visitors (production only). */}
+    <Analytics />
   </StrictMode>
 );
 
