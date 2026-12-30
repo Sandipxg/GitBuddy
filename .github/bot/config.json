@@ -32,6 +32,10 @@
     },
     "deleteBranchAfterMerge": true
   },
+  "swoc": {
+    "label": "SWoC27",
+    "holdUntil": "2027-01-01T00:00:00Z"
+  },
   "thanks": {
     "enabled": true,
     "since": "2026-12-26T00:00:00Z",

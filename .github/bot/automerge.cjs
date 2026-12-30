@@ -123,6 +123,20 @@ async function closeLinkedIssues(github, repo, pr, log) {
   }
 }
 
+// A SWoC pull request: labelled itself, or linked ("Closes #n") to a labelled issue.
+async function isSwocPr(github, repo, pr, label) {
+  if (pr.labels.some((l) => l.name === label)) return true;
+  for (const n of L.linkedIssues(pr.body)) {
+    try {
+      const { data: issue } = await github.rest.issues.get({ ...repo, issue_number: n });
+      if (issue.labels.some((l) => (typeof l === "string" ? l : l.name) === label)) return true;
+    } catch {
+      /* a missing issue doesn't make it a SWoC PR */
+    }
+  }
+  return false;
+}
+
 async function tryMerge(github, core, repo, number, opts = {}) {
   const config = L.loadConfig();
   const log = (msg) => core.info(`#${number}: ${msg}`);
@@ -135,6 +149,12 @@ async function tryMerge(github, core, repo, number, opts = {}) {
     ({ data: pr } = await github.rest.pulls.get({ ...repo, pull_number: number }));
   }
   if (pr.draft) return log("draft"), { merged: false, why: "it is a draft" };
+  // SWoC only counts pull requests merged inside its coding period, so labelled PRs wait for it to
+  // start. A maintainer's /merge (force) can still merge one earlier.
+  const swoc = config.swoc;
+  if (!opts.force && swoc?.holdUntil && Date.now() < new Date(swoc.holdUntil).getTime() && (await isSwocPr(github, repo, pr, swoc.label))) {
+    return log(`held for ${swoc.label}`), { merged: false, why: `held until ${swoc.holdUntil.slice(0, 10)} so it counts for ${swoc.label}` };
+  }
   if (pr.labels.some((l) => l.name === config.labels.doNotMerge) || /^\s*(\[wip\]|wip\b)/i.test(pr.title)) {
     return log("held"), { merged: false, why: `it is labelled \`${config.labels.doNotMerge}\` or WIP` };
   }

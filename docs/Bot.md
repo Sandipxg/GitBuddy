@@ -27,6 +27,8 @@ GitBuddy Bot is the repository's maintainer assistant. It runs on GitHub Actions
 
 ## Auto-merge rules
 
+**SWoC hold:** pull requests labelled `SWoC27` aren't auto-merged before `swoc.holdUntil` in `config.json` (1 January 2027), because SWoC only counts pull requests merged during its coding period. A maintainer's `/merge` still merges one earlier.
+
 A PR is merged when **all** of these hold:
 
 - not a draft, no `do-not-merge` label, title doesn't start with WIP, no merge conflicts (the bot asks the author to resolve them), targets `main`;
