@@ -15,10 +15,10 @@ import {
   checkMyRank,
   fetchBoard,
   LeaderboardApiError,
-  LEAGUE_COLORS,
   LEAGUE_ICONS,
   LEAGUE_LABELS,
   LEAGUES,
+  TIER_NAMES,
   type CheckResult,
   type League,
   type RankedEntry,
@@ -60,6 +60,7 @@ function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
   const label =
     `Rank ${entry.rank}${me ? " (you)" : ""}: ${entry.name || entry.displayLogin} (@${entry.displayLogin}), ` +
     `${details.join(", ")}. Opens GitHub profile.`;
+  const hiddenTitle = entry.badges.slice(3).map((b) => `${TIER_NAMES[b.tier]} · ${b.label}`).join("\n");
   return (
     <li>
       <a
@@ -76,7 +77,7 @@ function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
           <strong>{entry.name || entry.displayLogin}</strong>
           <span>
             <span className="lb-login">@{entry.displayLogin}</span>
-            <span className="lb-league-m" style={{ color: LEAGUE_COLORS[entry.league] }}>
+            <span className="lb-league-m" style={{ color: `var(--league-${entry.league}-text)` }}>
               {LEAGUE_LABELS[entry.league]}
             </span>
             <span className="lb-meta" title={`Level ${entry.level}`}>
@@ -94,14 +95,16 @@ function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
         {entry.badges.length > 0 ? (
           <span className="lb-row__badges" aria-hidden>
             {entry.badges.slice(0, 3).map((b) => (
-              <Medal key={b.id} id={b.id} icon={b.icon} tier={b.tier} size={30} />
+              <span key={b.id} className="lb-row__patch" title={`${TIER_NAMES[b.tier]} · ${b.label}`}>
+                <Medal id={b.id} icon={b.icon} tier={b.tier} size={30} />
+              </span>
             ))}
-            {entry.badges.length > 3 && <span className="lb-row__more">+{entry.badges.length - 3}</span>}
+            {entry.badges.length > 3 && <span className="lb-row__more" title={hiddenTitle}>+{entry.badges.length - 3}</span>}
           </span>
         ) : (
           <span className="lb-row__badges" aria-hidden />
         )}
-        <span className="lb-tier" style={{ color: LEAGUE_COLORS[entry.league] }}>
+        <span className="lb-tier" style={{ color: `var(--league-${entry.league}-text)` }}>
           <Shape name={LEAGUE_ICONS[entry.league]} size={13} />
           {LEAGUE_LABELS[entry.league]}
         </span>
@@ -381,7 +384,13 @@ export default function LeaderboardPage() {
           ) : notConfigured ? (
             <p className="lb-empty">The leaderboard isn't set up on this deployment yet.</p>
           ) : board.isError ? (
-            <p className="lb-empty">Couldn't load the leaderboard. It'll retry in a few seconds.</p>
+            <div className="lb-empty">
+              <p>Couldn't load the leaderboard. It'll retry in a few seconds.</p>
+              <button type="button" className="btn btn--sm" disabled={board.isFetching} onClick={() => void board.refetch()}>
+                {board.isFetching && <Loader2 className="spin" size={14} aria-hidden />}
+                Try again
+              </button>
+            </div>
           ) : top.length === 0 && league ? (
             <p className="lb-empty">No one is in the {LEAGUE_LABELS[league]} league right now.</p>
           ) : top.length === 0 ? (

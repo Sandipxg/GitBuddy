@@ -9,11 +9,8 @@ import {
   CACHE_MAX_AGE,
   shouldPersistQuery,
 } from "./lib/queryClient";
-import "@fontsource-variable/onest";
-import "@fontsource-variable/tektur";
-import "@fontsource/caveat-brush";
-import "@fontsource-variable/doto";
-import "@fontsource-variable/geist-mono";
+import "@fontsource/caveat-brush/latin.css";
+import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/shell.css";

@@ -36,6 +36,18 @@ describe("summarizeEvent", () => {
     expect(merged?.summary).toBe("Merged PR #12 in acme/app");
   });
 
+  it.each(["PullRequestEvent", "PullRequestReviewEvent", "PullRequestReviewCommentEvent"])(
+    "links %s to the pull request when GitHub omits html_url",
+    (type) => {
+      const item = summarizeEvent(ev({ type, payload: { action: "created", pull_request: { number: 12 } } }));
+      expect(item?.url).toBe("https://github.com/acme/app/pull/12");
+    },
+  );
+
+  it("links to the repository when the pull request number is missing", () => {
+    expect(summarizeEvent(ev({ type: "PullRequestEvent", payload: { action: "opened" } }))?.url).toBe("https://github.com/acme/app");
+  });
+
   it("formats issues, releases, stars, forks, creates, comments, and reviews", () => {
     expect(summarizeEvent(ev({ type: "IssuesEvent", payload: { action: "opened", issue: { number: 5 } } }))?.summary).toBe(
       "Opened issue #5 in acme/app",

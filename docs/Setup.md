@@ -82,7 +82,22 @@ npm run build && npm run e2e
 ```
 
 ## CI
-`.github/workflows/ci.yml` runs lint → typecheck → test → build → Playwright E2E smoke tests (`--trace off`, Chromium) on every pull request and on pushes to `main`.
+`.github/workflows/ci.yml` runs lint → typecheck → test → bot tests → build → Playwright E2E smoke tests (`--trace off`, Chromium) on every pull request and on pushes to `main`.
+
+### Lighthouse CI
+The workflow runs Lighthouse in a separate job so Lighthouse failures do not stop lint, typecheck, unit tests, bot tests, or Playwright E2E checks. The check job builds `dist/` for Playwright's preview server; Lighthouse installs the locked dependencies and makes its own production build to stay independent. Collection, assertion, or report upload errors fail the Lighthouse job, so this job is not guaranteed to pass when a budget or infrastructure check fails.
+
+It audits `/` and `/signin` on desktop, with three runs per page and median aggregation. Performance fails below 60; 85 remains the target. Accessibility fails below 95, and JavaScript transfer fails above 250,000 bytes per route. A local audit of current `main` with Lighthouse 13.9.0 measured median Performance scores of 63 and 68, Accessibility scores of 96 and 100, and script transfer sizes of 192,321 and 197,594 bytes, respectively. The 60 Performance floor is set below the measured baseline so regressions can fail CI without making the current baseline fail.
+
+Reports are uploaded as a private GitHub Actions artifact for seven days and linked from the job summary. The artifact is available to repository users who can access the workflow run.
+
+For a local run, reports are saved in `lighthouse-reports/`:
+
+```bash
+npm ci
+npm run build
+npm run lighthouse
+```
 
 ## Deploy
 Vercel deploys `main` automatically: the Vite build in `dist/` plus one serverless function, `api/auth.ts`.

@@ -48,9 +48,10 @@ export function prCredits(pr: ContributionPR, meta?: ContributionRepoMeta): Cred
     credits.push(credit("hacktoberfest", opened.getUTCFullYear()));
   }
 
-  const gssocLabel = pr.labels.map((l) => l.match(GSSOC_LABEL)).find(Boolean);
-  if (gssocLabel || topics.some((t) => /^gssoc/.test(t))) {
-    const raw = gssocLabel?.[1] ?? topics.map((t) => t.match(/^gssoc[-_]?(\d{2,4})/)?.[1]).find(Boolean);
+  const gssocLabels = pr.labels.map((l) => l.match(GSSOC_LABEL)).filter((match) => match !== null);
+  if (gssocLabels.length || topics.some((t) => /^gssoc/.test(t))) {
+    const labelYear = gssocLabels.find((match) => match[1])?.[1];
+    const raw = labelYear ?? topics.map((t) => t.match(/^gssoc[-_]?(\d{2,4})/)?.[1]).find(Boolean);
     const year = raw ? (raw.length === 2 ? 2000 + Number(raw) : Number(raw)) : new Date(pr.merged_at).getUTCFullYear();
     credits.push(credit("gssoc", year));
   }

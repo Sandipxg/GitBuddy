@@ -1,15 +1,163 @@
 import type { Page } from "@playwright/test";
+import type { RankedEntry } from "../src/lib/leaderboard";
 
 const TRANSPARENT_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
 
+const MOCK_CARD_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240"><rect width="480" height="240" fill="#18181b"/></svg>';
+
 const RATE_HEADERS = {
   "x-ratelimit-limit": "5000",
   "x-ratelimit-remaining": "4999",
   "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 3600),
 };
+
+const LEADERBOARD_MOCK_ENTRIES: RankedEntry[] = [
+  {
+    login: "ada",
+    displayLogin: "ada",
+    name: "Ada Lovelace",
+    avatarUrl: "https://avatars.githubusercontent.com/u/10",
+    score: 86.4,
+    league: "supernova",
+    level: 22,
+    title: "Legend",
+    rank: 1,
+    joinOrder: 1,
+    checks: 5,
+    firstCheckedAt: "2026-12-01T00:00:00Z",
+    lastCheckedAt: "2026-12-28T00:00:00Z",
+    contributions: 5200,
+    currentStreak: 15,
+    longestStreak: 45,
+    prs: 140,
+    commits: 4100,
+    reviews: 65,
+    repos: 32,
+    activeWeeks: 50,
+    badges: [
+      { id: "rank", tier: 4, label: "Number 1", description: "Number 1 on the GitBuddy board", icon: "trophy" },
+      { id: "commits", tier: 3, label: "2,000 commits", description: "2,000+ commits in the last 12 months", icon: "git-commit-horizontal" },
+      { id: "pull-requests", tier: 2, label: "25 PRs", description: "25+ PRs in the last 12 months", icon: "git-pull-request" },
+      { id: "on-fire", tier: 1, label: "On fire: 3 days", description: "Contributing 3+ days in a row, right now", icon: "zap" },
+    ],
+  },
+  {
+    login: "gaearon",
+    displayLogin: "gaearon",
+    name: "Dan Abramov",
+    avatarUrl: "https://avatars.githubusercontent.com/u/11",
+    score: 69.7,
+    league: "nova",
+    level: 12,
+    title: "Veteran",
+    rank: 2,
+    joinOrder: 7,
+    checks: 3,
+    firstCheckedAt: "2026-12-05T00:00:00Z",
+    lastCheckedAt: "2026-12-28T00:00:00Z",
+    contributions: 1300,
+    currentStreak: 4,
+    longestStreak: 14,
+    prs: 40,
+    commits: 900,
+    reviews: 18,
+    repos: 12,
+    activeWeeks: 38,
+    badges: [
+      { id: "rank", tier: 3, label: "Podium", description: "In the top 3 of the GitBuddy board", icon: "trophy" },
+      { id: "on-fire", tier: 1, label: "On fire: 3 days", description: "Contributing 3+ days in a row, right now", icon: "zap" },
+    ],
+  },
+  {
+    login: "octocat",
+    displayLogin: "octocat",
+    name: "The Octocat",
+    avatarUrl: "https://avatars.githubusercontent.com/u/1",
+    score: 52.5,
+    league: "comet",
+    level: 8,
+    title: "Builder",
+    rank: 3,
+    joinOrder: 42,
+    checks: 2,
+    firstCheckedAt: "2026-12-10T00:00:00Z",
+    lastCheckedAt: "2026-12-28T00:00:00Z",
+    contributions: 560,
+    currentStreak: 3,
+    longestStreak: 9,
+    prs: 17,
+    commits: 480,
+    reviews: 2,
+    repos: 9,
+    activeWeeks: 30,
+    badges: [
+      { id: "pull-requests", tier: 1, label: "First PR", description: "1+ PRs in the last 12 months", icon: "git-pull-request" },
+    ],
+  },
+  {
+    login: "linus",
+    displayLogin: "linus",
+    name: null,
+    avatarUrl: "https://avatars.githubusercontent.com/u/12",
+    score: 34.2,
+    league: "blaze",
+    level: 4,
+    title: "Contributor",
+    rank: 4,
+    joinOrder: 110,
+    checks: 1,
+    firstCheckedAt: "2026-12-20T00:00:00Z",
+    lastCheckedAt: "2026-12-28T00:00:00Z",
+    contributions: 120,
+    currentStreak: 0,
+    longestStreak: 4,
+    prs: 4,
+    commits: 95,
+    reviews: 0,
+    repos: 3,
+    activeWeeks: 12,
+    badges: [],
+  },
+];
+
+export async function blockExternalNetwork(page: Page) {
+  await page.route(/^https?:\/\/(?!(?:127\.0\.0\.1|localhost)(?::|\/|$))/, (route) => route.abort());
+}
+
+export async function mockLeaderboardApi(page: Page) {
+  await page.route("https://avatars.githubusercontent.com/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+
+  await page.route("**/api/leaderboard**", (route) => {
+    const url = new URL(route.request().url());
+    const league = url.searchParams.get("league");
+    const user = url.searchParams.get("user")?.toLowerCase() ?? null;
+    const top = league ? LEADERBOARD_MOCK_ENTRIES.filter((e) => e.league === league) : LEADERBOARD_MOCK_ENTRIES;
+    const me = user ? (LEADERBOARD_MOCK_ENTRIES.find((e) => e.login === user) ?? null) : undefined;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        top,
+        total: LEADERBOARD_MOCK_ENTRIES.length,
+        ...(me !== undefined ? { me } : {}),
+      }),
+    });
+  });
+
+  await page.route("**/api/card**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get("format") === "prefs") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    }
+    return route.fulfill({ status: 200, contentType: "image/svg+xml", body: MOCK_CARD_SVG });
+  });
+}
 
 export async function mockAuth(page: Page, mode: "signed-in" | "signed-out") {
   await page.route("**/api/auth/get-session", (route) => {

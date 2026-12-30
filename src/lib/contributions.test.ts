@@ -28,6 +28,18 @@ describe("prCredits", () => {
     expect(prCredits(pr("x/y", "2023-07-01T00:00:00Z", ["gssoc"])).map((c) => c.key)).toEqual(["gssoc-2023"]);
   });
 
+  it("prefers a dated GSSoC label over a generic one regardless of order", () => {
+    for (const labels of [["gssoc", "GSSoC'25"], ["GSSoC'25", "gssoc"]]) {
+      const contribution = pr("x/y", "2025-12-30T00:00:00Z", labels, "2026-01-03T00:00:00Z");
+      expect(prCredits(contribution).map((c) => c.key)).toEqual(["gssoc-2025"]);
+    }
+  });
+
+  it("falls back to the topic year when no GSSoC label gives a year", () => {
+    const meta = { full_name: "x/y", html_url: "", description: null, owner_avatar: "", language: null, topics: ["gssoc-2024"], stargazers_count: 1 };
+    expect(prCredits(pr("x/y", "2026-01-03T00:00:00Z", ["gssoc"]), meta).map((c) => c.key)).toEqual(["gssoc-2024"]);
+  });
+
   it("credits foundations by organization", () => {
     expect(prCredits(pr("kubernetes/website", "2025-01-01T00:00:00Z")).map((c) => c.key)).toEqual(["cncf"]);
     expect(prCredits(pr("apache/airflow", "2025-10-03T00:00:00Z", ["hacktoberfest"])).map((c) => c.key)).toEqual(["hacktoberfest-2025", "apache"]);
