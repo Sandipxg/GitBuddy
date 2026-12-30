@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { authClient } from "../lib/authClient";
 import { onNavClick } from "../lib/navClick";
-import { fetchBoard, LEAGUE_LABELS, type RankedEntry } from "../lib/leaderboard";
+import { fetchBoard, LeaderboardApiError, LEAGUE_LABELS, type RankedEntry } from "../lib/leaderboard";
 
 const RANK_COLORS = ["var(--pl-orange)", "var(--pl-blue)", "var(--pl-ink)"];
 
@@ -47,7 +48,12 @@ export default function HeroBoard() {
   return (
     <section className="hb" aria-label="Live leaderboard, top 3">
       <div className="hb-head">
-        <h2>Top 3</h2>
+        <div className="hb-head__title">
+          <h2>Top 3</h2>
+          <a className="hb-head__link" href="/leaderboard" onClick={onNavClick({ name: "leaderboard" })}>
+            See the leaderboard <ArrowRight size={14} aria-hidden />
+          </a>
+        </div>
         <span className="hb-live">
           <span aria-hidden /> LIVE
         </span>
@@ -60,7 +66,18 @@ export default function HeroBoard() {
           ))}
         </ol>
       ) : top.length === 0 ? (
-        <p className="hb-empty">{board.isError ? "The board is taking a break. Try again in a minute." : "No one's on the board yet. Be the first!"}</p>
+        <p className="hb-empty">
+          {board.isError ? "The board is taking a break. Try again in a minute." : "No one's on the board yet. Be the first!"}
+          {board.isError && !(board.error instanceof LeaderboardApiError && board.error.status === 503) && (
+            <>
+              {" "}
+              <button type="button" className="btn btn--sm" disabled={board.isFetching} onClick={() => void board.refetch()}>
+                {board.isFetching && <Loader2 className="spin" size={14} aria-hidden />}
+                Try again
+              </button>
+            </>
+          )}
+        </p>
       ) : (
         <ol className="hb-list">
           {top.map((e) => (

@@ -131,6 +131,12 @@ export interface RepoContributor {
   bot: boolean;
 }
 
+/** GitHub groups daily counts into Sunday-starting weeks, using Unix seconds. */
+export interface CommitWeek {
+  week: number;
+  days: number[];
+}
+
 export interface RepoCommit {
   sha: string;
   date: string;
@@ -262,5 +268,36 @@ export interface ContributionsData {
   prs: ContributionPR[];
   /** Metadata for the most-contributed repositories, keyed by lower-case full name. */
   repos: Record<string, ContributionRepoMeta>;
+  fetchedAt: number;
+}
+
+/* ----------------------------------------------------------------------------
+ * Issue & PR analytics
+ * ------------------------------------------------------------------------- */
+
+/** `done`: PR merged or issue completed. `dropped`: closed any other way. */
+export type WorkOutcome = "open" | "done" | "dropped";
+
+export interface WorkItem {
+  repo: string;
+  created_at: string;
+  closed_at: string | null;
+  outcome: WorkOutcome;
+}
+
+export interface WorkSet {
+  total: number;
+  open: number;
+  done: number;
+  /** The latest 100 at most, while the counts above are exact. */
+  items: WorkItem[];
+}
+
+export interface CollaborationData {
+  login: string;
+  pulls: WorkSet;
+  issues: WorkSet;
+  reviewed: number | null;
+  incomplete: boolean;
   fetchedAt: number;
 }

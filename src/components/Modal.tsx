@@ -7,10 +7,12 @@ interface Props {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** Extra class on the dialog, e.g. for a wider layout. */
+  className?: string;
 }
 
 /** Accessible modal dialog: Escape / backdrop closes, focus moves in and is restored on close. */
-export default function Modal({ open, title, description, onClose, children, footer }: Props) {
+export default function Modal({ open, title, description, onClose, children, footer, className }: Props) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -35,7 +37,7 @@ export default function Modal({ open, title, description, onClose, children, foo
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div
         ref={dialogRef}
-        className="modal"
+        className={`modal${className ? ` ${className}` : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

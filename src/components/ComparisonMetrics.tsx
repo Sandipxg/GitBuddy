@@ -64,7 +64,9 @@ function ProfileSummary({
         </span>
         <span>
           <strong>{normalizedScore(score)} / 100</strong>
-          score ({formatNumber(score)} pts)
+          <span className="compare-score-label">
+            score<span className="compare-score-pts"> ({formatNumber(score)} pts)</span>
+          </span>
         </span>
       </div>
 

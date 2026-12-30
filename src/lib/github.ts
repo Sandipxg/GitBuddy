@@ -1,4 +1,6 @@
 import type {
+  CollaborationData,
+  CommitWeek,
   DiscoverRepo,
   ContributionPR,
   ContributionRepoMeta,
@@ -18,6 +20,9 @@ import type {
   RepoIssue,
   RepoPull,
   RepoRelease,
+  WorkItem,
+  WorkOutcome,
+  WorkSet,
 } from "./types";
 import { BEGINNER_LABEL_RE, HELP_LABEL_RE } from "./repoBuddy";
 
@@ -25,6 +30,7 @@ export const GITHUB_API = "https://api.github.com";
 const PER_PAGE = 100;
 /** Hard cap on repository pages per profile (5 × 100 = 500 repos). */
 export const MAX_REPO_PAGES = 5;
+export const MAX_REPOS = MAX_REPO_PAGES * PER_PAGE;
 
 export type GitHubErrorKind = "not_found" | "rate_limited" | "unauthorized" | "network" | "invalid" | "unknown";
 
@@ -115,6 +121,9 @@ async function request<T>(path: string, opts: InternalOptions = {}): Promise<T> 
   const resource = res.headers.get("x-ratelimit-resource");
   if (rateLimit && (!resource || resource === "core")) opts.onRateLimit?.(rateLimit);
 
+  if (res.status === 202 && path.endsWith("/stats/commit_activity")) {
+    throw new GitHubApiError("unknown", "GitHub is preparing commit statistics. Try again shortly.", 202);
+  }
   if (res.status === 204) return null as T;
   if (res.ok) return (await res.json()) as T;
 
@@ -359,7 +368,19 @@ async function optional<T>(p: Promise<T>): Promise<T | null> {
   }
 }
 
-/** Loads a repository plus the activity data Repo Buddy scores (about 9–12 requests). */
+/** Asked for by name when a repo has too many labels to list in one request. */
+const COMMON_NEWCOMER_LABELS = ["good first issue", "help wanted"];
+
+export async function fetchCommitActivity(fullName: string, opts?: RequestOptions): Promise<CommitWeek[]> {
+  const repo = fullName.split("/").map(encodeURIComponent).join("/");
+  const weeks = await request<CommitWeek[] | null>(`/repos/${repo}/stats/commit_activity`, {
+    ...opts,
+    notFoundMessage: "Commit statistics are unavailable for this repository.",
+  });
+  return weeks ?? [];
+}
+
+/** Loads a repository plus the activity data Repo Buddy scores (about 9–14 requests). */
 export async function fetchRepoInsights(owner: string, name: string, opts?: RequestOptions): Promise<RepoInsights> {
   const ref = parseRepoRef(`${owner}/${name}`);
   if (!ref) throw new GitHubApiError("invalid", `"${owner}/${name}" isn't a valid repository name.`);
@@ -375,11 +396,16 @@ export async function fetchRepoInsights(owner: string, name: string, opts?: Requ
 
   /** Issues under the repo's own beginner / help-wanted labels, which may be older than the latest 100. */
   const labelledIssues = async (): Promise<RawIssue[]> => {
-    const labels = await request<{ name: string }[]>(`${canon}/labels?per_page=100`, opts);
+    const labels = await request<{ name: string }[]>(`${canon}/labels?per_page=${PER_PAGE}`, opts);
     const names = [
       ...labels.filter((l) => BEGINNER_LABEL_RE.test(l.name)).slice(0, 2),
       ...labels.filter((l) => HELP_LABEL_RE.test(l.name)).slice(0, 1),
     ].map((l) => l.name);
+    // A full page means there may be more labels. Reading them all could take many requests, and an unknown label just returns no issues.
+    if (labels.length >= PER_PAGE) {
+      const known = new Set(names.map((n) => n.toLowerCase()));
+      names.push(...COMMON_NEWCOMER_LABELS.filter((n) => !known.has(n)));
+    }
     const pages = await Promise.all(
       names.map((n) =>
         optional(request<RawIssue[]>(`${canon}/issues?state=open&per_page=50&labels=${encodeURIComponent(n)}`, opts)),
@@ -475,7 +501,7 @@ type RawSearchRepo = DiscoverRepo;
 /** Repository search (used by Repo Buddy's discovery). Search has its own limit: 10/min anonymous, 30/min with a token. */
 export async function searchRepositories(
   query: string,
-  sort: "stars" | "updated" | "help-wanted-issues" = "stars",
+  sort: "stars" | "forks" | "updated" | "help-wanted-issues" = "stars",
   opts?: RequestOptions,
 ): Promise<DiscoverResult> {
   const params = new URLSearchParams({
@@ -554,6 +580,13 @@ interface RawMetaRepo {
 /** How many of the most-contributed repos get metadata (one search, `repo:` qualifiers OR together). */
 export const CONTRIBUTION_META_REPOS = 20;
 
+/** The search API answers 422, not 404, for users that don't exist. */
+function userSearchError(err: unknown): unknown {
+  return err instanceof GitHubApiError && err.status === 422
+    ? new GitHubApiError("not_found", "That GitHub user doesn't exist.", 422, err.rateLimit)
+    : err;
+}
+
 /**
  * Merged pull requests a user opened on repositories they don't own, plus
  * metadata (stars, language, topics) for the repos they contributed to most.
@@ -574,11 +607,7 @@ export async function fetchContributions(username: string, opts?: RequestOptions
       search<RawSearchPR>(`${scope} is:open`, { per_page: "1" }),
     ]);
   } catch (err) {
-    // The search API answers 422 for users that don't exist.
-    if (err instanceof GitHubApiError && err.status === 422) {
-      throw new GitHubApiError("not_found", "That GitHub user doesn't exist.", 422, err.rateLimit);
-    }
-    throw err;
+    throw userSearchError(err);
   }
 
   const prs = merged.items.map<ContributionPR>((i) => ({
@@ -619,6 +648,72 @@ export async function fetchContributions(username: string, opts?: RequestOptions
   }
 
   return { login, totalMerged: merged.total_count, openCount: open.total_count, prs, repos, fetchedAt: Date.now() };
+}
+
+interface RawWorkItem {
+  repository_url: string;
+  state: string;
+  state_reason?: string | null;
+  created_at: string;
+  closed_at: string | null;
+  pull_request?: { merged_at?: string | null };
+}
+
+interface SearchPage<T> {
+  total_count: number;
+  incomplete_results?: boolean;
+  items: T[];
+}
+
+function workOutcome(i: RawWorkItem): WorkOutcome {
+  if (i.state !== "closed") return "open";
+  if (i.pull_request) return i.pull_request.merged_at ? "done" : "dropped";
+  // Issues closed before GitHub recorded reasons have none; GitHub shows them as completed.
+  return !i.state_reason || i.state_reason === "completed" ? "done" : "dropped";
+}
+
+/**
+ * Search returns at most 100 items a page, so active users need extra searches
+ * for exact counts: 3 requests in total, up to 7.
+ */
+export async function fetchCollaboration(username: string, opts?: RequestOptions): Promise<CollaborationData> {
+  const login = normalizeUsername(username);
+  if (!login) throw new GitHubApiError("invalid", `"${username}" isn't a valid GitHub username.`);
+
+  let incomplete = false;
+  const search = async (q: string, perPage: number) => {
+    const params = new URLSearchParams({ q: `is:public ${q}`, sort: "created", order: "desc", per_page: String(perPage) });
+    const page = await request<SearchPage<RawWorkItem>>(`/search/issues?${params}`, opts);
+    if (page.incomplete_results) incomplete = true;
+    return page;
+  };
+
+  const loadSet = async (scope: string, doneQualifier: string): Promise<WorkSet> => {
+    const page = await search(scope, PER_PAGE);
+    const items = page.items.map<WorkItem>((i) => ({
+      repo: i.repository_url.split("/").slice(-2).join("/"),
+      created_at: i.created_at,
+      closed_at: i.closed_at ?? null,
+      outcome: workOutcome(i),
+    }));
+    if (items.length >= page.total_count) {
+      const count = (o: WorkOutcome) => items.filter((i) => i.outcome === o).length;
+      return { total: items.length, open: count("open"), done: count("done"), items };
+    }
+    const [open, done] = await Promise.all([search(`${scope} is:open`, 1), search(`${scope} ${doneQualifier}`, 1)]);
+    return { total: page.total_count, open: open.total_count, done: done.total_count, items };
+  };
+
+  try {
+    const [pulls, issues, reviewed] = await Promise.all([
+      loadSet(`is:pr author:${login}`, "is:merged"),
+      loadSet(`is:issue author:${login}`, "is:closed reason:completed"),
+      optional(search(`is:pr reviewed-by:${login} -author:${login}`, 1)),
+    ]);
+    return { login, pulls, issues, reviewed: reviewed?.total_count ?? null, incomplete, fetchedAt: Date.now() };
+  } catch (err) {
+    throw userSearchError(err);
+  }
 }
 
 /** Recent public activity for a user (1 request, up to 30 events). */

@@ -14,7 +14,7 @@ function fakeGithub({ pr = {}, comments = [], reviews = [], files = ["src/lib/fo
     number: 7, state: "open", draft: false, mergeable: true, mergeable_state: "clean", title: "fix: thing", labels: [],
     additions: 10, deletions: 2, created_at: "2026-01-01T00:00:00Z", author_association: "CONTRIBUTOR",
     user: { login: "alice", type: "User" }, head: { sha: SHA, ref: "fix", repo: { full_name: "alice/GitBuddy" } },
-    base: { ref: "main", repo: { default_branch: "main" } }, ...pr,
+    base: { ref: "Contributors-branch", repo: { default_branch: "main" } }, ...pr,
   };
   const lists = {
     comments: comments.map((c) => (typeof c === "string" ? { user: { login: L.BOT_LOGIN }, body: c } : c)),
@@ -160,4 +160,12 @@ test("trusts review markers from the bot or the owner, never from others", async
   assert.equal((await tryMerge(g.github, core, repo, 7)).merged, false);
   g = fakeGithub({ comments: [{ user: { login: L.loadConfig().owner }, body: approve }] });
   assert.equal((await tryMerge(g.github, core, repo, 7)).merged, true);
+});
+
+test("never merges into the deployment branch, even when approved", async () => {
+  const { github, calls } = fakeGithub({ comments: [approve], pr: { labels: [{ name: "ready to merge" }], base: { ref: "main", repo: { default_branch: "main" } } } });
+  const r = await tryMerge(github, core, repo, 7);
+  assert.equal(r.merged, false);
+  assert.match(r.why, /Contributors-branch/);
+  assert.equal(calls.merged, false);
 });

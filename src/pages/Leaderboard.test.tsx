@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { BADGE_FAMILIES, LEAGUE_LABELS, LEAGUE_MIN, LEAGUES, type RankedEntry } from "../lib/leaderboard";
+import { LEAGUE_LABELS, LEAGUES, TIER_NAMES, type RankedEntry } from "../lib/leaderboard";
 import LeaderboardPage from "./Leaderboard";
 
 vi.mock("../lib/authClient", () => ({
@@ -83,9 +83,11 @@ describe("LeaderboardPage", () => {
     expect(await screen.findByRole("link", { name: /^Rank 3: / })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Rank 4/ })).toBeNull();
     expect(screen.getByRole("heading", { name: "Top 50 in Nova" })).toBeInTheDocument();
+    expect(document.title).toBe("Nova league · Leaderboard · GitBuddy");
 
     fireEvent.click(chips.getByRole("button", { name: "Spark" }));
     expect(window.location.search).toBe("?league=spark");
+    expect(document.title).toBe("Spark league · Leaderboard · GitBuddy");
     // The old league's rows go at once; your card stays while the new league loads.
     expect(screen.queryByRole("link", { name: /^Rank 3: / })).toBeNull();
     expect(screen.getByText("#4")).toBeInTheDocument();
@@ -93,12 +95,13 @@ describe("LeaderboardPage", () => {
 
     fireEvent.click(chips.getByRole("button", { name: "All" }));
     expect(window.location.search).toBe("");
+    expect(document.title).toBe("Leaderboard · GitBuddy");
     expect(await screen.findByRole("link", { name: /^Rank 4 \(you\)/ })).toBeInTheDocument();
     await waitFor(() => expect(chips.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true"));
     expect(window.history.length).toBe(steps);
   });
 
-  it("keeps your card when a league fails to load and loads a league again when you return to it", async () => {
+  it("keeps your strip when a league fails to load and loads a league again when you return to it", async () => {
     const mine = entry({ login: "octocat", displayLogin: "Octocat", name: null, rank: 4, score: 50, league: "comet" });
     let comet = mine;
     const fetchMock = vi.fn(async (url: string) =>
@@ -118,25 +121,57 @@ describe("LeaderboardPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Spark" }));
     expect(await screen.findByText(/isn't set up on this deployment/)).toBeInTheDocument();
     expect(screen.getByText("#4")).toBeInTheDocument();
-    expect(screen.getByText("of 2")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /You're number 4\. Open My Profile/ })).toHaveAttribute("href", "/me");
 
     comet = { ...mine, rank: 2 };
     fireEvent.click(screen.getByRole("button", { name: "Comet" }));
     expect(await screen.findByText("#2")).toBeInTheDocument();
   });
 
-  it("explains leagues, titles and every badge in the guide", () => {
+  it("links to the ranking guide on the Docs page", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [], total: 0 }))));
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LeaderboardPage />
       </QueryClientProvider>,
     );
-    const guide = screen.getByRole("region", { name: "How ranking works" });
-    for (const l of LEAGUES) expect(within(guide).getByText(LEAGUE_LABELS[l])).toBeInTheDocument();
-    expect(within(guide).getByText(`${LEAGUE_MIN.supernova}–100`)).toBeInTheDocument();
-    for (const f of BADGE_FAMILIES) expect(within(guide).getAllByText(f.name).length).toBeGreaterThan(0);
-    expect(within(guide).getByText("Legend")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /How ranking works|What do leagues/ })).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "How ranking works" })).toHaveAttribute("href", "/docs");
+    expect(screen.queryByRole("region", { name: "How ranking works" })).toBeNull();
+    expect(screen.queryByText("What do leagues, titles and badges mean?")).toBeNull();
   });
+
+  it("shows tooltips for visible and hidden badges", async () => {
+    const badges = ["One", "Two", "Three", "Four", "Five"].map((label, i) => ({
+      id: `b${i}`, tier: 1, label, description: "", icon: "zap",
+    })) as unknown as RankedEntry["badges"];
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [entry({ badges })], total: 1 }))));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LeaderboardPage />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText("+2")).toHaveAttribute(
+      "title",
+      `${TIER_NAMES[1]} · Four\n${TIER_NAMES[1]} · Five`,
+    );
+    for (const name of ["One", "Two", "Three"]) {
+      expect(screen.getByTitle(`${TIER_NAMES[1]} · ${name}`)).toBeInTheDocument();
+    }
+  });
+
+  it("loads the rows after Try again", async () => {
+    // Three failures: the page retries twice before showing the error.
+    const fail = async () => new Response("{}", { status: 500 });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [entry({})], total: 1 })))
+      .mockImplementationOnce(fail).mockImplementationOnce(fail).mockImplementationOnce(fail));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LeaderboardPage />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }, { timeout: 5000 }));
+    expect(await screen.findByRole("link", { name: /^Rank 3: / })).toBeInTheDocument();
+  }, 10_000);
 });

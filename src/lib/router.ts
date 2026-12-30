@@ -9,8 +9,14 @@ export type Route =
   | { name: "signin" }
   /** Public live leaderboard at `/leaderboard` (no sign-in); `?league=comet` shows one league. */
   | { name: "leaderboard"; league?: League }
+  /** Public docs at `/docs`: how ranking, leagues, titles and badges work. */
+  | { name: "docs" }
   /** App home at `/app`. */
   | { name: "home" }
+  /** Your own rank card, badges and progress (signed in). */
+  | { name: "me" }
+  /** A shared rank card: `/card/:login` (signed in). */
+  | { name: "card"; username: string }
   | { name: "analyze"; username: string | null }
   | { name: "compare"; first: string | null; second: string | null }
   | { name: "repo"; owner: string | null; repo: string | null }
@@ -48,7 +54,13 @@ export function parseRoute(pathname: string, search = ""): Route {
   }
   if (rest.length > 0) return { name: "not_found" };
   if (head === "app" && !a) return { name: "home" };
+  if (head === "me" && !a) return { name: "me" };
+  if (head === "card" && a && !b) {
+    const u = normalizeUsername(a);
+    return u ? { name: "card", username: u } : { name: "not_found" };
+  }
   if (head === "signin" && !a) return { name: "signin" };
+  if (head === "docs" && !a) return { name: "docs" };
   if (head === "leaderboard" && !a) {
     const league = parseLeague(params.get("league"));
     return league ? { name: "leaderboard", league } : { name: "leaderboard" };
@@ -77,6 +89,12 @@ export function buildPath(route: Route): string {
       return "/app";
     case "signin":
       return "/signin";
+    case "docs":
+      return "/docs";
+    case "me":
+      return "/me";
+    case "card":
+      return `/card/${encodeURIComponent(route.username)}`;
     case "leaderboard":
       return route.league ? `/leaderboard?league=${route.league}` : "/leaderboard";
     case "analyze":

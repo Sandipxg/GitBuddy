@@ -23,6 +23,11 @@ function capitalize(word: string): string {
   return word ? word[0].toUpperCase() + word.slice(1) : "";
 }
 
+/** GitHub's Events API no longer includes a pull request's html_url, so build the link from its number. */
+function pullRequestUrl(repoUrl: string, pr: { number?: number; html_url?: string } | undefined): string {
+  return pr?.html_url ?? (pr?.number ? `${repoUrl}/pull/${pr.number}` : repoUrl);
+}
+
 /** Converts a GitHub public event into a compact timeline item, or null for unsupported types. */
 export function summarizeEvent(event: GitHubEvent): ActivityItem | null {
   const repo = event.repo.name;
@@ -50,7 +55,7 @@ export function summarizeEvent(event: GitHubEvent): ActivityItem | null {
         kind: "pr",
         summary: `${verb} PR${num} in ${repo}`,
         detail: pr?.title,
-        url: pr?.html_url ?? repoUrl,
+        url: pullRequestUrl(repoUrl, pr),
       };
     }
     case "IssuesEvent": {
@@ -110,7 +115,7 @@ export function summarizeEvent(event: GitHubEvent): ActivityItem | null {
         kind: "pr",
         summary: `Reviewed PR${num} in ${repo}`,
         detail: pr?.title,
-        url: pr?.html_url ?? repoUrl,
+        url: pullRequestUrl(repoUrl, pr),
       };
     }
     default:

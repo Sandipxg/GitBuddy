@@ -15,6 +15,7 @@
  *    D-018). Scores are partly relative to everyone on the board, so they are
  *    computed when the board is read, from the raw activity stored per user.
  */
+import type { CardPrefs } from "./cardPrefs.js";
 import { rankEntries, type ActivityStats, type Scored, type League } from "./scoring.js";
 
 // GitHub logins: 1–39 letters, digits or single hyphens, not starting or ending with a hyphen.
@@ -62,6 +63,10 @@ export interface Store {
   all(): Promise<Entry[]>;
   /** Drop expired counters and blocks. Optional housekeeping. */
   cleanup?(): Promise<void>;
+  /** The user's card customization (D-028), or null when they never changed it. */
+  getCardPrefs(login: string): Promise<CardPrefs | null>;
+  /** Save it; only for someone on the board. */
+  setCardPrefs(login: string, prefs: CardPrefs): Promise<void>;
 }
 
 export interface FetchedProfile extends ActivityStats {

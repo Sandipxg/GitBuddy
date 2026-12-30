@@ -11,7 +11,9 @@ name: GitBuddy Bot · PR
 
 on:
   workflow_run:
-    workflows: ["GitBuddy Bot · PR trigger"]
+    # The trigger: review the PR that fired it. CI: also sweep, because GitHub runs the schedule
+    # below hours late, and any CI run (a PR or a push to main) is a cheap moment to check.
+    workflows: ["GitBuddy Bot · PR trigger", "CI"]
     types: [completed]
   schedule:
     # Sweep: review open PRs whose latest commit has no review yet. First-time contributors'
@@ -25,8 +27,9 @@ on:
         type: string
 
 concurrency:
-  group: bot-pr-${{ github.event_name == 'schedule' && 'sweep' || format('{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch || inputs.pr_number) }}
-  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+  # One sweep at a time (a queued one waits, older queued ones are dropped); trigger runs per branch.
+  group: bot-pr-${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.path != '.github/workflows/bot-pr-trigger.yml')) && 'sweep' || format('{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch || inputs.pr_number) }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.path == '.github/workflows/bot-pr-trigger.yml') }}
 
 jobs:
   find:

@@ -12,7 +12,10 @@ import { useRoute } from "./lib/router";
 // Pages loaded only when the user navigates to them (code splitting).
 // Landing and SignInRoute are kept static because they are entry points.
 const LeaderboardPage = lazy(() => import("./pages/Leaderboard"));
+const DocsPage        = lazy(() => import("./pages/Docs"));
 const Home            = lazy(() => import("./pages/Home"));
+const MyProfile       = lazy(() => import("./pages/MyProfile"));
+const CardView        = lazy(() => import("./pages/CardView"));
 const Dashboard       = lazy(() => import("./pages/Dashboard"));
 const ComparisonView  = lazy(() => import("./pages/ComparisonView"));
 const NotFound        = lazy(() => import("./pages/NotFound"));
@@ -33,10 +36,10 @@ function PageLoader() {
   );
 }
 
-function LeaderboardLoader() {
+function LeaderboardLoader({ current = "leaderboard" }: { current?: "leaderboard" | "docs" }) {
   return (
     <div className="lp lb-page">
-      <SiteNav current="leaderboard" />
+      <SiteNav current={current} />
       <main id="main" className="lp-container lb lb-page__loading">
         <PageLoader />
       </main>
@@ -50,6 +53,13 @@ export default function App() {
 
   if (route.name === "landing") return <Landing />;
   if (route.name === "signin") return <SignInRoute />;
+  if (route.name === "docs") return (
+    <LazyPageErrorBoundary>
+      <Suspense fallback={<LeaderboardLoader current="docs" />}>
+        <DocsPage />
+      </Suspense>
+    </LazyPageErrorBoundary>
+  );
   if (route.name === "leaderboard") return (
     <LazyPageErrorBoundary>
       <Suspense fallback={<LeaderboardLoader />}>
@@ -72,6 +82,8 @@ export default function App() {
             <LazyPageErrorBoundary key={route.name}>
               <Suspense fallback={<PageLoader />}>
                 {route.name === "home" && <Home />}
+                {route.name === "me" && <MyProfile />}
+                {route.name === "card" && <CardView username={route.username} />}
                 {route.name === "analyze" && <Dashboard username={route.username} />}
                 {route.name === "compare" && <ComparisonView first={route.first} second={route.second} />}
                 {route.name === "repo" && <RepoBuddy owner={route.owner} repo={route.repo} />}
