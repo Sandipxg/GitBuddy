@@ -58,7 +58,7 @@ test("How ranking works opens the guide listing every badge family", async ({ pa
   await mockLeaderboardApi(page);
 
   await page.goto("/leaderboard");
-  await page.getByRole("link", { name: "How ranking works" }).click();
+  await page.getByRole("link", { name: "How ranking works", exact: true }).click();
 
   await expect(page).toHaveURL(/\/docs$/);
   const guide = page.getByRole("region", { name: "How ranking works" });
