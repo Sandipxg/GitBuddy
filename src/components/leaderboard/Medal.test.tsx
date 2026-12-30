@@ -165,6 +165,5 @@ describe("Shape", () => {
     expect(svg).toHaveAttribute("aria-hidden");
     expect(svg).toHaveAttribute("width", "24");
     expect(svg).toHaveAttribute("height", "24");
->>>>>>> upstream/Contributors-branch
   });
 });
