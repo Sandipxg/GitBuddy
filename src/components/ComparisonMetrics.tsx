@@ -150,7 +150,7 @@ export default function ComparisonMetrics({ usernames, onExportReady }: Props) {
 
       <div className="compare-summary-grid">
         <ProfileSummary profile={first.data} avatarSrc={avatarA.src} side="first" score={a.score} isOverallWinner={overall === "first"} />
-        <div className="compare-vs-pill">VS</div>
+        <div className="compare-vs-pill">vs</div>
         <ProfileSummary profile={second.data} avatarSrc={avatarB.src} side="second" score={b.score} isOverallWinner={overall === "second"} />
       </div>
 
