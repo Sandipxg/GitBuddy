@@ -7,7 +7,7 @@ import { navigate, type Route } from "./router";
  */
 export function onNavClick(to: Route, after?: () => void) {
   return (e: MouseEvent<HTMLAnchorElement>) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     navigate(to);
     after?.();
