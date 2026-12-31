@@ -8,7 +8,7 @@
  */
 import { iconMarkup } from "./icons.js";
 import { patchSvg } from "./patch.js";
-import { LEAGUE_COLORS, LEAGUE_ICONS, LEAGUE_LABELS, LEAGUE_MIN, nextLeague, type Badge } from "./scoring.js";
+import { LEAGUE_COLORS, LEAGUE_ICONS, LEAGUE_LABELS, LEAGUE_MIN, LEAGUE_TEXT_COLORS, nextLeague, type Badge } from "./scoring.js";
 import type { RankedEntry } from "./leaderboard.js";
 import { CARD_COLORS, DEFAULT_CARD_PREFS, type CardPrefs } from "./cardPrefs.js";
 
@@ -83,7 +83,7 @@ export function renderCard(
   const league = LEAGUE_LABELS[e.league];
   const leagueColor = LEAGUE_COLORS[e.league];
   const custom = CARD_COLORS[prefs.color];
-  const bandFrom = prefs.color === "league" ? leagueColor : custom.from;
+  const bandFrom = prefs.color === "league" ? LEAGUE_TEXT_COLORS.light[e.league] : custom.from;
   const bandTo = custom.to;
   // Ring and progress follow the card's colour; the league keeps its own colour by default.
   const color = prefs.color === "league" ? leagueColor : custom.to === "#141418" ? custom.from : custom.to;

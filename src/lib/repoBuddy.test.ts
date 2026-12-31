@@ -7,6 +7,8 @@ import {
   filterSimilarRepos,
   issueStats,
   languageShares,
+  monthlyActivity,
+  weeklyActivity,
   pullStats,
   verdictFor,
   STAR_RANGES,
@@ -271,5 +273,41 @@ describe("buildSimilarReposQuery / filterSimilarRepos", () => {
     const filtered = filterSimilarRepos(list, "acme/proj");
     expect(filtered).toHaveLength(6);
     expect(filtered.map((r) => r.full_name)).toEqual(["org/one", "org/two", "org/three", "org/four", "org/five", "org/six"]);
+  });
+});
+
+describe("monthlyActivity", () => {
+  it("splits a week at New Year in UTC and ignores future days", () => {
+    const bars = monthlyActivity(
+      [{ week: Date.UTC(2025, 11, 28) / 1000, days: [1, 2, 3, 4, 5, 6, 7] }],
+      Date.UTC(2026, 0, 2, 12),
+    );
+    expect(bars.map((b) => b.commits)).toEqual([...Array(10).fill(0), 10, 11]);
+  });
+
+  it("counts leap day and ignores months outside the window", () => {
+    const bars = monthlyActivity([
+      { week: Date.UTC(2024, 1, 25) / 1000, days: [0, 0, 0, 0, 4, 2, 1] },
+      { week: Date.UTC(2024, 0, 7) / 1000, days: [8, 0, 0, 0, 0, 0, 0] },
+    ], Date.UTC(2025, 0, 1));
+    expect(bars.map((b) => b.commits)).toEqual([4, 3, ...Array(10).fill(0)]);
+  });
+
+  it("keeps zero months for empty repositories", () => {
+    expect(monthlyActivity([]).map((b) => b.commits)).toEqual(Array(12).fill(0));
+  });
+});
+
+describe("weeklyActivity", () => {
+  it("keeps the latest 12 UTC weeks and includes only elapsed days of this week", () => {
+    const sunday = Date.UTC(2026, 0, 4);
+    const week = (ago: number) => sunday / 1000 - ago * 7 * 86400;
+    const bars = weeklyActivity([
+      { week: week(12), days: [999, 0, 0, 0, 0, 0, 0] },
+      { week: week(11), days: [0, 0, 0, 0, 0, 0, 3] },
+      { week: week(0), days: [120, 4, 5, 0, 0, 0, 0] },
+      { week: week(1), days: [1, 2, 3, 4, 5, 6, 7] },
+    ], Date.UTC(2026, 0, 5, 12));
+    expect(bars.map((b) => b.commits)).toEqual([3, ...Array(9).fill(0), 28, 124]);
   });
 });

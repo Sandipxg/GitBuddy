@@ -514,3 +514,23 @@ export const LEAGUE_COLORS: Record<League, string> = {
   nova: "#a855f7",
   supernova: "#eab308",
 };
+
+/** Readable text colours for league names (WCAG AA >= 4.5:1 on light and dark surfaces). */
+export const LEAGUE_TEXT_COLORS: Record<"light" | "dark", Record<League, string>> = {
+  light: {
+    spark: "#475569",
+    flame: "#b84309",
+    blaze: "#c81e1e",
+    comet: "#0e7490",
+    nova: "#7e22ce",
+    supernova: "#8c6100",
+  },
+  dark: {
+    spark: "#94a3b8",
+    flame: "#fb923c",
+    blaze: "#f87171",
+    comet: "#22d3ee",
+    nova: "#c084fc",
+    supernova: "#facc15",
+  },
+};

@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Check } from "lucide-react";
 import { Medal, Shape } from "./Medal";
 import { partValue } from "./partValue";
 import { formatNumber } from "../../lib/format";
+import { onNavClick } from "../../lib/navClick";
 import {
   BADGE_FAMILIES,
   LEAGUE_COLORS,
@@ -93,7 +94,7 @@ export function LevelBar({ entry }: { entry: RankedEntry }) {
     <div className="lb-me__level">
       <div className="lb-me__levelhead">
         <span>
-          <strong>{entry.title}</strong> ┬╖ Level {entry.level}
+          <strong>{entry.title}</strong> · Level {entry.level}
         </span>
         <span>
           {formatNumber(Math.max(0, to - entry.contributions))} contributions to level {entry.level + 1}
@@ -127,7 +128,10 @@ export function PulseCard({ entry }: { entry: RankedEntry }) {
             <small> / 100</small>
           </strong>
         </div>
-        <span className="lb-tier lb-tier--pill" style={{ "--lg": color } as CSSProperties}>
+        <span
+          className="lb-tier lb-tier--pill"
+          style={{ "--lg": color, "--lg-text": `var(--league-${entry.league}-text)` } as CSSProperties}
+        >
           <Shape name={LEAGUE_ICONS[entry.league]} size={14} />
           {LEAGUE_LABELS[entry.league]} league
         </span>
@@ -182,38 +186,48 @@ export function BadgeGrid({ entry, size = 46, className = "" }: { entry: RankedE
             ? `${TIER_NAMES[b.tier]} · ${b.label}: ${b.description}`
             : `Locked: ${f.how}`;
 
-          return (
-            <li key={f.id} className={b ? "is-earned" : "is-locked"} title={tip}>
-              <a
-                className="lb-bgrid__link"
-                href={`/docs#badge-${f.id}`}
-                aria-label={`Read about ${f.name} badge in the ranking guide`}
-              >
-                <Medal id={f.id} icon={f.icon} tier={b?.tier ?? 1} locked={!b} size={size} label={tip} />
+       return (
+  <li key={f.id} className={b ? "is-earned" : "is-locked"} title={tip}>
+    <a
+      className="lb-bgrid__link"
+      href={`/docs#badge-${f.id}`}
+      onClick={onNavClick({ name: "docs" }, () => {
+        window.history.replaceState(null, "", `/docs#badge-${f.id}`);
+      })}
+      aria-label={`Read about ${f.name} badge in the ranking guide`}
+    >
+      <Medal
+        id={f.id}
+        icon={f.icon}
+        tier={b?.tier ?? 1}
+        locked={!b}
+        size={size}
+        label={tip}
+      />
 
-                <span className="lb-bgrid__text">
-                  <strong>{b ? b.label : f.name}</strong>
-                  <small>
-                    {p?.next
-                      ? f.lowerIsBetter
-                        ? `Reach the top ${p.next.threshold} for ${TIER_NAMES[p.next.tier]}`
-                        : `${formatNumber(p.value ?? 0)} / ${formatNumber(p.next.threshold)} ${f.unit} for ${TIER_NAMES[p.next.tier]}`
-                      : b
-                        ? `${TIER_NAMES[b.tier]} · maxed`
-                        : f.id === "founder"
-                          ? "The first 100 spots are taken"
-                          : `Bronze at ${f.label(f.thresholds[0])}`}
-                  </small>
+      <span className="lb-bgrid__text">
+        <strong>{b ? b.label : f.name}</strong>
+        <small>
+          {p?.next
+            ? f.lowerIsBetter
+              ? `Reach the top ${p.next.threshold} for ${TIER_NAMES[p.next.tier]}`
+              : `${formatNumber(p.value ?? 0)} / ${formatNumber(p.next.threshold)} ${f.unit} for ${TIER_NAMES[p.next.tier]}`
+            : b
+              ? `${TIER_NAMES[b.tier]} · maxed`
+              : f.id === "founder"
+                ? "The first 100 spots are taken"
+                : `Bronze at ${f.label(f.thresholds[0])}`}
+        </small>
 
-                  {p?.next && (
-                    <span className="lb-bar lb-bar--thin" role="presentation">
-                      <i style={{ width: `${p.progress * 100}%` }} />
-                    </span>
-                  )}
-                </span>
-              </a>
-            </li>
-          );
+        {p?.next && (
+          <span className="lb-bar lb-bar--thin" role="presentation">
+            <i style={{ width: `${p.progress * 100}%` }} />
+          </span>
+        )}
+      </span>
+    </a>
+  </li>
+);
         })}
       </ul>
     </div>
@@ -248,14 +262,14 @@ export function BadgeShelf({ entry }: { entry: RankedEntry }) {
               </div>
               <ul className="shelf__tiers">
                 {tiers.map((t) => {
-                  const tip = `${TIER_NAMES[t.tier]} ┬╖ ${t.label}: ${t.earned ? `unlocked. ${t.unlock}` : t.unlock}`;
+                  const tip = `${TIER_NAMES[t.tier]} · ${t.label}: ${t.earned ? `unlocked. ${t.unlock}` : t.unlock}`;
                   return (
                     <li key={t.tier} className={t.earned ? "is-earned" : "is-locked"} tabIndex={0} aria-label={tip}>
                       <Medal id={f.id} icon={f.icon} tier={t.tier} size={58} />
                       <small>{TIER_NAMES[t.tier]}</small>
                       <span className="shelf__tip" aria-hidden>
                         <b>
-                          {TIER_NAMES[t.tier]} ┬╖ {t.label}
+                          {TIER_NAMES[t.tier]} · {t.label}
                         </b>
                         {t.earned ? `Unlocked: ${t.unlock}` : t.unlock}
                       </span>

@@ -131,6 +131,12 @@ export interface RepoContributor {
   bot: boolean;
 }
 
+/** GitHub groups daily counts into Sunday-starting weeks, using Unix seconds. */
+export interface CommitWeek {
+  week: number;
+  days: number[];
+}
+
 export interface RepoCommit {
   sha: string;
   date: string;
