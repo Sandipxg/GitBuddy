@@ -110,11 +110,15 @@ function toEntry(r: Row): Entry {
   };
 }
 
-export class NeonStore implements Store {
-  private readonly sql;
+/** Runs one tagged-template query; the interpolated values are sent as parameters. */
+export type Sql = (strings: TemplateStringsArray, ...params: unknown[]) => Promise<unknown>;
 
-  constructor(databaseUrl: string) {
-    this.sql = neon(databaseUrl);
+export class NeonStore implements Store {
+  private readonly sql: Sql;
+
+  /** Tests pass their own `sql`, so they don't need a database. */
+  constructor(databaseUrl: string, sql: Sql = neon(databaseUrl)) {
+    this.sql = sql;
   }
 
   async hit(key: string, windowSec: number): Promise<number> {
