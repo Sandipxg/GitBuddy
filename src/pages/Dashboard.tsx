@@ -6,6 +6,8 @@ import ProfileCard from "../components/ProfileCard";
 import ExportPdfButton from "../components/ExportPdfButton";
 import ShareButton from "../components/ShareButton";
 import ExportDataButton from "../components/ExportDataButton";
+import CopyMarkdownButton from "../components/CopyMarkdownButton";
+import { profileMarkdown } from "../lib/profileMarkdown";
 import { RecentProfiles } from "../components/RecentSearches";
 import { useGithubProfile } from "../hooks/useGithubProfile";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -45,6 +47,7 @@ export default function Dashboard({ username }: { username: string | null }) {
           <div className="hero-pdf-row">
             {user && <ShareButton url={absoluteUrl({ name: "analyze", username: user.login })} title={`${user.login} on GitBuddy`} />}
             {data && <ExportDataButton profile={data} />}
+            {data && <CopyMarkdownButton key={data.user.login} getMarkdown={() => profileMarkdown(data)} />}
             <button type="button" className="pdf-export-btn" onClick={() => navigate({ name: "contributions", username })}>
               Contributions →
             </button>
@@ -70,7 +73,7 @@ export default function Dashboard({ username }: { username: string | null }) {
           title="Look up any developer"
           text="Enter a GitHub username, @handle or profile link. Press / to jump to the search box."
           examples={["torvalds", "gaearon", "sindresorhus", "yyx990803"].map((u) => ({ label: u, to: { name: "analyze", username: u } }))}
-          points={["Developer score and tier", "Languages and persona", "Activity timeline", "Repository health audit", "PDF and JSON export"]}
+          points={["Developer score and tier", "Languages and persona", "Activity timeline", "Repository health audit", "PDF, JSON and Markdown export"]}
         />
       )}
     </div>
