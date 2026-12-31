@@ -25,6 +25,7 @@ import type {
   WorkSet,
 } from "./types";
 import { BEGINNER_LABEL_RE, HELP_LABEL_RE } from "./repoBuddy";
+import { scheduledGet, type SharedResponse } from "./githubScheduler";
 
 export const GITHUB_API = "https://api.github.com";
 const PER_PAGE = 100;
@@ -105,27 +106,34 @@ async function request<T>(path: string, opts: InternalOptions = {}): Promise<T> 
   };
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
 
-  let res: Response;
+  let res: SharedResponse;
   try {
-    res = await doFetch(`${GITHUB_API}${path}`, {
+    res = await scheduledGet(`${GITHUB_API}${path}`, {
       headers,
+      token: opts.token,
       signal: opts.signal,
+      fetchImpl: doFetch,
     });
   } catch (err) {
     if ((err as Error)?.name === "AbortError") throw err;
     throw new GitHubApiError("network", "Could not reach GitHub. Check your connection and try again.");
   }
 
-  const rateLimit = parseRateLimit(res.headers);
   // The search API has its own, much smaller bucket; only the core bucket drives the header pill.
-  const resource = res.headers.get("x-ratelimit-resource");
-  if (rateLimit && (!resource || resource === "core")) opts.onRateLimit?.(rateLimit);
+  const report = (responseHeaders: Headers) => {
+    const info = parseRateLimit(responseHeaders);
+    const resource = responseHeaders.get("x-ratelimit-resource");
+    if (info && (!resource || resource === "core")) opts.onRateLimit?.(info);
+    return info;
+  };
+  if (res.retriedHeaders) report(res.retriedHeaders);
+  const rateLimit = report(res.headers);
 
   if (res.status === 202 && path.endsWith("/stats/commit_activity")) {
     throw new GitHubApiError("unknown", "GitHub is preparing commit statistics. Try again shortly.", 202);
   }
   if (res.status === 204) return null as T;
-  if (res.ok) return (await res.json()) as T;
+  if (res.ok) return JSON.parse(res.text) as T;
 
   if (res.status === 404) {
     throw new GitHubApiError("not_found", opts.notFoundMessage ?? "That GitHub user doesn't exist.", 404, rateLimit);
@@ -140,7 +148,7 @@ async function request<T>(path: string, opts: InternalOptions = {}): Promise<T> 
   }
   let body: { message?: string } | null = null;
   try {
-    body = (await res.json()) as { message?: string };
+    body = JSON.parse(res.text) as { message?: string };
   } catch {
     /* ignore non-JSON bodies */
   }
