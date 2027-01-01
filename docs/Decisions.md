@@ -2,7 +2,7 @@
 
 ## D-032 — LinkedIn carousel through the share sheet
 - **Date:** 2027-01-01
-- **Status:** Accepted
+- **Status:** Superseded (T-062): the carousel is removed; sharing is the Wrap link with its preview card plus the post text copied to the clipboard
 - **Context:** People want a ready LinkedIn post with the Wrap carousel (a PDF document) attached. LinkedIn only lets approved partner apps upload documents through its API; websites can open a share dialog with a link, not a file.
 - **Decision:** Build the PDF in the browser, then hand it to the device share sheet (`navigator.share({ files })`), where the LinkedIn app receives the PDF and the post text. Where files can't be shared, download the PDF, copy the text and open LinkedIn's share dialog with a short instruction. "Post link on LinkedIn" uses the official `share-offsite` URL and copies the text.
 - **Alternatives considered:** LinkedIn's Community Management API (needs partner approval and OAuth for every user); the old prefilled-text feed URL (unreliable).

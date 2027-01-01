@@ -386,13 +386,6 @@
   to { transform: translateY(-6px) rotate(8deg); }
 }
 
-.wrap-card__foot i {
-  display: inline-block;
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  border: 1.5px solid var(--wx-ink);
-}
 
 /* ---------- developer type ---------- */
 .wrap-badge {
@@ -577,106 +570,7 @@
   animation: none;
 }
 
-/* ---------- summary card (also the downloaded image) ---------- */
-.wrap-card {
-  position: relative;
-  display: grid;
-  gap: 1rem;
-  padding: 1.25rem;
-  border: 3px solid var(--wx-ink, #141418);
-  border-radius: 20px;
-  background: #fff;
-  color: #141418;
-  box-shadow: 6px 6px 0 var(--wx-ink, #141418);
-}
-.wrap-card__head {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  min-width: 0;
-}
-.wrap-card__head img {
-  flex: none;
-  border-radius: 50%;
-  border: 2.5px solid #141418;
-}
-.wrap-card__head div {
-  min-width: 0;
-}
-.wrap-card__head strong {
-  display: block;
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  overflow-wrap: anywhere;
-}
-.wrap-card__head span {
-  font-size: 0.85rem;
-  color: #6b6b78;
-}
-.wrap-card__year {
-  margin-left: auto;
-  padding: 0.15rem 0.55rem;
-  border: 2.5px solid #141418;
-  border-radius: 10px;
-  background: #ffd84a;
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  color: #141418 !important;
-  transform: rotate(4deg);
-}
-.wrap-card__type {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  justify-self: start;
-  padding: 0.45rem 0.85rem;
-  border: 2px solid #141418;
-  border-radius: 999px;
-  background: #ff5a1f;
-  color: #fff;
-  font-weight: 800;
-}
-.wrap-card__stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.9rem 0.75rem;
-  padding-top: 0.9rem;
-  border-top: 2px dashed #d9cfc2;
-}
-.wrap-card__stats strong {
-  display: block;
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
-}
-.wrap-card__stats span {
-  display: block;
-  font-size: 0.7rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #6b6b78;
-  overflow-wrap: anywhere;
-}
-.wrap-card__foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.78rem;
-  color: #6b6b78;
-}
-.wrap-story .wrap-note {
-  color: var(--wx-muted);
-}
-
-/* ---------- LinkedIn carousel export: pages rendered off screen, 4:5 ---------- */
-.wrap-export-host {
-  position: fixed;
-  top: 0;
-  left: -20000px;
-  display: grid;
-  gap: 20px;
-  pointer-events: none;
-}
+/* ---------- story pages at 540×675 without animation (page previews) ---------- */
 .wrap-story.wrap-export {
   width: 540px;
   height: 675px;
@@ -706,13 +600,6 @@
     border-radius: 22px;
     padding-inline: 1rem;
     box-shadow: 5px 5px 0 var(--wx-ink);
-  }
-  .wrap-card__stats strong {
-    font-size: 1.25rem;
-  }
-  .wrap-card__stats span {
-    font-size: 0.6rem;
-    letter-spacing: 0.03em;
   }
   .wp-sticker {
     top: 4.2rem;
@@ -1112,9 +999,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.wrap-card__foot .wrap-brand b {
-  font-size: 0.9rem;
-}
 .wrap-export__foot {
   align-items: center;
 }
@@ -1133,11 +1017,6 @@
   .wrap-tools__who img {
     display: none;
   }
-}
-.wrap-card__stats span {
-  overflow-wrap: normal;
-  font-size: 0.62rem;
-  letter-spacing: 0.01em;
 }
 .wrap-bgwrap--in {
   animation: wrap-bg-in 0.5s ease-out both;
@@ -1902,10 +1781,6 @@
   gap: 0.9rem;
   justify-items: start;
 }
-.wrap-done__card .wrap-card {
-  width: 100%;
-  box-sizing: border-box;
-}
 .wrap-done__share {
   display: grid;
   gap: 0.9rem;
@@ -2084,33 +1959,6 @@
   }
 }
 
-/* LinkedIn carousel: two steps, make then share (T-061) */
-.wrap-done__carousel {
-  display: grid;
-  gap: 0.45rem;
-  padding: 0.9rem 1rem;
-  border: 2.5px solid var(--wx-ink);
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 4px 4px 0 var(--wx-ink);
-}
-.wrap-done__carousel > b {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-}
-.wrap-done__carousel > small {
-  color: var(--wx-muted);
-  font-size: 0.85rem;
-}
-.wrap-done__carousel .wrap-share {
-  justify-content: center;
-  min-height: 2.9rem;
-  margin-top: 0.25rem;
-}
-.wrap-done__step {
-  font-weight: 700;
-  color: #1a7f37 !important;
-}
 .wrap-done__note {
   display: block;
   line-height: 1.5;
@@ -2120,4 +1968,10 @@
   margin-right: 0.3rem;
   vertical-align: -2px;
   color: #1a7f37;
+}
+
+.wrap-share--big {
+  justify-content: center;
+  min-height: 3.2rem;
+  font-size: 1.05rem;
 }

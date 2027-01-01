@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -7,7 +6,6 @@ import {
   Bug,
   Calendar,
   Check,
-  Download,
   Crown,
   Gift,
   Loader2,
@@ -43,7 +41,6 @@ import { WrapMusic, type Energy } from "../lib/wrapMusic";
 import { wrapShareTexts } from "../lib/wrapShare";
 import { defaultWrapYear, fetchWrap, MONTHS, WEEKDAYS, type ArchetypeId, type Wrap } from "../lib/wrap";
 import { useGithubToken } from "../stores/auth";
-import { usePdfCapture } from "../stores/pdfCapture";
 
 const ARCHETYPE_ICONS: Record<ArchetypeId, LucideIcon> = {
   quiet: Moon,
@@ -316,84 +313,7 @@ function draftSlides(w: Wrap, extras: WrapExtras, summary: ReactNode | null, for
   return slides;
 }
 
-/* ---------------------------------------------------------------- summary card */
-
-function SummaryCard({ w, cardRef }: { w: Wrap; cardRef: RefObject<HTMLDivElement | null> }) {
-  const Arch = ARCHETYPE_ICONS[w.archetype.id];
-  const stats: [string, number][] = [
-    ["Contributions", w.total],
-    ["Active days", w.activeDays],
-    ["Longest streak", w.longestStreak],
-    ["Pull requests", w.prs],
-    ["Reviews", w.reviews],
-    ["Repos", w.reposContributed],
-  ];
-  return (
-    <div className="wrap-card" ref={cardRef}>
-      <div className="wrap-card__head">
-        <img src={w.avatarUrl} alt="" width={56} height={56} crossOrigin="anonymous" />
-        <div>
-          <strong>{w.name || w.login}</strong>
-          <span>@{w.login}</span>
-        </div>
-        <span className="wrap-card__year">{w.year}</span>
-      </div>
-      <div className="wrap-card__type">
-        <Arch size={22} aria-hidden />
-        <span>{w.archetype.title}</span>
-      </div>
-      <div className="wrap-card__stats">
-        {stats.map(([label, v]) => (
-          <div key={label}>
-            <strong>{formatNumber(v)}</strong>
-            <span>{label}</span>
-          </div>
-        ))}
-      </div>
-      <div className="wrap-card__foot">
-        <span>
-          {w.languages[0] ? (
-            <>
-              <i style={{ background: w.languages[0].color }} /> {w.languages[0].name}
-            </>
-          ) : (
-            "GitHub Wrap"
-          )}
-          {w.total > 0 && ` · busiest in ${MONTHS[w.busiestMonth]}`}
-        </span>
-        <WrapBrand size={20} />
-      </div>
-    </div>
-  );
-}
-
-
-/* ---------------------------------------------------------------- LinkedIn carousel */
-
-/** LinkedIn's carousel size (4:5), rendered at half size and saved at 2x. */
-const PAGE_W = 540;
-const PAGE_H = 675;
-
-async function makeCarousel(pages: HTMLElement[], filename: string): Promise<File> {
-  const [{ toJpeg }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
-  const pdf = new jsPDF({ unit: "px", format: [PAGE_W * 2, PAGE_H * 2], orientation: "portrait", hotfixes: ["px_scaling"] });
-  for (let k = 0; k < pages.length; k++) {
-    const img = await toJpeg(pages[k], { pixelRatio: 2, quality: 0.92, cacheBust: true, width: PAGE_W, height: PAGE_H });
-    if (k > 0) pdf.addPage([PAGE_W * 2, PAGE_H * 2], "portrait");
-    pdf.addImage(img, "JPEG", 0, 0, PAGE_W * 2, PAGE_H * 2);
-  }
-  return new File([pdf.output("blob")], filename, { type: "application/pdf" });
-}
-
-/** Saves a file through a temporary link. */
-function downloadFile(file: File) {
-  const url = URL.createObjectURL(file);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = file.name;
-  a.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
+/* ---------------------------------------------------------------- sharing */
 
 /** Copies text; the older copy command is the fallback for in-app browsers. */
 async function copyText(text: string): Promise<boolean> {
@@ -420,52 +340,7 @@ async function copyText(text: string): Promise<boolean> {
 /** LinkedIn's official share dialog: posts the Wrap link with its preview card. */
 const linkedInShareUrl = (url: string) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
 
-/** Every slide at carousel size, off screen, captured once into a PDF. */
-function CarouselExport({ w, extras, onDone }: { w: Wrap; extras: WrapExtras; onDone: (file: File | null) => void }) {
-  const host = useRef<HTMLDivElement>(null);
-  const dummy = useRef<HTMLDivElement>(null);
-  const slides = useMemo(
-    () =>
-      buildSlides(
-        w,
-        extras,
-        <div className="wrap-stack">
-          <SummaryCard w={w} cardRef={dummy} />
-          <p className="wrap-lead">Get yours on GitBuddy: sign in with GitHub.</p>
-        </div>,
-        true,
-      ),
-    [w, extras],
-  );
-  useEffect(() => {
-    let live = true;
-    const setCapturing = usePdfCapture.getState().setCapturing;
-    setCapturing(true);
-    // Let the entrance animations settle before capturing.
-    const t = window.setTimeout(() => {
-      const pages = Array.from(host.current?.querySelectorAll<HTMLElement>(".wrap-export") ?? []);
-      makeCarousel(pages, `github-wrap-${w.year}-${w.login}-linkedin.pdf`).then(
-        (file) => live && onDone(file),
-        () => live && onDone(null),
-      ).finally(() => setCapturing(false));
-    }, 1600);
-    return () => {
-      live = false;
-      window.clearTimeout(t);
-      setCapturing(false);
-    };
-  }, [w, onDone]);
-  return createPortal(
-    <div className="wrap-export-host" ref={host} aria-hidden>
-      {slides.map((sl, n) => (
-        <ExportPage key={sl.key} w={w} slide={sl} n={n} count={slides.length} />
-      ))}
-    </div>,
-    document.body,
-  );
-}
-
-/** One page of the LinkedIn carousel (540×675, no animation); also the page previews after the story. */
+/** One story page at 540×675 without animation, for the page previews after the story. */
 function ExportPage({ w, slide, n, count }: { w: Wrap; slide: Slide; n: number; count: number }) {
   return (
     <div className={`wrap-story wrap-story--${slide.key} wrap-export`}>
@@ -521,8 +396,6 @@ function LinkedInLogo() {
 
 /** After the story: the Wrap card and every way to share it, on the page. */
 function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; own: boolean; onReplay: () => void }) {
-  const [carousel, setCarousel] = useState<"idle" | "busy" | "ready" | "failed">("idle");
-  const [pdf, setPdf] = useState<File | null>(null);
   const [note, setNote] = useState<ReactNode>(null);
   const url = absoluteUrl({ name: "wrap", username: w.login, year: w.year === defaultWrapYear() ? undefined : w.year });
   const texts = wrapShareTexts(w, url, own);
@@ -530,53 +403,21 @@ function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; o
   useEffect(() => {
     section.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
-  const onCarouselDone = useCallback((file: File | null) => {
-    setPdf(file);
-    setCarousel(file ? "ready" : "failed");
-  }, []);
-  const canShareFile = !!pdf && typeof navigator.canShare === "function" && navigator.canShare({ files: [pdf] });
   const x = `https://twitter.com/intent/tweet?text=${encodeURIComponent(texts.short)}&url=${encodeURIComponent(url)}`;
 
-  /** Post on LinkedIn: the official share dialog with the Wrap link, and the post text on the clipboard. */
-  const postOnLinkedIn = () => {
+  /** LinkedIn's share window with the Wrap link (its preview shows the pages), and the post text on the clipboard. */
+  const shareOnLinkedIn = () => {
     window.open(linkedInShareUrl(url), "_blank", "noopener,noreferrer");
     void copyText(texts.long).then((ok) =>
       setNote(
         ok ? (
           <>
-            <Check size={15} aria-hidden /> Post text copied. Paste it into the LinkedIn post, the link's preview shows your Wrap.
+            <Check size={15} aria-hidden /> Post text copied. Paste it into the LinkedIn post, above the link, then post.
           </>
         ) : (
           "LinkedIn is open with your Wrap link. Add a few words about your year and post."
         ),
       ),
-    );
-  };
-
-  /** Carousel, second click: the share sheet with the PDF attached, or LinkedIn plus the downloaded PDF. */
-  const shareCarousel = async () => {
-    if (!pdf) return;
-    if (canShareFile) {
-      try {
-        await navigator.share({ files: [pdf], title: `My ${w.year} GitHub Wrap`, text: texts.long });
-        setNote(
-          <>
-            <Check size={15} aria-hidden /> Shared. If you picked LinkedIn, your carousel and post text are in the new post.
-          </>,
-        );
-        return;
-      } catch (err) {
-        if ((err as Error)?.name === "AbortError") return;
-      }
-    }
-    downloadFile(pdf);
-    window.open(linkedInShareUrl(url), "_blank", "noopener,noreferrer");
-    const copied = await copyText(texts.long);
-    setNote(
-      <>
-        <Check size={15} aria-hidden /> LinkedIn is open. {copied ? "Paste the post text (copied), then" : "Then"} click <b>+ More</b> → <b>Add a document</b> and pick{" "}
-        <b>{pdf.name}</b> from your downloads.
-      </>,
     );
   };
 
@@ -596,42 +437,21 @@ function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; o
         </div>
         <div className="wrap-done__share">
           <h3>Share your Wrap</h3>
-          <div className="wrap-done__carousel">
-            <b>LinkedIn carousel</b>
-            <small>Every page of your Wrap as a swipeable post. Step 1 makes the PDF, step 2 shares it.</small>
-            {carousel === "ready" && pdf ? (
-              <button type="button" className="btn btn--primary wrap-share wrap-share--in" onClick={() => void shareCarousel()}>
-                <LinkedInLogo /> {canShareFile ? "Share carousel to LinkedIn" : "Open LinkedIn with the carousel"}
-              </button>
-            ) : (
-              <button type="button" className="btn btn--primary wrap-share wrap-share--in" disabled={carousel === "busy"} onClick={() => setCarousel("busy")}>
-                {carousel === "busy" ? <Loader2 className="spin" size={16} aria-hidden /> : <LinkedInLogo />}
-                {carousel === "busy" ? "Making your carousel…" : "Make LinkedIn carousel"}
-              </button>
-            )}
-            {carousel === "ready" && <small className="wrap-done__step">Step 2 of 2: your {pdf ? `${Math.round(pdf.size / 1024)} KB` : ""} PDF is ready.</small>}
-          </div>
+          <button type="button" className="btn btn--primary wrap-share wrap-share--in wrap-share--big" onClick={shareOnLinkedIn}>
+            <LinkedInLogo /> Share on LinkedIn
+          </button>
           <div className="wrap-done__buttons">
-            <button type="button" className="btn wrap-share" onClick={postOnLinkedIn}>
-              <LinkedInLogo /> Post link on LinkedIn
-            </button>
             <a className="btn wrap-share" href={x} target="_blank" rel="noopener noreferrer">
               <XLogo /> Post on X
             </a>
             <ShareButton url={url} title={`@${w.login}'s ${w.year} GitHub Wrap`} label="Copy link" />
-            {pdf && (
-              <button type="button" className="btn wrap-share" onClick={() => downloadFile(pdf)}>
-                <Download size={16} aria-hidden /> Download PDF
-              </button>
-            )}
           </div>
-          {carousel === "busy" && <CarouselExport w={w} extras={extras} onDone={onCarouselDone} />}
-          {carousel === "failed" && <p className="wrap-done__note">Couldn't make the carousel in this browser. Post the link instead.</p>}
           {note && (
             <p className="wrap-done__note" role="status">
               {note}
             </p>
           )}
+          <p className="wrap-done__hint">Your post is written for you and copied when you click: your highlights, an invitation for others, and the link with a preview of your Wrap.</p>
         </div>
       </div>
     </section>
