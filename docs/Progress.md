@@ -1,5 +1,9 @@
 # Progress
 
+## 2027-01-01 — Returning to a Wrap; LinkedIn app from Brave
+- Once a wrap has been watched to the end, opening it again in the same browser (same account and year) goes straight to the share section, with Watch again (T-065). Stored in `localStorage` (`gitbuddy:wrap-seen:<login>:<year>`).
+- Android: **Share on LinkedIn** now asks Android to open LinkedIn's own composer link in the LinkedIn app (`intent://www.linkedin.com/feed/?shareActive=true&text=…#Intent;scheme=https;package=com.linkedin.android;…`). The previous link asked for the app's share screen directly, which browsers such as Brave refuse to open from a web page, so they fell back to the website. The web composer stays the fallback; the post is still copied on every tap.
+
 ## 2027-01-01 — Share on LinkedIn opens LinkedIn directly
 - **Share on LinkedIn** (T-064) is now a real link instead of the share menu. Android: an intent that hands the whole post to the LinkedIn app's share screen (`com.linkedin.android`, `ACTION_SEND`), with LinkedIn's web composer as the fallback. iPhone / iPad: LinkedIn's composer link in the same tab, which iOS opens in the LinkedIn app when installed. Computers: the composer in a new tab. Every tap also copies the post, in case the app keeps the link but drops the text. Link building lives in `src/lib/wrapShare.ts` (`linkedInHref`, tested).
 
