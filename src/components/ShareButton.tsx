@@ -32,7 +32,7 @@ async function copyText(text: string): Promise<boolean> {
  * neither works (some in-app browsers block both), the link is shown selected
  * so it can be copied by hand. Something always happens on click.
  */
-export default function ShareButton({ url, title }: { url: string; title: string }) {
+export default function ShareButton({ url, title, label = "Share" }: { url: string; title: string; label?: string }) {
   const [state, setState] = useState<State>("idle");
   const timer = useRef<number | undefined>(undefined);
   const input = useRef<HTMLInputElement>(null);
@@ -75,7 +75,7 @@ export default function ShareButton({ url, title }: { url: string; title: string
           )}
         </svg>
         <span className="pdf-export-btn__label" aria-live="polite">
-          {state === "copied" ? "Link copied" : "Share"}
+          {state === "copied" ? "Link copied" : label}
         </span>
       </button>
       {state === "manual" && (

@@ -1,5 +1,12 @@
 # Progress
 
+## 2027-01-01 — Sharing after the story
+- The "Share it" slide is gone (T-057): the story ends on the developer type. When the last slide finishes (or you tap past it), the story closes and the page shows "That was your 2026 🎁": the Wrap card with **Watch again**, and **Post on LinkedIn**, **LinkedIn carousel (PDF)**, **Post on X**, **Copy link** and **Download image**, plus the pre-written post with **Copy text**.
+- Pre-written posts (`src/lib/wrapShare.ts`): the year's highlights (contributions and active days, longest streak, busiest month, top language, merged PRs, developer type), then "Curious what your year looks like? Open the link, sign in with GitHub and get your own GitHub Wrap in seconds 👇", the link and hashtags. A short version fits X's limit; someone else's wrap is written as "@login's". The shared link leaves out `?year=` for the default year.
+- The LinkedIn carousel still ends with the summary card page.
+- Follow-up (T-058): the share section no longer shows the post text box or a single image; instead a fanned stack of four real pages from the Wrap (total, fire streak, busiest month, developer type) with an "N pages" badge makes it clear it's a story of many pages. Buttons: Post on LinkedIn, LinkedIn carousel (PDF), Post on X, Copy link; the post text is filled in automatically.
+- The link-preview image (`/api/wrap`) is now a fan of four portrait story pages (big number with starburst, streak with flames, busiest month bars, developer type) next to "@login · 2026 on GitHub, wrapped · A story in N pages", the GitBuddy logo and "Sign in with GitHub to get yours".
+
 ## 2027-01-01 — "Working with others" about people
 - The collaboration card (T-056) keeps its numbers but now looks like a community: you in the middle of a network, linked by moving dashed lines to the avatars of the people and organizations your pull requests landed in (friendly paper people fill the empty seats), a merge-rate sticker, the PR / review / issue counters, and a crowd of paper people cheering and waving along the bottom. Carousel pages keep the footer readable on a paper label.
 

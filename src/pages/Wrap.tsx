@@ -8,7 +8,6 @@ import {
   Calendar,
   Check,
   Crown,
-  Download,
   Gift,
   Loader2,
   Moon,
@@ -40,6 +39,7 @@ import { authClient } from "../lib/authClient";
 import { formatNumber } from "../lib/format";
 import { absoluteUrl, navigate } from "../lib/router";
 import { WrapMusic } from "../lib/wrapMusic";
+import { wrapShareTexts } from "../lib/wrapShare";
 import { defaultWrapYear, fetchWrap, MONTHS, WEEKDAYS, type ArchetypeId, type Wrap } from "../lib/wrap";
 import { useGithubToken } from "../stores/auth";
 import { usePdfCapture } from "../stores/pdfCapture";
@@ -184,11 +184,11 @@ function slideMeta(key: string, w: Wrap): Pick<Slide, "deco" | "sticker"> {
   }
 }
 
-function buildSlides(w: Wrap, extras: WrapExtras, summary: ReactNode, forExport = false, onPlay?: () => void): Slide[] {
+function buildSlides(w: Wrap, extras: WrapExtras, summary: ReactNode | null, forExport = false, onPlay?: () => void): Slide[] {
   return draftSlides(w, extras, summary, forExport, onPlay).map((d) => ({ ...d, ...slideMeta(d.key, w) }));
 }
 
-function draftSlides(w: Wrap, extras: WrapExtras, summary: ReactNode, forExport: boolean, onPlay?: () => void): SlideDraft[] {
+function draftSlides(w: Wrap, extras: WrapExtras, summary: ReactNode | null, forExport: boolean, onPlay?: () => void): SlideDraft[] {
   const year = w.year;
   const Arch = ARCHETYPE_ICONS[w.archetype.id];
   const slides: SlideDraft[] = [
@@ -309,8 +309,9 @@ function draftSlides(w: Wrap, extras: WrapExtras, summary: ReactNode, forExport:
         </div>
       ),
     },
-    { key: "summary", body: summary },
   );
+  // The summary only closes the LinkedIn carousel; the story ends on the developer type.
+  if (summary) slides.push({ key: "summary", body: summary });
   return slides;
 }
 
@@ -365,15 +366,6 @@ function SummaryCard({ w, cardRef }: { w: Wrap; cardRef: RefObject<HTMLDivElemen
   );
 }
 
-async function downloadCard(el: HTMLElement | null, name: string) {
-  if (!el) throw new Error("nothing to save");
-  const { toPng } = await import("html-to-image");
-  const url = await toPng(el, { pixelRatio: 2, cacheBust: true });
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-}
 
 /* ---------------------------------------------------------------- LinkedIn carousel */
 
@@ -430,28 +422,56 @@ function CarouselExport({ w, extras, onDone }: { w: Wrap; extras: WrapExtras; on
   return createPortal(
     <div className="wrap-export-host" ref={host} aria-hidden>
       {slides.map((sl, n) => (
-        <div key={sl.key} className={`wrap-story wrap-story--${sl.key} wrap-export`}>
-          <div className="wrap-bgwrap">
-            <Backdrop kind={sl.deco} sticker={sl.sticker} salt={n + 1} />
-          </div>
-          <div className="wrap-progress">
-            {slides.map((x, m) => (
-              <span key={x.key} className={m <= n ? "is-done" : ""} />
-            ))}
-          </div>
-          <div className="wrap-stage">
-            <div className="wrap-slide">{sl.body}</div>
-          </div>
-          <div className="wrap-export__foot">
-            <WrapBrand />
-            <span>
-              @{w.login} · GitHub Wrap {w.year} · {n + 1}/{slides.length}
-            </span>
-          </div>
-        </div>
+        <ExportPage key={sl.key} w={w} slide={sl} n={n} count={slides.length} />
       ))}
     </div>,
     document.body,
+  );
+}
+
+/** One page of the LinkedIn carousel (540×675, no animation); also the page previews after the story. */
+function ExportPage({ w, slide, n, count }: { w: Wrap; slide: Slide; n: number; count: number }) {
+  return (
+    <div className={`wrap-story wrap-story--${slide.key} wrap-export`}>
+      <div className="wrap-bgwrap">
+        <Backdrop kind={slide.deco} sticker={slide.sticker} salt={n + 1} />
+      </div>
+      <div className="wrap-progress">
+        {Array.from({ length: count }, (_, m) => (
+          <span key={m} className={m <= n ? "is-done" : ""} />
+        ))}
+      </div>
+      <div className="wrap-stage">
+        <div className="wrap-slide">{slide.body}</div>
+      </div>
+      <div className="wrap-export__foot">
+        <WrapBrand />
+        <span>
+          @{w.login} · GitHub Wrap {w.year} · {n + 1}/{count}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** A fanned stack of real pages from the Wrap, so it's clear it is a story of many pages. */
+function PagesPreview({ w, extras }: { w: Wrap; extras: WrapExtras }) {
+  const slides = useMemo(() => buildSlides(w, extras, null, true), [w, extras]);
+  const pick = ["total", "streak", "months", "archetype"]
+    .map((k) => slides.findIndex((s) => s.key === k))
+    .filter((i) => i >= 0);
+  const pages = pick.length >= 3 ? pick : slides.slice(0, 4).map((_, i) => i);
+  return (
+    <div className="wrap-pages" aria-label={`Preview: ${pages.length} of ${slides.length} pages of the Wrap`} role="img">
+      {pages.map((idx, k) => (
+        <span key={slides[idx].key} className={`wrap-pages__page wrap-pages__page--${k}`}>
+          <ExportPage w={w} slide={slides[idx]} n={idx} count={slides.length} />
+        </span>
+      ))}
+      <span className="wrap-pages__count">
+        <b>{slides.length}</b> pages
+      </span>
+    </div>
   );
 }
 
@@ -463,64 +483,68 @@ function LinkedInLogo() {
   );
 }
 
-function SummarySlide({ w, extras, onReplay }: { w: Wrap; extras: WrapExtras; onReplay: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [saving, setSaving] = useState<"idle" | "busy" | "done" | "failed">("idle");
+/** After the story: the Wrap card and every way to share it, on the page. */
+function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; own: boolean; onReplay: () => void }) {
   const [carousel, setCarousel] = useState<"idle" | "busy" | "ready" | "failed">("idle");
   const onCarouselDone = useCallback((ok: boolean) => setCarousel(ok ? "ready" : "failed"), []);
-  const url = absoluteUrl({ name: "wrap", username: w.login, year: w.year });
-  const text = `My ${w.year} on GitHub: ${formatNumber(w.total)} contributions, a ${w.longestStreak}-day streak, and I'm "${w.archetype.title}". Get your GitHub Wrap:`;
+  const url = absoluteUrl({ name: "wrap", username: w.login, year: w.year === defaultWrapYear() ? undefined : w.year });
+  const texts = wrapShareTexts(w, url, own);
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    section.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+  const linkedIn = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(texts.long)}`;
+  const x = `https://twitter.com/intent/tweet?text=${encodeURIComponent(texts.short)}&url=${encodeURIComponent(url)}`;
   return (
-    <div className="wrap-stack wrap-stack--summary">
-      <SummaryCard w={w} cardRef={ref} />
-      <div className="wrap-actions" onClick={(e) => e.stopPropagation()}>
-        <button
-          type="button"
-          className="btn btn--primary"
-          disabled={saving === "busy"}
-          onClick={() => {
-            setSaving("busy");
-            downloadCard(ref.current, `github-wrap-${w.year}-${w.login}.png`).then(
-              () => setSaving("done"),
-              () => setSaving("failed"),
-            );
-          }}
-        >
-          {saving === "busy" ? <Loader2 className="spin" size={16} aria-hidden /> : saving === "done" ? <Check size={16} aria-hidden /> : <Download size={16} aria-hidden />}
-          {saving === "done" ? "Saved" : "Download"}
-        </button>
-        <button type="button" className="pdf-export-btn wrap-li" disabled={carousel === "busy"} onClick={() => setCarousel("busy")}>
-          {carousel === "busy" ? <Loader2 className="spin" size={16} aria-hidden /> : <LinkedInLogo />}
-          {carousel === "busy" ? "Making carousel…" : "LinkedIn carousel"}
-        </button>
-        <ShareButton url={url} title={`@${w.login}'s ${w.year} GitHub Wrap`} />
-        <a className="pdf-export-btn" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">
-          Post on X
-        </a>
-        <button type="button" className="pdf-export-btn" onClick={onReplay}>
-          <RotateCcw size={15} aria-hidden /> Replay
-        </button>
+    <section className="wrap-done" aria-labelledby="wrap-done-title" ref={section}>
+      <div className="wrap-done__head">
+        <span className="wrap-done__tag">That's a wrap</span>
+        <h2 id="wrap-done-title">That was {own ? "your" : `@${w.login}'s`} {w.partial ? `${w.year} so far` : w.year} 🎁</h2>
+        <p>Share it with the people who were there, and invite them to see their own year.</p>
       </div>
-      {carousel === "busy" && <CarouselExport w={w} extras={extras} onDone={onCarouselDone} />}
-      {carousel === "ready" && (
-        <div className="wrap-li-steps" role="status">
-          <p>
-            <Check size={15} aria-hidden /> Your carousel PDF is downloaded. In the LinkedIn post, choose <b>Add a document</b>, pick the PDF and give it a
-            title.
-          </p>
-          <a
-            className="btn btn--sm wrap-li-open"
-            href={`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(`${text} ${url}`)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <LinkedInLogo /> Open LinkedIn
-          </a>
+      <div className="wrap-done__grid">
+        <div className="wrap-done__card">
+          <PagesPreview w={w} extras={extras} />
+          <button type="button" className="pdf-export-btn" onClick={onReplay}>
+            <RotateCcw size={15} aria-hidden /> Watch again
+          </button>
         </div>
-      )}
-      {carousel === "failed" && <p className="wrap-note">Couldn't make the carousel in this browser. Download the card image instead.</p>}
-      {saving === "failed" && <p className="wrap-note">Couldn't save the image in this browser. Take a screenshot of the card instead.</p>}
-    </div>
+        <div className="wrap-done__share">
+          <h3>Share your Wrap</h3>
+          <div className="wrap-done__buttons">
+            <a className="btn btn--primary wrap-share wrap-share--in" href={linkedIn} target="_blank" rel="noopener noreferrer">
+              <LinkedInLogo /> Post on LinkedIn
+            </a>
+            <button type="button" className="btn wrap-share" disabled={carousel === "busy"} onClick={() => setCarousel("busy")}>
+              {carousel === "busy" ? <Loader2 className="spin" size={16} aria-hidden /> : <LinkedInLogo />}
+              {carousel === "busy" ? "Making carousel…" : "LinkedIn carousel (PDF)"}
+            </button>
+            <a className="btn wrap-share" href={x} target="_blank" rel="noopener noreferrer">
+              <XLogo /> Post on X
+            </a>
+            <ShareButton url={url} title={`@${w.login}'s ${w.year} GitHub Wrap`} label="Copy link" />
+          </div>
+          {carousel === "busy" && <CarouselExport w={w} extras={extras} onDone={onCarouselDone} />}
+          {carousel === "ready" && (
+            <p className="wrap-done__note" role="status">
+              <Check size={15} aria-hidden /> Carousel PDF downloaded. Click <b>Post on LinkedIn</b>, choose <b>Add a document</b> and pick the PDF.
+            </p>
+          )}
+          {carousel === "failed" && <p className="wrap-done__note">Couldn't make the carousel in this browser. Post the link instead.</p>}
+          <p className="wrap-done__hint">
+            The post is written for you: your highlights and an invitation for others to open the link, sign in with GitHub and get their own Wrap.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function XLogo() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M18.9 1.2h3.7l-8 9.2 9.4 12.4h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.4h2L6.5 3.3H4.3l13.3 17.3Z" />
+    </svg>
   );
 }
 
@@ -549,7 +573,7 @@ function useSoundPref(): [boolean, (v: boolean) => void] {
   return [muted, set];
 }
 
-function Story({ w, extras }: { w: Wrap; extras: WrapExtras }) {
+function Story({ w, extras, onDone }: { w: Wrap; extras: WrapExtras; onDone: () => void }) {
   const [i, setI] = useState(0);
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -568,7 +592,7 @@ function Story({ w, extras }: { w: Wrap; extras: WrapExtras }) {
   }, [muted, music]);
 
   const slides = useMemo(
-    () => buildSlides(w, extras, <SummarySlide w={w} extras={extras} onReplay={() => setI(0)} />, false, () => {
+    () => buildSlides(w, extras, null, false, () => {
       start();
       setI(1);
     }),
@@ -578,9 +602,14 @@ function Story({ w, extras }: { w: Wrap; extras: WrapExtras }) {
   const go = useCallback(
     (d: number) => {
       if (!started) start();
-      setI((cur) => Math.min(last, Math.max(0, cur + d)));
+      // Past the last slide, the story closes and the page shows the sharing options.
+      if (d > 0 && i === last) {
+        onDone();
+        return;
+      }
+      setI(Math.min(last, Math.max(0, i + d)));
     },
-    [last, started, start],
+    [i, last, started, start, onDone],
   );
 
   useEffect(() => {
@@ -611,7 +640,7 @@ function Story({ w, extras }: { w: Wrap; extras: WrapExtras }) {
   useEffect(() => music.setMuted(muted), [muted, music]);
 
   const slide = slides[i];
-  const running = started && !paused && !held && !hidden && i < last;
+  const running = started && !paused && !held && !hidden;
 
   return (
     <section
@@ -627,11 +656,11 @@ function Story({ w, extras }: { w: Wrap; extras: WrapExtras }) {
         <div className="wrap-progress" aria-hidden>
           {slides.map((s, n) => (
             <span key={s.key} className={n < i ? "is-done" : n === i ? "is-on" : ""}>
-              {n === i && i < last && (
+              {n === i && (
                 <i
                   key={`${i}-${started}`}
                   style={{ animationDuration: `${SLIDE_MS}ms`, animationPlayState: running ? "running" : "paused" }}
-                  onAnimationEnd={() => setI((cur) => (cur === n ? Math.min(last, cur + 1) : cur))}
+                  onAnimationEnd={() => (n === last ? onDone() : setI((cur) => (cur === n ? Math.min(last, cur + 1) : cur)))}
                 />
               )}
             </span>
@@ -642,7 +671,7 @@ function Story({ w, extras }: { w: Wrap; extras: WrapExtras }) {
           <span className="wrap-tools__who">
             <img src={w.avatarUrl} alt="" width={20} height={20} /> @{w.login} · {w.year}
           </span>
-          {started && i < last && (
+          {started && (
             <button type="button" className="wrap-tool" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play" : "Pause"}>
               {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
             </button>
@@ -676,7 +705,6 @@ function Story({ w, extras }: { w: Wrap; extras: WrapExtras }) {
             setHeld(false);
             return;
           }
-          if (i === last) return;
           const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
           go(e.clientX - box.left < box.width * 0.3 ? -1 : 1);
         }}
@@ -719,6 +747,15 @@ export default function WrapPage({ username, year: yearParam }: { username: stri
     enabled: !!login && !!token,
     meta: { persist: false },
   });
+
+  // The story, then the page with the card and the sharing options.
+  const [done, setDone] = useState(false);
+  const [plays, setPlays] = useState(0);
+  const [prevKey, setPrevKey] = useState(`${login}-${year}`);
+  if (prevKey !== `${login}-${year}`) {
+    setPrevKey(`${login}-${year}`);
+    setDone(false);
+  }
 
   // GitBuddy data for the extra cards: rank and badges, and the nearest match on the board.
   const boardQ = useQuery({
@@ -817,7 +854,19 @@ export default function WrapPage({ username, year: yearParam }: { username: stri
           </span>
         </div>
       ) : (
-        <Story key={`${q.data.login}-${q.data.year}`} w={q.data} extras={extras} />
+        done ? (
+          <WrapDone
+            w={q.data}
+            extras={extras}
+            own={!!me && q.data.login.toLowerCase() === me.toLowerCase()}
+            onReplay={() => {
+              setDone(false);
+              setPlays((n) => n + 1);
+            }}
+          />
+        ) : (
+          <Story key={`${q.data.login}-${q.data.year}-${plays}`} w={q.data} extras={extras} onDone={() => setDone(true)} />
+        )
       )}
     </div>
   );

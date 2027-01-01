@@ -24,7 +24,7 @@ Public. Returns the top entries and the total number of ranked accounts. With `u
 ```
 
 ## `GET /api/wrap?user=login[&year=2026]`
-Public. The GitHub Wrap link-preview image, a 1200×627 PNG in the Paper theme: the user's saved numbers (contributions, active days, longest streak, PRs, reviews, developer type) or a "???" teaser when nothing is saved. Cached 1 hour (10 minutes for the teaser). Used as `og:image` for `/wrap/<login>` links.
+Public. The GitHub Wrap link-preview image, a 1200×627 PNG in the Paper theme: a fan of four story pages (contributions, longest streak, busiest month, developer type) from the user's saved numbers, or "???" pages when nothing is saved. Cached 1 hour (10 minutes for the teaser). Used as `og:image` for `/wrap/<login>` links.
 
 ## `GET /api/wrap?match=1&user=login&c=&p=&r=&s=&d=&o=`
 Public. "Your GitBuddy": the ranked developer whose year is closest to the numbers given (contributions, pull requests, reviews, longest streak, active days, repositories), excluding `user`. Returns `{ match: { login, name, avatarUrl, league, rank, total, similarity (1–99), stats } | null }`. Cached 10 minutes.
