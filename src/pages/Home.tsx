@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import { RecentComparisons, RecentProfiles, RecentRepos } from "../components/RecentSearches";
 import { TOOLS } from "../components/tools";
+import WrapTeaser from "../components/WrapTeaser";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { routeForQuery } from "../lib/search";
 import { onNavClick } from "../lib/navClick";
@@ -73,12 +74,14 @@ export default function Home() {
         </div>
       </section>
 
+      <WrapTeaser variant="home" />
+
       <section aria-labelledby="tools-title">
         <div className="section-head">
           <h2 id="tools-title">Tools</h2>
         </div>
         <div className="tool-grid">
-          {TOOLS.map((t) => {
+          {TOOLS.filter((t) => t.id !== "wrap").map((t) => {
             const Icon = t.icon;
             return (
               <SpotlightCard

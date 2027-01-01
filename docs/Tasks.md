@@ -1,6 +1,6 @@
 # Tasks
 
-_Last updated: 2026-12-28_
+_Last updated: 2027-01-01_
 
 ## 🟡 In progress
 
@@ -12,6 +12,7 @@ _Last updated: 2026-12-28_
 - [ ] Recent activity (events API) feed
 
 ## ✅ Done (recent)
+- [x] T-045 GitHub Wrap: year-in-review story, summary card, LinkedIn carousel PDF, featured on landing and app home (2027-01-01)
 - [x] T-044 My Profile: "Add on your GitHub" copy button replaces the README dropdown (2026-12-28)
 - [x] T-043 Responsive pass: all pages at 360/390/768 px; Compare score label and stacking (2026-12-28)
 - [x] T-042 Compare results cleanup: flat sections, no tiles or nested cards (2026-12-28)

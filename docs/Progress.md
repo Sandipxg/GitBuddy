@@ -1,5 +1,12 @@
 # Progress
 
+## 2027-01-01 — GitHub Wrap
+- New **GitHub Wrap** (T-045) at `/wrap` and `/wrap/<username>` (`?year=` for other years; defaults to last year, or this year in December). A year on GitHub played back as a story: total contributions, active days with the year's calendar and biggest day, longest streak and favourite weekday, busiest month, top repositories (private ones are named "A private repository"), language of the year, pull requests, reviews and issues, and a developer type (Reviewer, Open Source Explorer, Machine, Weekend Warrior, Bug Hunter, Idea Machine, Builder, or Quiet Year).
+- Tap, click or use the arrow keys to move through it; "Skip to summary" jumps to the end card, which can be downloaded as an image, shared as a link or posted to X.
+- **LinkedIn carousel** button: makes a PDF with one 1080×1350 page per slide, then "Open LinkedIn" starts a post with a caption; the user adds the PDF with "Add a document" (D-029).
+- Featured on the landing page (a "Your 2026 on GitHub, wrapped" section after the hero, and in the ribbon) and as a banner on the app home; in the sidebar under Home and in the command palette.
+- Data: one GraphQL request from the browser with the user's own token (`src/lib/wrap.ts`, tests in `wrap.test.ts`).
+
 ## 2026-12-28 — Calmer Analyze and Compare pages
 - Analyze profile: one card per section and no boxes inside cards. Stats sit in a strip split by hairlines; the developer score joins the profile card; the score formula is a quiet line of text; highlights, top repositories and recent activity are plain divided rows; issue and PR figures and the repository audit are divided strips.
 - Compare profiles: the "Two developers, one scoreboard" empty card is gone; before two names are entered, the heading and form sit centred on the page.

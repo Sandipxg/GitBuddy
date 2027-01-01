@@ -7,6 +7,7 @@ import {
   Award,
   BookOpenCheck,
   GitCompareArrows,
+  Gift,
   House,
   Scale,
   Sparkles,
@@ -31,6 +32,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
       { label: "Home",             icon: House,  to: { name: "home" },                          match: ["home"] },
       { label: "My Profile",       icon: IdCard, to: { name: "me" },                            match: ["me"] },
       { label: "My contributions", icon: Award,  to: { name: "contributions", username: null }, match: ["contributions"] },
+      { label: "GitHub Wrap",      icon: Gift,   to: { name: "wrap", username: null },          match: ["wrap"] },
     ],
   },
   {

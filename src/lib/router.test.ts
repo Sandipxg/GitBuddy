@@ -23,6 +23,11 @@ describe("router", () => {
     ["/contributions", "", { name: "contributions", username: null }],
     ["/contributions/octocat", "", { name: "contributions", username: "octocat" }],
     ["/contributions/a/b", "", { name: "not_found" }],
+    ["/wrap", "", { name: "wrap", username: null }],
+    ["/wrap/octocat", "", { name: "wrap", username: "octocat" }],
+    ["/wrap/octocat", "?year=2025", { name: "wrap", username: "octocat", year: 2025 }],
+    ["/wrap/octocat", "?year=1999", { name: "wrap", username: "octocat" }],
+    ["/wrap/a/b", "", { name: "not_found" }],
     ["/team", "", { name: "not_found" }],
     ["/docs", "", { name: "docs" }],
     ["/me", "", { name: "me" }],
@@ -53,8 +58,11 @@ describe("router", () => {
       { name: "programs" as const, id: null, org: "apache" },
       { name: "contributions" as const, username: "octocat" },
       { name: "contributions" as const, username: null },
+      { name: "wrap" as const, username: "octocat" },
+      { name: "wrap" as const, username: null },
     ];
     for (const r of routes) expect(parseRoute(buildPath(r))).toEqual(r);
+    expect(buildPath({ name: "wrap", username: "octocat", year: 2025 })).toBe("/wrap/octocat?year=2025");
     expect(buildPath({ name: "compare", first: "a", second: null })).toBe("/compare");
   });
 });

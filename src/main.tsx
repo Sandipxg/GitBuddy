@@ -21,6 +21,7 @@ import "./styles/feedback.css";
 import "./styles/export.css";
 import "./styles/polish.css";
 import "./styles/playful.css";
+import "./styles/wrap.css";
 import { Analytics } from "@vercel/analytics/react";
 import App from "./App";
 import { removeLegacyToken } from "./stores/settings";

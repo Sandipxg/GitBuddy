@@ -10,6 +10,7 @@ test("landing page renders", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Check my rank" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Earn badges, tier by tier" })).toBeAttached();
   await expect(page.getByRole("link", { name: /Get your card/ })).toBeAttached();
+  await expect(page.getByRole("link", { name: /Get my \d{4} Wrap/ })).toBeAttached();
   expect(errors).toEqual([]);
 });
 

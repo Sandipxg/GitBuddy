@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { parseLeague, type League } from "../server/scoring";
 import { normalizeUsername, parseRepoRef } from "./github";
+import { parseWrapYear } from "./wrap";
 
 export type Route =
   /** Public marketing page at `/`. */
@@ -24,6 +25,8 @@ export type Route =
   /** Repos as "owner/name". */
   | { name: "repoCompare"; first: string | null; second: string | null }
   | { name: "contributions"; username: string | null }
+  /** GitHub Wrap: a year on GitHub as a story. `/wrap`, `/wrap/:login`, `?year=2025`. */
+  | { name: "wrap"; username: string | null; year?: number }
   | { name: "not_found" };
 
 /** Parses a pathname (plus legacy query params) into a route. */
@@ -66,6 +69,12 @@ export function parseRoute(pathname: string, search = ""): Route {
     return league ? { name: "leaderboard", league } : { name: "leaderboard" };
   }
   if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
+  if (head === "wrap" && !b) {
+    const year = parseWrapYear(params.get("year"));
+    const username = normalizeUsername(a);
+    if (a && !username) return { name: "not_found" };
+    return year ? { name: "wrap", username, year } : { name: "wrap", username };
+  }
   if (head === "contributions" && !b) return { name: "contributions", username: normalizeUsername(a) };
   if (head === "compare") return { name: "compare", first: normalizeUsername(a), second: normalizeUsername(b) };
   if (head === "programs") {
@@ -108,6 +117,10 @@ export function buildPath(route: Route): string {
       const parts = [seg(route.first), seg(route.second)].filter(Boolean);
       // A lone second repo can't be expressed in the path, so it is dropped.
       return route.first ? `/repo-compare/${parts.join("/")}` : "/repo-compare";
+    }
+    case "wrap": {
+      const base = route.username ? `/wrap/${encodeURIComponent(route.username)}` : "/wrap";
+      return route.year ? `${base}?year=${route.year}` : base;
     }
     case "contributions":
       return route.username ? `/contributions/${encodeURIComponent(route.username)}` : "/contributions";

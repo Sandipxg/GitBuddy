@@ -23,6 +23,7 @@ const RepoBuddy       = lazy(() => import("./pages/RepoBuddy"));
 const Programs        = lazy(() => import("./pages/Programs"));
 const Contributions   = lazy(() => import("./pages/Contributions"));
 const RepoCompare     = lazy(() => import("./pages/RepoCompare"));
+const WrapPage        = lazy(() => import("./pages/Wrap"));
 
 /** Shown while a lazy page chunk is downloading. */
 function PageLoader() {
@@ -89,6 +90,7 @@ export default function App() {
                 {route.name === "repo" && <RepoBuddy owner={route.owner} repo={route.repo} />}
                 {route.name === "repoCompare" && <RepoCompare first={route.first} second={route.second} />}
                 {route.name === "contributions" && <Contributions username={route.username} />}
+                {route.name === "wrap" && <WrapPage username={route.username} year={route.year} />}
                 {route.name === "programs" && <Programs id={route.id} org={route.org} />}
                 {route.name === "not_found" && <NotFound />}
               </Suspense>

@@ -1,5 +1,13 @@
 # Decisions
 
+## D-029 — GitHub Wrap built in the browser; LinkedIn carousel as a PDF
+- **Date:** 2027-01-01
+- **Status:** Accepted
+- **Context:** GitHub Wrap needs a whole calendar year of one user's activity, for any public account, and people want to post it to LinkedIn as a carousel.
+- **Decision:** The browser makes one GraphQL request (`contributionsCollection` from 1 Jan to 31 Dec) with the signed-in user's own GitHub token, the same token the other tools use. Nothing is stored on the server. The LinkedIn carousel is a PDF made in the browser (html-to-image + jsPDF, 1080×1350 pages, one per slide); the user attaches it to a LinkedIn post through "Add a document", because LinkedIn offers websites no way to post documents for someone.
+- **Alternatives considered:** A server endpoint with a cache (costs a server token's quota, adds a table); a server-rendered image per slide (much more code for the same result).
+- **Consequences:** No server changes; each view uses one request from the viewer's own quota. Link previews for `/wrap/...` use the site's default image for now.
+
 ## D-028 — Card customization stored on the server
 - **Date:** 2026-12-28
 - **Status:** Accepted
