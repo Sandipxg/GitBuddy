@@ -25,9 +25,12 @@ Requires **Node 22** (see `.nvmrc`).
 # 1. Fork the repo on GitHub, then:
 git clone https://github.com/YOUR_USERNAME/GitBuddy.git
 cd GitBuddy
+git checkout Contributors-branch
 npm install
 npm run dev
 ```
+
+> **All contributions go into the `Contributors-branch` branch**, not `main`. `main` is the deployment branch and only the maintainer updates it. Base your branches on `Contributors-branch` and open pull requests against it. A pull request opened against `main` is moved there automatically.
 
 Open http://localhost:5173.
 
@@ -68,11 +71,12 @@ npm run check   # lint, typecheck, tests, production build
 
 Then:
 
-1. Create a branch off `main`: `git checkout -b fix/short-description`.
+1. Create a branch off `Contributors-branch`: `git checkout -b fix/short-description origin/Contributors-branch`.
 2. Use [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `docs:`, `test:`, `perf:`, `refactor:`, `style:`, e.g. `fix(profile): label open issues and PRs`.
 3. Keep the pull request focused on one issue, and write `Closes #123` in the description.
 4. Fill in the PR template: what changed, why, **before/after screenshots** for anything visual, and the test checklist.
-5. If your branch falls behind `main`, rebase or merge `main` in and resolve conflicts.
+5. Open the pull request against **`Contributors-branch`** (the "base" dropdown on GitHub).
+6. If your branch falls behind `Contributors-branch`, rebase or merge `Contributors-branch` in and resolve conflicts.
 
 ## 6. Review
 
@@ -85,5 +89,7 @@ Then:
 ## 7. Getting help
 
 Stuck? Ask in the issue you're working on. Questions are welcome, and asking early saves time.
+
+Found a security problem? Please don't open a public issue: report it privately as described in [SECURITY.md](SECURITY.md).
 
 By contributing you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).

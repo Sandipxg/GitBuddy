@@ -1,5 +1,84 @@
 # Progress
 
+## 2026-12-28 — Calmer Analyze and Compare pages
+- Analyze profile: one card per section and no boxes inside cards. Stats sit in a strip split by hairlines; the developer score joins the profile card; the score formula is a quiet line of text; highlights, top repositories and recent activity are plain divided rows; issue and PR figures and the repository audit are divided strips.
+- Compare profiles: the "Two developers, one scoreboard" empty card is gone; before two names are entered, the heading and form sit centred on the page.
+- Compare results (T-042): one card with flat sections. Each developer is a block with a coloured side line and a stat strip split by hairlines (no tiles); "vs" is plain text; the winner is a quiet line, not a green box; the metric table has no frame and the developer score row sits under a strong rule; skill shape and language overlap sit side by side split by a hairline (stacked on narrow screens); the dates are one divided strip.
+- Responsive pass (T-043): every page checked at 360, 390 and 768 px for sideways scrolling (none found). Compare: the developer blocks stack below 900 px, the score stays on one line ("66 / 100"), and the label shortens to "Score" below 1100 px (the points show on wide screens).
+- My Profile (T-044): the "Add this card to your GitHub README" dropdown (which repeated the card) is gone. An **Add on your GitHub** button now sits next to Share on LinkedIn: one click copies the README snippet for the theme shown, the button reads "Copied" and a line explains where to paste it. If the browser blocks the clipboard, the snippet shows ready to select.
+
+## 2026-12-28 — Card customization; landing sections
+- **Customize** on My Profile opens a window with a live preview of the real card: colour (League, Orange, Blue, Purple, Green, Pink, Mono), theme, which badges to show and in what order (up to 10), and the stat tiles on or off. Saved per user (D-028) and used everywhere the card appears: My Profile, link previews (PNG), README embeds.
+- New table `card_prefs` (`db/migrations/004_card_prefs.sql`, applied to Neon). `POST /api/card` saves your own settings (signed in, on the board); `GET /api/card?user=…&format=prefs` reads them.
+- Landing: the "No black box" scoring section and the final "Ready to find your next contribution?" call to action are replaced by **Badges** (five badges with all four tiers, real patch art) and **Your card** (an example card with customize, share and README points, and "Get your card").
+
+## 2026-12-28 — Shareable card with a preview
+- Shared cards now open `/card/<login>`, which needs sign-in (like the rest of the app). Its link preview on WhatsApp, LinkedIn, X and Slack is the card itself, as a 1200 px PNG, so people see it before opening the link (D-027).
+- `/api/card?…&format=png` renders the same SVG to PNG with resvg and the bundled Onest font.
+- My Profile: X and LinkedIn buttons have their logos; "Copy image link" removed; Share, X and LinkedIn all share the card page.
+
+## 2026-12-28 — New launch film; badge shelf
+- New 35-second launch film in the landing Demo section, made with the `product-video` skill from the claude-motion-skills repo: script, voice, original music and animation (one repo card followed from a wall of "good first issue" repos, through Repo Buddy's score and an honest "archived" verdict, to unclaimed SWoC/GSSoC issues and a climb up the leaderboard). The film's script and settings are kept in `docs/media/launch-film.json`. Repo names and numbers in it are illustrations.
+- My Profile badges: every tier of every badge is now its own medal (Bronze, Silver, Gold, Legendary; 37 in all). Unlocked tiers in colour, locked ones in black and white; hover, focus or tap shows the tier's name and when it unlocks.
+
+## 2026-12-28 — My Profile
+- New **My Profile** page (`/me`) in the signed-in app, replacing Leaderboard in the sidebar: your shareable card, rank with "Check again", Pulse breakdown, level and title, and every badge with its progress.
+- The rank card that sat beside the leaderboard moved here. The leaderboard is now a full-width board with a "You · #18 · My Profile →" strip.
+- Card redesigned (D-026): league-coloured header band with avatar, name, title, league and rank; Pulse ring; four stat tiles; progress to the next league; up to ten badge patches. Same SVG for My Profile, the PNG download and GitHub READMEs.
+- Sharing the card: Download PNG (2×), Share, Copy image link, Post on X, Share on LinkedIn, README snippet.
+
+## 2026-12-28 — Sharing fixed
+- Share button: on touch devices a failed share sheet now falls back to copying; copying falls back to the old copy command; if a browser blocks both (LinkedIn and other in-app browsers), the link is shown selected to copy by hand. Before, nothing happened.
+- Opening a shared profile, comparison, contributions or Repo Buddy link while signed out now says what was shared ("Someone shared @octocat's profile analysis with you") with avatars, instead of a generic sign-in page.
+- Link previews: `middleware.ts` gives preview bots (LinkedIn, WhatsApp, X, Slack…) a title, description and avatar that name the shared profile or repo (`src/server/shareMeta.ts`).
+
+## 2026-12-28 — Docs page, FAQ removed
+- The "How ranking works" guide moved from the bottom of /leaderboard to a new public **Docs** page at `/docs`, linked in the top nav where FAQ was and in the footer. The leaderboard keeps only the "How ranking works" link; the "What do leagues, titles and badges mean?" link is gone.
+- The landing page FAQ section was removed.
+
+## 2026-12-28 — Leaderboard speed and layout
+- The board lagged: every Legendary patch animated non-stop with an SVG blur, and the sticky nav used a live backdrop blur. Measured idle main-thread work went from ~337 ms to ~12 ms per 3 s.
+- Legendary patches are static (shimmer only on hover, off with reduced motion), small patches skip invisible stitch details, rows re-render only when their data changes, rows use CSS containment, and the guide renders only when scrolled near.
+- Layout: fixed columns so badges, league and score line up on every row; centred header; locked badges on the card say "Bronze at …" instead of long paragraphs.
+
+## 2026-12-28 — Cleanup and Programs fix
+- Removed the team dashboard, the "Star on GitHub" sidebar link and the "API requests left" pill (D-024).
+- Sidebar: Home, Leaderboard and My contributions grouped at the top; Profiles and Open source below.
+- Programs: SWoC added (first, with GitBuddy's SWoC issues and guide); GSSoC 2026 and GSoC 2027 labels; only issues updated in the last six months; topic-based programs list only projects with open good first issues; clearer empty and error messages.
+- 20 new SWoC27 issues (#191–#210): 15 Easy, 3 Medium, 2 Hard.
+
+## 2026-12-28 — Moving ribbon
+- The curved ribbon behind the landing hero now scrolls: its words keep moving forward along the curve in a seamless loop (`MovingRibbon`). Paused off screen, static under reduced motion. Phones get the same motion on the short ribbon.
+
+## 2026-12-28 — Embroidered badges
+- Proposed 12 badge designs in two rounds on the design canvas; the owner picked embroidered patches (C5).
+- New badge art (D-023) in the app and on the README card, with a new **Legendary** tier: bronze plain, silver satin, gold with gold thread and stars, legendary with a shimmering rainbow border, glow, crown star and "LEGEND" ribbon.
+- Guide, card and board rows updated; tests for the patch art and the legendary tier.
+
+## 2026-12-28 — Mobile pass
+- Audited every page at 360 and 390 px (no sideways scroll, no page errors) and fixed what looked wrong on phones.
+- Leaderboard: the score stays on the row (the league moves under the name); your card folds the Pulse breakdown, level and locked badges behind "Show Pulse breakdown and all badges", and shows earned badges as a row of medals.
+- Landing: a shorter curved ribbon under the Top 3 card on phones (the wide one was cropped away); FAQ questions get side padding; the final call to action is a plain button (the star border drew a double frame).
+- App top bar: the "Ctrl K" hint becomes a search icon on phones; profile score no longer breaks "66 / 100" over two lines; bigger tap targets for footer links and guide links.
+
+## 2026-12-28 — Ranking v2
+- Badges redesigned (D-022): ten families, bronze/silver/gold medals with icons, plain names, thresholds tuned to the real board. New Founding 100 and Top 25/10/3 badges.
+- Level titles (Newcomer → Legend) on rows, your card, the hero board and the README card.
+- Your card: Pulse breakdown by part, gap to the next league, level progress, and progress to every next badge tier.
+- "How ranking works" guide on /leaderboard; league filter link points to it.
+- README card draws badges as medals with icons and shows the league icon and title.
+
+## 2026-12-28 — Visitor analytics
+- Leaderboard grew from 3 to 90 ranked users in one morning (SWoC launch), but there was no way to count visitors.
+- Enabled Vercel Web Analytics on the project and added `@vercel/analytics` (D-021). FAQ updated.
+
+## 2026-12-28 — Design v4: playful theme
+- New theme (D-020) across the whole app: dotted paper background, Tektur headings, Onest text, Caveat Brush notes, orange / blue / ink palette, flat cards and buttons with a pressed edge. Light is now the default.
+- New landing hero: "Climb the board", hand-written notes, curved text ribbon, "Season 7" sticker, and `HeroBoard`, a flat live top-3 card that shows your own rank and the gap to the podium when you're signed in.
+- Leaderboard page restyled: coloured rank squares, orange "you" row, Tektur scores. Violets replaced with orange in profile, compare, Repo Buddy, sign-in, charts and the README rank card.
+- FAQ "Do you store my data?" now explains what the leaderboard saves.
+- README: new screenshots for every page plus a leaderboard section; theme description updated.
+
 ## 2026-12-26 — Social Winter of Code Season 7
 - GitBuddy is a selected SWoC Season 7 project. Added labels `SWoC27`, `Easy` (+20), `Medium` (+30) and `Hard` (+40), following swoc.in's scoring and the tag other Season 7 projects use (SWoC hasn't published official label names).
 - 19 new SWoC issues (#111–#129: 8 Easy, 8 Medium, 3 Hard), mostly around the leaderboard and README card, and 16 existing unassigned issues tagged.

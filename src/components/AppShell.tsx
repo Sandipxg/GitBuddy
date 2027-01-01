@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowUp,
   Command,
+  Search,
   Menu,
   Settings,
-  Star,
   X,
 } from "lucide-react";
 import { buildPath, type Route } from "../lib/router";
@@ -12,13 +12,13 @@ import { onNavClick } from "../lib/navClick";
 import BrandMark from "./BrandMark";
 import CommandPalette from "./CommandPalette";
 import { NAV } from "./navItems";
-import RateLimitIndicator from "./RateLimitIndicator";
 import SettingsDialog from "./SettingsDialog";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
 
 /** Section and page names for the top bar breadcrumb. */
 function crumbs(route: Route): string[] {
+  if (route.name === "card") return ["Shared card", `@${route.username}`];
   for (const group of NAV) {
     const item = group.items.find((i) => i.match.includes(route.name));
     if (item) return group.title === item.label ? [item.label] : [group.title, item.label];
@@ -60,15 +60,6 @@ function Rail({ route, onNavigate, onSettings }: RailProps) {
       </nav>
 
       <div className="rail__footer">
-        <a
-          className="rail__link"
-          href="https://github.com/Sandipxg/GitBuddy"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Star size={19} strokeWidth={1.8} aria-hidden />
-          <span className="rail__label">Star on GitHub</span>
-        </a>
         <button type="button" className="rail__link" onClick={onSettings}>
           <Settings size={19} strokeWidth={1.8} aria-hidden />
           <span className="rail__label">Settings</span>
@@ -166,18 +157,18 @@ export default function AppShell({ route, children }: { route: Route; children: 
           <button
             type="button"
             className="icon-button cmd-palette-trigger"
-            aria-label={paletteOpen ? "Close command palette" : "Open command palette"}
+            aria-label={`${isMacPlatform ? "K" : "Ctrl K"}: ${paletteOpen ? "close" : "open"} command palette`}
             aria-expanded={paletteOpen}
             aria-haspopup="dialog"
             aria-keyshortcuts="Control+k Meta+k"
             onClick={() => setPaletteOpen((open) => !open)}
           >
-            {isMacPlatform && <Command size={15} aria-hidden />}
+            <Search className="cmd-palette-trigger__search" size={17} aria-hidden />
+            {isMacPlatform && <Command className="cmd-palette-trigger__cmd" size={15} aria-hidden />}
             <span className="cmd-palette-trigger__hint" aria-hidden>
               {isMacPlatform ? "K" : "Ctrl K"}
             </span>
           </button>
-          <RateLimitIndicator onClick={openSettings} showLabel />
           <ThemeToggle />
           <UserMenu onSettings={openSettings} />
         </div>

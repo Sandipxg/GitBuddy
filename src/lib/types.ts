@@ -57,6 +57,24 @@ export interface GitHubProfile {
   reposTruncated: boolean;
 }
 
+/** Subset of `GET /users/{username}/events/public` used for the recent activity feed. */
+export interface GitHubEvent {
+  id: string;
+  type: string;
+  repo: { name: string };
+  created_at: string;
+  payload?: {
+    action?: string;
+    size?: number;
+    commits?: { sha?: string }[];
+    ref?: string | null;
+    ref_type?: string;
+    pull_request?: { number?: number; title?: string; merged?: boolean; html_url?: string };
+    issue?: { number?: number; title?: string; html_url?: string };
+    release?: { tag_name?: string; name?: string | null; html_url?: string };
+  };
+}
+
 export interface RateLimitInfo {
   limit: number;
   remaining: number;
@@ -111,6 +129,12 @@ export interface RepoContributor {
   html_url: string;
   contributions: number;
   bot: boolean;
+}
+
+/** GitHub groups daily counts into Sunday-starting weeks, using Unix seconds. */
+export interface CommitWeek {
+  week: number;
+  days: number[];
 }
 
 export interface RepoCommit {
@@ -204,6 +228,7 @@ export interface DiscoverIssue {
 }
 
 export interface DiscoverIssueResult {
+  incomplete?: boolean;
   total: number;
   items: DiscoverIssue[];
 }
@@ -244,5 +269,36 @@ export interface ContributionsData {
   prs: ContributionPR[];
   /** Metadata for the most-contributed repositories, keyed by lower-case full name. */
   repos: Record<string, ContributionRepoMeta>;
+  fetchedAt: number;
+}
+
+/* ----------------------------------------------------------------------------
+ * Issue & PR analytics
+ * ------------------------------------------------------------------------- */
+
+/** `done`: PR merged or issue completed. `dropped`: closed any other way. */
+export type WorkOutcome = "open" | "done" | "dropped";
+
+export interface WorkItem {
+  repo: string;
+  created_at: string;
+  closed_at: string | null;
+  outcome: WorkOutcome;
+}
+
+export interface WorkSet {
+  total: number;
+  open: number;
+  done: number;
+  /** The latest 100 at most, while the counts above are exact. */
+  items: WorkItem[];
+}
+
+export interface CollaborationData {
+  login: string;
+  pulls: WorkSet;
+  issues: WorkSet;
+  reviewed: number | null;
+  incomplete: boolean;
   fetchedAt: number;
 }

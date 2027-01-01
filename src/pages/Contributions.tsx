@@ -6,6 +6,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import ErrorState from "../components/ErrorState";
 import SearchBar from "../components/SearchBar";
 import ShareButton from "../components/ShareButton";
+import SharedCopyMarkdownButton from "../components/CopyMarkdownButton";
 import { RelativeTime } from "../components/RelativeTime";
 import Skeleton from "../components/Skeleton";
 import { chartTooltipStyle } from "../components/chartStyles";
@@ -15,28 +16,18 @@ import { contributionsMarkdown, creditGroups, prCredits, summarize, type CreditG
 import { formatDate, formatNumber } from "../lib/format";
 import { absoluteUrl, navigate } from "../lib/router";
 import type { ContributionsData } from "../lib/types";
+import ChartTable from "../components/ChartTable";
 
 const PRS_SHOWN = 15;
 const TOP_REPOS = 8;
 
-function CopyMarkdownButton({ data }: { data: ContributionsData }) {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+export function CopyMarkdownButton({ data }: { data: ContributionsData }) {
   return (
-    <button
-      type="button"
-      className="pdf-export-btn"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(contributionsMarkdown(data));
-          setState("copied");
-        } catch {
-          setState("failed");
-        }
-        window.setTimeout(() => setState("idle"), 2000);
-      }}
-    >
-      {state === "copied" ? "✓ Copied" : state === "failed" ? "Copy failed" : "Copy as Markdown (for a CV)"}
-    </button>
+    <SharedCopyMarkdownButton
+      key={data.login}
+      getMarkdown={() => contributionsMarkdown(data)}
+      label="Copy as Markdown (for a CV)"
+    />
   );
 }
 
@@ -172,6 +163,7 @@ function Report({ data }: { data: ContributionsData }) {
               <Bar dataKey="prs" name="Merged PRs" fill="var(--accent)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
+          <ChartTable caption="Merged pull requests per month" columns={["Month", "Merged PRs"]} rows={summary.monthly.map((m) => [m.month, m.prs])} />
           {summary.languages.length > 0 && (
             <p className="contrib-langs">
               Mostly in{" "}

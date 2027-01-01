@@ -92,48 +92,309 @@ export function levelFor(contributions: number): number {
   return Math.floor(Math.sqrt(clean(contributions) / 10)) + 1;
 }
 
+// ── Levels and titles ────────────────────────────────────────────────────
+
+/** Contributions (last 12 months) needed to reach `level`: the inverse of levelFor. */
+export function contributionsForLevel(level: number): number {
+  return 10 * Math.max(0, level - 1) ** 2;
+}
+
+/** Titles by the first level that earns them. */
+export const LEVEL_TITLES: readonly { from: number; title: string }[] = [
+  { from: 1, title: "Newcomer" },
+  { from: 2, title: "Apprentice" },
+  { from: 4, title: "Contributor" },
+  { from: 7, title: "Builder" },
+  { from: 11, title: "Veteran" },
+  { from: 15, title: "Expert" },
+  { from: 20, title: "Legend" },
+];
+
+export function titleFor(level: number): string {
+  let title = LEVEL_TITLES[0].title;
+  for (const t of LEVEL_TITLES) if (level >= t.from) title = t.title;
+  return title;
+}
+
 // ── Badges ───────────────────────────────────────────────────────────────
+//
+// Ten badge families, each with up to four tiers (bronze, silver, gold, legendary).
+// An entry shows the highest tier earned in each family.
 
 export type BadgeId =
-  | "podium"
-  | "top10"
-  | "first-pr"
-  | "pr-pro"
-  | "reviewer"
-  | "commit-machine"
+  | "rank"
+  | "pull-requests"
+  | "streak"
+  | "regular"
+  | "commits"
+  | "reviews"
+  | "repos"
+  | "contributions"
   | "on-fire"
-  | "marathon"
-  | "every-week"
-  | "explorer"
-  | "centurion";
+  | "founder";
+
+export type BadgeTier = 1 | 2 | 3 | 4;
+export const TIER_NAMES: Record<BadgeTier, string> = { 1: "Bronze", 2: "Silver", 3: "Gold", 4: "Legendary" };
+
+export type BadgeIcon = "trophy" | "git-pull-request" | "flame" | "calendar-check" | "git-commit-horizontal" | "eye" | "folder-git-2" | "sprout" | "zap" | "rocket";
 
 export interface Badge {
   id: BadgeId;
+  tier: BadgeTier;
+  /** Short name of the earned tier, e.g. "30-day streak". */
   label: string;
+  /** What it took, in plain words. */
   description: string;
+  icon: BadgeIcon;
 }
 
-interface BadgeRule extends Badge {
-  earned: (s: ActivityStats, rank: number | null) => boolean;
+/** What a badge is measured on. */
+export interface BadgeContext {
+  stats: ActivityStats;
+  /** Board position (1 = top), or null when unranked. */
+  rank: number | null;
+  /** Position in the order people joined the board (1 = first), or null. */
+  joinOrder: number | null;
 }
 
-/** In display order: rank badges first, then the rarest. */
-export const BADGE_RULES: BadgeRule[] = [
-  { id: "podium", label: "Podium", description: "Top 3 on the GitBuddy board", earned: (_, r) => r !== null && r <= 3 },
-  { id: "top10", label: "Top 10", description: "Top 10 on the GitBuddy board", earned: (_, r) => r !== null && r > 3 && r <= 10 },
-  { id: "marathon", label: "Marathon", description: "A 30-day contribution streak", earned: (s) => s.longestStreak >= 30 },
-  { id: "every-week", label: "Every Week", description: "Active in 48 of the last 52 weeks", earned: (s) => s.activeWeeks >= 48 },
-  { id: "commit-machine", label: "Commit Machine", description: "1,000 commits in a year", earned: (s) => s.commits >= 1000 },
-  { id: "pr-pro", label: "PR Pro", description: "50 pull requests in a year", earned: (s) => s.prs >= 50 },
-  { id: "reviewer", label: "Reviewer", description: "25 code reviews in a year", earned: (s) => s.reviews >= 25 },
-  { id: "explorer", label: "Explorer", description: "Committed to 10+ repositories in a year", earned: (s) => s.repos >= 10 },
-  { id: "centurion", label: "Centurion", description: "100 contributions in a year", earned: (s) => s.contributions >= 100 },
-  { id: "on-fire", label: "On Fire", description: "A streak of 7+ days going right now", earned: (s) => s.currentStreak >= 7 },
-  { id: "first-pr", label: "First PR", description: "Opened a pull request this year", earned: (s) => s.prs >= 1 },
+export interface BadgeFamily {
+  id: BadgeId;
+  /** Family name, shown in the guide. */
+  name: string;
+  icon: BadgeIcon;
+  /** How to earn it, in one sentence. */
+  how: string;
+  /** Thresholds from bronze to legendary. With one threshold the badge has a single (gold) tier. */
+  thresholds: readonly number[];
+  /** True when a smaller value is better (board positions). */
+  lowerIsBetter?: boolean;
+  /** Unit for progress text, e.g. "PRs". */
+  unit: string;
+  value: (c: BadgeContext) => number | null;
+  /** Name of the tier with this threshold. */
+  label: (threshold: number) => string;
+}
+
+const n = (x: number) => x.toLocaleString("en-US");
+
+/** In display order. */
+export const BADGE_FAMILIES: readonly BadgeFamily[] = [
+  {
+    id: "rank",
+    name: "Top of the board",
+    icon: "trophy",
+    how: "Be in the top 25, top 10 or top 3 of the whole board, or number 1 for Legendary.",
+    thresholds: [25, 10, 3, 1],
+    lowerIsBetter: true,
+    unit: "rank",
+    value: (c) => c.rank,
+    label: (t) => (t === 1 ? "Number 1" : t === 3 ? "Podium" : `Top ${t}`),
+  },
+  {
+    id: "pull-requests",
+    name: "Pull requests",
+    icon: "git-pull-request",
+    how: "Open pull requests on GitHub in the last 12 months.",
+    thresholds: [1, 25, 100, 250],
+    unit: "PRs",
+    value: (c) => c.stats.prs,
+    label: (t) => (t === 1 ? "First PR" : `${n(t)} PRs`),
+  },
+  {
+    id: "streak",
+    name: "Streak",
+    icon: "flame",
+    how: "Contribute every day, without a break, for a long run (best run in the last 12 months).",
+    thresholds: [7, 30, 100, 200],
+    unit: "days in a row",
+    value: (c) => c.stats.longestStreak,
+    label: (t) => `${t}-day streak`,
+  },
+  {
+    id: "regular",
+    name: "Regular",
+    icon: "calendar-check",
+    how: "Contribute at least once in many different weeks of the year.",
+    thresholds: [13, 26, 48, 52],
+    unit: "active weeks",
+    value: (c) => c.stats.activeWeeks,
+    label: (t) => (t === 52 ? "Every single week" : `${t} active weeks`),
+  },
+  {
+    id: "commits",
+    name: "Commits",
+    icon: "git-commit-horizontal",
+    how: "Make commits in the last 12 months (they show on your GitHub contribution graph).",
+    thresholds: [100, 500, 2000, 5000],
+    unit: "commits",
+    value: (c) => c.stats.commits,
+    label: (t) => `${n(t)} commits`,
+  },
+  {
+    id: "reviews",
+    name: "Reviewer",
+    icon: "eye",
+    how: "Review other people's pull requests.",
+    thresholds: [1, 10, 50, 200],
+    unit: "reviews",
+    value: (c) => c.stats.reviews,
+    label: (t) => (t === 1 ? "First review" : `${n(t)} reviews`),
+  },
+  {
+    id: "repos",
+    name: "Explorer",
+    icon: "folder-git-2",
+    how: "Contribute to many different repositories.",
+    thresholds: [5, 15, 40, 100],
+    unit: "repositories",
+    value: (c) => c.stats.repos,
+    label: (t) => `${t} repositories`,
+  },
+  {
+    id: "contributions",
+    name: "Contributions",
+    icon: "sprout",
+    how: "Everything on your contribution graph counts: commits, PRs, issues and reviews.",
+    thresholds: [100, 500, 2000, 5000],
+    unit: "contributions",
+    value: (c) => c.stats.contributions,
+    label: (t) => `${n(t)} contributions`,
+  },
+  {
+    id: "on-fire",
+    name: "On fire",
+    icon: "zap",
+    how: "Have a streak going right now: contribute today or yesterday, and every day before that.",
+    thresholds: [3, 7, 30, 100],
+    unit: "days running",
+    value: (c) => c.stats.currentStreak,
+    label: (t) => `On fire: ${t} days`,
+  },
+  {
+    id: "founder",
+    name: "Founding 100",
+    icon: "rocket",
+    how: "One of the first 100 developers to join the GitBuddy board. Can't be earned any more once 100 have joined.",
+    thresholds: [100],
+    lowerIsBetter: true,
+    unit: "joined",
+    value: (c) => c.joinOrder,
+    label: () => "Founding 100",
+  },
 ];
 
-export function badgesFor(stats: ActivityStats, rank: number | null): Badge[] {
-  return BADGE_RULES.filter((b) => b.earned(stats, rank)).map(({ id, label, description }) => ({ id, label, description }));
+const meets = (f: BadgeFamily, v: number, t: number) => (f.lowerIsBetter ? v > 0 && v <= t : v >= t);
+
+/** Tier of a family's threshold at `index` (single-threshold badges are gold). */
+function tierAt(f: BadgeFamily, index: number): BadgeTier {
+  return (f.thresholds.length === 1 ? 3 : index + 1) as BadgeTier;
+}
+
+export interface BadgeProgress {
+  family: BadgeFamily;
+  /** Highest tier earned, or null. */
+  earned: Badge | null;
+  value: number | null;
+  /** Next threshold to reach, or null when maxed (or unreachable). */
+  next: { tier: BadgeTier; threshold: number; label: string } | null;
+  /** 0–1 towards `next` (1 when maxed). */
+  progress: number;
+}
+
+function describe(f: BadgeFamily, t: number): string {
+  if (f.id === "rank") return t === 1 ? "Number 1 on the GitBuddy board" : `In the top ${t} of the GitBuddy board`;
+  if (f.id === "founder") return "One of the first 100 developers on the GitBuddy board";
+  if (f.id === "on-fire") return `Contributing ${t}+ days in a row, right now`;
+  if (f.id === "streak") return `Contributed ${t} days in a row (last 12 months)`;
+  if (f.id === "regular") return t === 52 ? "Active in every single week of the last 12 months" : `Active in ${t} different weeks (last 12 months)`;
+  return `${n(t)}+ ${f.unit} in the last 12 months`;
+}
+
+export function badgeProgress(c: BadgeContext): BadgeProgress[] {
+  return BADGE_FAMILIES.map((f) => {
+    const value = f.value(c);
+    let earned: Badge | null = null;
+    let nextIndex = 0;
+    for (const [i, t] of f.thresholds.entries()) {
+      if (value !== null && meets(f, value, t)) {
+        earned = { id: f.id, tier: tierAt(f, i), label: f.label(t), description: describe(f, t), icon: f.icon };
+        nextIndex = i + 1;
+      }
+    }
+    const nt = f.thresholds[nextIndex];
+    // A founder spot can't be gained later; a rank threshold can.
+    const next = nt === undefined || f.id === "founder" ? null : { tier: tierAt(f, nextIndex), threshold: nt, label: f.label(nt) };
+    let progress = 1;
+    if (next) {
+      if (value === null) progress = 0;
+      else if (f.lowerIsBetter) progress = Math.max(0, Math.min(1, next.threshold / value));
+      else progress = Math.max(0, Math.min(1, value / next.threshold));
+    }
+    if (f.id === "founder" && !earned) progress = 0;
+    return { family: f, earned, value, next, progress };
+  });
+}
+
+export interface TierState {
+  tier: BadgeTier;
+  threshold: number;
+  /** Name of this tier, e.g. "25 PRs". */
+  label: string;
+  earned: boolean;
+  /** When it unlocks, in words: "Unlocks at 100 PRs (you have 17)". */
+  unlock: string;
+}
+
+/** Every tier of every badge family, earned or not: one medal each on My Profile. */
+export function tierStates(c: BadgeContext): { family: BadgeFamily; value: number | null; tiers: TierState[] }[] {
+  return BADGE_FAMILIES.map((f) => {
+    const value = f.value(c);
+    const tiers = f.thresholds.map((t, i) => {
+      const earned = value !== null && meets(f, value, t);
+      let unlock: string;
+      if (earned) unlock = describe(f, t);
+      else if (f.id === "founder") unlock = "Only for the first 100 developers to join the board";
+      else if (f.id === "rank") unlock = `Unlocks in the ${t === 1 ? "number 1 spot" : `top ${t}`}${value ? ` (you're #${n(value)})` : ""}`;
+      else unlock = `Unlocks at ${f.label(t)}${f.label(t).includes(n(t)) ? "" : ` (${n(t)} ${f.unit})`} · you have ${n(value ?? 0)}`;
+      return { tier: tierAt(f, i), threshold: t, label: f.label(t), earned, unlock };
+    });
+    return { family: f, value, tiers };
+  });
+}
+
+/** Earned badges (the highest tier of each family), gold first, then family order. */
+export function badgesFor(stats: ActivityStats, rank: number | null, joinOrder: number | null = null): Badge[] {
+  return badgeProgress({ stats, rank, joinOrder })
+    .map((p) => p.earned)
+    .filter((b): b is Badge => b !== null)
+    .sort((a, b) => b.tier - a.tier);
+}
+
+// ── Pulse breakdown ──────────────────────────────────────────────────────
+
+export interface PulsePart {
+  label: string;
+  points: number;
+  earned: number;
+  value: number;
+}
+
+/** Points earned in each part of Pulse, one decimal. */
+export function pulseBreakdown(stats: ActivityStats): PulsePart[] {
+  return PULSE_PARTS.map((p) => ({
+    label: p.label,
+    points: p.points,
+    value: clean(p.value(stats)),
+    earned: Math.round(p.points * saturate(p.value(stats), p.half) * 10) / 10,
+  }));
+}
+
+/** The next league up and the Pulse it needs, or null at the top. */
+export function nextLeague(score: number): { league: League; min: number; gap: number } | null {
+  const i = LEAGUES.indexOf(leagueFor(score));
+  const league = LEAGUES[i + 1];
+  if (!league) return null;
+  return { league, min: LEAGUE_MIN[league], gap: Math.round((LEAGUE_MIN[league] - score) * 10) / 10 };
 }
 
 // ── Ranking ──────────────────────────────────────────────────────────────
@@ -142,7 +403,11 @@ export interface Scored {
   score: number;
   league: League;
   level: number;
+  /** Title for the level, e.g. "Builder". */
+  title: string;
   rank: number;
+  /** Order in which this developer joined the board (1 = first). */
+  joinOrder: number;
   badges: Badge[];
 }
 
@@ -151,6 +416,11 @@ export interface Scored {
  * first, then login. Returns new objects in rank order.
  */
 export function rankEntries<T extends ActivityStats & { login: string; firstCheckedAt: string }>(entries: T[]): (T & Scored)[] {
+  const joined = new Map(
+    [...entries]
+      .sort((a, b) => a.firstCheckedAt.localeCompare(b.firstCheckedAt) || a.login.localeCompare(b.login))
+      .map((e, i) => [e.login, i + 1]),
+  );
   return entries
     .map((e) => ({ ...e, score: pulse(e) }))
     .sort(
@@ -160,7 +430,11 @@ export function rankEntries<T extends ActivityStats & { login: string; firstChec
         a.firstCheckedAt.localeCompare(b.firstCheckedAt) ||
         a.login.localeCompare(b.login),
     )
-    .map((e, i) => ({ ...e, league: leagueFor(e.score), level: levelFor(e.contributions), rank: i + 1, badges: badgesFor(e, i + 1) }));
+    .map((e, i) => {
+      const level = levelFor(e.contributions);
+      const joinOrder = joined.get(e.login) ?? i + 1;
+      return { ...e, league: leagueFor(e.score), level, title: titleFor(level), rank: i + 1, joinOrder, badges: badgesFor(e, i + 1, joinOrder) };
+    });
 }
 
 // ── Contribution calendar ────────────────────────────────────────────────
@@ -213,6 +487,25 @@ export const LEAGUE_LABELS: Record<League, string> = {
   supernova: "Supernova",
 };
 
+/** One line on each league, for the guide. */
+export const LEAGUE_BLURBS: Record<League, string> = {
+  spark: "Just getting started. Every first PR and commit counts the most.",
+  flame: "Contributing now and then.",
+  blaze: "A steady contributor most weeks.",
+  comet: "Active almost every week, with real PRs and commits.",
+  nova: "Busy all year: lots of PRs, commits and a long streak.",
+  supernova: "The most active developers on the board.",
+};
+
+export const LEAGUE_ICONS: Record<League, "sparkle" | "flame-kindling" | "flame" | "orbit" | "star" | "sun"> = {
+  spark: "sparkle",
+  flame: "flame-kindling",
+  blaze: "flame",
+  comet: "orbit",
+  nova: "star",
+  supernova: "sun",
+};
+
 export const LEAGUE_COLORS: Record<League, string> = {
   spark: "#94a3b8",
   flame: "#f97316",
@@ -220,4 +513,24 @@ export const LEAGUE_COLORS: Record<League, string> = {
   comet: "#22b8cf",
   nova: "#a855f7",
   supernova: "#eab308",
+};
+
+/** Readable text colours for league names (WCAG AA >= 4.5:1 on light and dark surfaces). */
+export const LEAGUE_TEXT_COLORS: Record<"light" | "dark", Record<League, string>> = {
+  light: {
+    spark: "#475569",
+    flame: "#b84309",
+    blaze: "#c81e1e",
+    comet: "#0e7490",
+    nova: "#7e22ce",
+    supernova: "#8c6100",
+  },
+  dark: {
+    spark: "#94a3b8",
+    flame: "#fb923c",
+    blaze: "#f87171",
+    comet: "#22d3ee",
+    nova: "#c084fc",
+    supernova: "#facc15",
+  },
 };

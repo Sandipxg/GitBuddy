@@ -62,9 +62,13 @@
   background: var(--surface);
   font-weight: 600;
 }
-.error-message__retry:hover {
+.error-message__retry:hover:not(:disabled) {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--brand-text);
+}
+.error-message__retry:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 

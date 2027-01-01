@@ -6,6 +6,8 @@ import {
   rankAll,
   readBoard,
   readEntry,
+  withRankMovement,
+  type BadgeAward,
   type Entry,
   type FetchedProfile,
   type ProfileFetcher,
@@ -60,7 +62,7 @@ describe("checkRank", () => {
     const r = await check("alice");
     expect(r.entry).toMatchObject({ login: "alice", displayLogin: "alice", commits: 1200, rank: 1, checks: 1 });
     expect(r.entry.score).toBeGreaterThan(0);
-    expect(r.entry.badges.map((b) => b.id)).toContain("podium");
+    expect(r.entry.badges.find((b) => b.id === "rank")).toMatchObject({ label: "Number 1", tier: 4 });
     expect(r).toMatchObject({ total: 1, previousRank: null, checksLeft: LIMITS.perUserChecks - 1 });
   });
 
@@ -76,14 +78,25 @@ describe("checkRank", () => {
     expect(r.entry).toMatchObject({ rank: 1, commits: 500, checks: 2 });
   });
 
-  it("allows 3 checks per username per 24 h, then refuses without calling GitHub", async () => {
+  it("allows 3 checks per username per 24 h, then refuses", async () => {
     const { check, calls, advance } = setup({ alice: 10 });
     for (let i = 0; i < LIMITS.perUserChecks; i++) await check("alice", `ip-${i}`);
     const err = await rejects(check("alice", "ip-other"));
     expect(err).toMatchObject({ status: 429, code: "user_limit" });
-    expect(calls).toHaveLength(LIMITS.perUserChecks);
+    // The refused check still asks GitHub, to confirm who is asking.
+    expect(calls).toHaveLength(LIMITS.perUserChecks + 1);
     advance(LIMITS.perUserWindowSec * 1000 + 1);
     await expect(check("alice", "ip-other")).resolves.toBeTruthy();
+  });
+
+  it("does not count checks that fail", async () => {
+    const { check, setLevel } = setup({});
+    // More failures than the allowance, each from a different network.
+    for (let i = 0; i <= LIMITS.perUserChecks; i++) {
+      expect((await rejects(check("alice", `ip-${i}`))).code).toBe("not_found");
+    }
+    setLevel("alice", 10);
+    await expect(check("alice", "ip-own")).resolves.toMatchObject({ checksLeft: LIMITS.perUserChecks - 1 });
   });
 
   it("counts usernames case-insensitively", async () => {
@@ -127,6 +140,95 @@ describe("checkRank", () => {
   it("passes GitHub errors through", async () => {
     const { check } = setup({});
     expect(await rejects(check("ghost-user"))).toMatchObject({ status: 404, code: "not_found" });
+  });
+});
+
+describe("badge history", () => {
+  const DAY = 24 * HOUR;
+  const row = (login: string, n: number) => ({ login, displayLogin: login, name: null, avatarUrl: "x", ...activity(n) });
+  const streaks = (awards: BadgeAward[] | null) => (awards ?? []).filter((a) => a.id === "streak").map((a) => [a.tier, a.earnedAt]);
+
+  it("saves the badges of a first check without a date or an announcement", async () => {
+    const { check, store } = setup({ alice: 40 });
+    const r = await check("alice");
+    expect(r.newBadges).toEqual([]);
+    expect(streaks(r.awards)).toEqual([[1, null], [2, null]]);
+    expect(await store.awards("alice")).toEqual(r.awards);
+  });
+
+  it("dates the tiers earned since the last check and announces the highest", async () => {
+    const { check, advance, setLevel } = setup({ alice: 5 });
+    await check("alice");
+    advance(DAY);
+    setLevel("alice", 40);
+    const r = await check("alice");
+    const today = "2026-12-19T12:00:00.000Z";
+    expect(streaks(r.awards)).toEqual([[1, today], [2, today]]);
+    expect(r.newBadges.filter((b) => b.id === "streak")).toMatchObject([{ tier: 2, label: "30-day streak" }]);
+    advance(DAY);
+    expect((await check("alice")).newBadges).toEqual([]);
+  });
+
+  it("announces the first badge of someone who had none", async () => {
+    const { check, store, advance, setLevel } = setup({ late: 0 });
+    for (let i = 0; i < 100; i++) await store.upsert(row(`u${i}`, 60));
+    advance(HOUR);
+    expect(await check("late")).toMatchObject({ newBadges: [], awards: [] });
+    advance(DAY);
+    setLevel("late", 1);
+    expect((await check("late")).newBadges.map((b) => b.label)).toEqual(["First PR", "First review"]);
+  });
+
+  it("keeps the first date of a badge that lapses and is earned again", async () => {
+    const { check, advance, setLevel } = setup({ alice: 5 });
+    await check("alice");
+    const first = [];
+    for (const level of [10, 5, 10]) {
+      advance(DAY);
+      setLevel("alice", level);
+      const r = await check("alice");
+      first.push([streaks(r.awards), r.newBadges.some((b) => b.id === "streak")]);
+    }
+    const kept = [[1, "2026-12-19T12:00:00.000Z"]];
+    expect(first).toEqual([[kept, true], [kept, false], [kept, false]]);
+  });
+
+  it("starts the history of someone already on the board from their previous check", async () => {
+    const { check, store, advance } = setup({ alice: 40 });
+    await store.upsert({ ...row("alice", 10), reviews: 60 });
+    advance(DAY);
+    const r = await check("alice");
+    expect(streaks(r.awards)).toEqual([[1, null], [2, "2026-12-19T12:00:00.000Z"]]);
+    expect(r.awards).toContainEqual({ id: "reviews", tier: 3, earnedAt: null });
+    expect(r.entry.badges.find((b) => b.id === "reviews")?.tier).toBe(2);
+  });
+
+  it("still ranks and shows the board when the history can't be read", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { check, store } = setup({ alice: 10 });
+    store.awards = () => Promise.reject(new Error("no such table"));
+    expect(await check("alice")).toMatchObject({ entry: { rank: 1 }, newBadges: [], awards: null });
+    expect(await readBoard(store, 10, "alice")).toMatchObject({ me: { rank: 1 }, awards: null });
+    expect(log).toHaveBeenCalledTimes(2);
+    log.mockRestore();
+  });
+
+  it("finds the history in any letter case", async () => {
+    const { check, store } = setup({ alice: 10 });
+    const { awards } = await check("alice");
+    await store.addAwards("Alice", [{ id: "streak", tier: 1, earnedAt: "2027-01-01T00:00:00.000Z" }]);
+    expect(await store.awards("ALICE")).toEqual(awards);
+  });
+
+  it("reads the history of the requested user only", async () => {
+    const { check, store } = setup({ alice: 10, bob: 20 });
+    await check("alice");
+    await check("bob");
+    const read = vi.spyOn(store, "awards");
+    expect(await readBoard(store, 10)).not.toHaveProperty("awards");
+    expect(read).not.toHaveBeenCalled();
+    expect((await readBoard(store, 10, "Alice")).awards).toEqual(await store.awards("alice"));
+    expect(read.mock.calls).toEqual([["alice"], ["alice"]]);
   });
 });
 
@@ -176,6 +278,43 @@ describe("ranking", () => {
     expect((await readBoard(store, 500)).top).toHaveLength(50);
     expect((await readBoard(store, 0)).top).toHaveLength(10);
     expect((await readBoard(store, 3)).top[0]).toMatchObject({ login: "u59", rank: 1 });
+  });
+});
+
+describe("rank movement", () => {
+  it("compares current ranks with the common previous snapshot", async () => {
+    const { store } = setup();
+    await store.upsert({ login: "alice", displayLogin: "alice", name: null, avatarUrl: "x", ...activity(30) });
+    await store.upsert({ login: "bob", displayLogin: "bob", name: null, avatarUrl: "x", ...activity(10) });
+    await store.upsert({ login: "carol", displayLogin: "carol", name: null, avatarUrl: "x", ...activity(5) });
+
+    const current = rankAll(await store.all());
+    const withMovement = withRankMovement(current, [
+      { day: "2026-12-23", login: "alice", rank: 2, score: 50 },
+      { day: "2026-12-23", login: "bob", rank: 1, score: 60 },
+    ]);
+
+    expect(withMovement.find((entry) => entry.login === "alice")?.movement).toBe(1);
+    expect(withMovement.find((entry) => entry.login === "bob")?.movement).toBe(-1);
+    expect(withMovement.find((entry) => entry.login === "carol")?.movement).toBeNull();
+  });
+
+  it("includes movement in the board response", async () => {
+    const { store } = setup();
+    await store.upsert({ login: "alice", displayLogin: "alice", name: null, avatarUrl: "x", ...activity(30) });
+    await store.upsert({ login: "bob", displayLogin: "bob", name: null, avatarUrl: "x", ...activity(10) });
+    // The previous snapshot can be older than yesterday when a cron run was missed.
+    await store.saveRankSnapshots("2026-12-20", [
+      { login: "alice", rank: 2, score: 50 },
+      { login: "bob", rank: 1, score: 60 },
+    ]);
+
+    const board = await readBoard(store, 10, undefined, undefined, "2026-12-25");
+
+    expect(board.top.map((entry) => [entry.login, entry.movement])).toEqual([
+      ["alice", 1],
+      ["bob", -1],
+    ]);
   });
 });
 
@@ -290,7 +429,7 @@ describe("board cache", () => {
 
     const first = await readBoard(store, 10, "alice");
     first.top[0].rank = 999;
-    first.top[0].badges.push({ id: "marathon", label: "Fake", description: "Fake" });
+    first.top[0].badges.push({ id: "streak", tier: 1, label: "Fake", description: "Fake", icon: "flame" });
     first.top[0].badges[0].label = "Mutated";
     first.me!.score = 0;
 
@@ -302,6 +441,55 @@ describe("board cache", () => {
     expect(second.top[0].badges[0].label).not.toBe("Mutated");
     expect(second.top[0].badges.some((b) => b.label === "Fake")).toBe(false);
     expect(second.me!.score).toBeGreaterThan(0);
+  });
+
+  it("prevents mutating returned newBadges from affecting cached data", async () => {
+    const { store, check, advance, setLevel } = setup({ alice: 5 });
+    await check("alice");
+    advance(24 * HOUR);
+    setLevel("alice", 40);
+
+    const updated = await check("alice");
+    expect(updated.newBadges.length).toBeGreaterThan(0);
+    updated.newBadges[0].label = "Mutated";
+    updated.newBadges.push({ id: "streak", tier: 1, label: "Fake", description: "Fake", icon: "flame" });
+
+    const board = await readBoard(store, 10, "alice");
+    const entryRes = await readEntry(store, "alice");
+    expect(board.top[0].badges.every((b) => b.label !== "Mutated" && b.label !== "Fake")).toBe(true);
+    expect(entryRes!.entry.badges.every((b) => b.label !== "Mutated" && b.label !== "Fake")).toBe(true);
+  });
+
+  it("returns up-to-date movement on a cache hit, including after a new snapshot is saved within the TTL", async () => {
+    const { store } = setup();
+    await store.upsert({ login: "alice", displayLogin: "alice", name: null, avatarUrl: "x", ...activity(30) });
+    await store.upsert({ login: "bob", displayLogin: "bob", name: null, avatarUrl: "x", ...activity(10) });
+    await store.saveRankSnapshots("2026-12-20", [
+      { login: "alice", rank: 2, score: 50 },
+      { login: "bob", rank: 1, score: 60 },
+    ]);
+
+    const allSpy = vi.spyOn(store, "all");
+    const first = await readBoard(store, 10, "alice", undefined, "2026-12-25");
+    expect(allSpy).toHaveBeenCalledTimes(1);
+    expect(first.top.map((e) => [e.login, e.movement])).toEqual([
+      ["alice", 1],
+      ["bob", -1],
+    ]);
+    expect(first.me?.movement).toBe(1);
+
+    await store.saveRankSnapshots("2026-12-24", [
+      { login: "alice", rank: 1, score: 80 },
+      { login: "bob", rank: 2, score: 40 },
+    ]);
+
+    const second = await readBoard(store, 10, "alice", undefined, "2026-12-25");
+    expect(allSpy).toHaveBeenCalledTimes(1);
+    expect(second.top.map((e) => [e.login, e.movement])).toEqual([
+      ["alice", 0],
+      ["bob", 0],
+    ]);
+    expect(second.me?.movement).toBe(0);
   });
 
   it("isolates caches per Store instance", async () => {

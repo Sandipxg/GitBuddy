@@ -6,7 +6,8 @@ import {
   buildDiscoverQuery,
   DEFAULT_DISCOVER,
   DISCOVER_LANGUAGES,
-  DISCOVER_PRESETS,
+  DISCOVER_SIGNALS,
+  MIN_ISSUE_OPTIONS,
   STAR_RANGES,
   type DiscoverFilters,
 } from "../../lib/repoBuddy";
@@ -17,7 +18,17 @@ const ACTIVE_OPTIONS = [
   { days: 7, label: "Past week" },
   { days: 30, label: "Past month" },
   { days: 90, label: "Past 3 months" },
+  { days: 180, label: "Past 6 months" },
+  { days: 365, label: "Past year" },
 ];
+
+/** "with at least 3 open good first issues", "tagged first-timers-only", or "" for Any. */
+function describeSignal(f: DiscoverFilters): string {
+  const s = DISCOVER_SIGNALS.find((x) => x.value === f.signal);
+  if (!s || s.value === "any") return "";
+  if (s.counted) return `with at least ${f.minIssues} open ${s.value === "good-first-issues" ? "good first" : "help wanted"} issue${f.minIssues === 1 ? "" : "s"}`;
+  return `tagged ${s.value}`;
+}
 
 /** Finds active open-source projects with issues set aside for newcomers. */
 export default function RepoDiscover() {
@@ -28,10 +39,6 @@ export default function RepoDiscover() {
   const { data, error, isPending, isFetching, refetch } = useRepoSearch(query, applied.sort);
 
   const set = <K extends keyof DiscoverFilters>(key: K, value: DiscoverFilters[K]) => setDraft((d) => ({ ...d, [key]: value }));
-  const apply = (next: DiscoverFilters) => {
-    setDraft(next);
-    setApplied(next);
-  };
 
   return (
     <section className="repo-discover" aria-labelledby="discover-title">
@@ -39,23 +46,9 @@ export default function RepoDiscover() {
         <div>
           <h2 id="discover-title">Find a project to contribute to</h2>
           <p>
-            Active repositories with at least three open <em>{applied.signal === "good-first-issues" ? "good first issues" : "help wanted issues"}</em>.
-            Open one to get its beginner report.
+            Active repositories{describeSignal(applied) && <> <em>{describeSignal(applied)}</em></>}. Open one to get its beginner report.
           </p>
         </div>
-      </div>
-
-      <div className="repo-presets" role="group" aria-label="Quick picks">
-        {DISCOVER_PRESETS.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            className="chip"
-            onClick={() => apply({ ...DEFAULT_DISCOVER, ...p.filters, sort: applied.sort, stars: applied.stars })}
-          >
-            {p.label}
-          </button>
-        ))}
       </div>
 
       <form
@@ -91,10 +84,28 @@ export default function RepoDiscover() {
           </select>
         </label>
         <label>
-          <span>Issues labelled</span>
+          <span>Beginner signal</span>
           <select value={draft.signal} onChange={(e) => set("signal", e.target.value as DiscoverFilters["signal"])}>
-            <option value="good-first-issues">Good first issue</option>
-            <option value="help-wanted-issues">Help wanted</option>
+            {DISCOVER_SIGNALS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>At least</span>
+          <select
+            value={draft.minIssues}
+            disabled={!DISCOVER_SIGNALS.find((s) => s.value === draft.signal)?.counted}
+            title="Only for the good first issue and help wanted labels; the other signals are repository topics"
+            onChange={(e) => set("minIssues", Number(e.target.value))}
+          >
+            {MIN_ISSUE_OPTIONS.map((n) => (
+              <option key={n} value={n}>
+                {n} issue{n === 1 ? "" : "s"}
+              </option>
+            ))}
           </select>
         </label>
         <label>
@@ -111,6 +122,7 @@ export default function RepoDiscover() {
           <span>Sort by</span>
           <select value={draft.sort} onChange={(e) => set("sort", e.target.value as DiscoverFilters["sort"])}>
             <option value="stars">Most stars</option>
+            <option value="forks">Most forks</option>
             <option value="help-wanted-issues">Most help-wanted issues</option>
             <option value="updated">Recently updated</option>
           </select>

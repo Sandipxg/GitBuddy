@@ -1,22 +1,28 @@
 import { useEffect, useMemo } from "react";
 import AnimatedValue from "../AnimatedValue";
+import { Check as CheckIcon, HelpCircle, Minus, X, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import ActivityChart from "./ActivityChart";
 import ErrorState from "../ErrorState";
 import Skeleton from "../Skeleton";
-import { chartTooltipStyle } from "../chartStyles";
 import { useRepoInsights, useRepoSearch } from "../../hooks/useRepoInsights";
 import { assessRepo, BEGINNER_LABEL_RE, buildSimilarReposQuery, filterSimilarRepos, languageShares, type Assessment, type Check } from "../../lib/repoBuddy";
 import RepoResultCard from "./RepoResultCard";
 import { formatCompact, formatDate, formatNumber, formatSizeKb } from "../../lib/format";
 import { RelativeTime } from "../RelativeTime";
 import { languageColor } from "../../lib/languageColors";
+import { useWatchlist, useWatches } from "../../stores/watchlist";
 import { useRecents } from "../../stores/recents";
 import { programsForRepo } from "../../lib/programs";
 import { navigate } from "../../lib/router";
 import type { RepoInsights } from "../../lib/types";
 
-const STATUS_ICON: Record<Check["status"], string> = { good: "✓", ok: "~", bad: "✕", unknown: "?" };
+const STATUS: Record<Check["status"], { icon: LucideIcon; text: string }> = {
+  good: { icon: CheckIcon, text: "Passed" },
+  ok: { icon: Minus, text: "Partly" },
+  bad: { icon: X, text: "Failed" },
+  unknown: { icon: HelpCircle, text: "Unknown" },
+};
 
 export function ScoreRing({ score, verdict }: { score: number; verdict: string }) {
   const r = 52;
@@ -45,7 +51,7 @@ export function ScoreRing({ score, verdict }: { score: number; verdict: string }
   );
 }
 
-function VerdictCard({ a }: { a: Assessment }) {
+export function VerdictCard({ a }: { a: Assessment }) {
   return (
     <section className={`card-vignette repo-verdict repo-verdict--${a.verdict.id}`} aria-labelledby="verdict-title">
       <div className="repo-verdict__head">
@@ -58,25 +64,31 @@ function VerdictCard({ a }: { a: Assessment }) {
       </div>
 
       <ul className="repo-checks">
-        {a.checks.map((c) => (
-          <li key={c.id} className={`repo-check repo-check--${c.status}`}>
-            <span className="repo-check__icon" aria-hidden>
-              {STATUS_ICON[c.status]}
-            </span>
-            <div className="repo-check__body">
-              <div className="repo-check__row">
-                <strong>{c.label}</strong>
-                <span className="repo-check__pts">
-                  {c.points}/{c.max}
-                </span>
+        {a.checks.map((c) => {
+          const { icon: Icon, text } = STATUS[c.status];
+          return (
+            <li key={c.id} className={`repo-check repo-check--${c.status}`}>
+              <span className="repo-check__icon" aria-hidden>
+                <Icon size={15} strokeWidth={2.5} aria-hidden />
+              </span>
+              <div className="repo-check__body">
+                <div className="repo-check__row">
+                  <strong>
+                    <span className="sr-only">{text}: </span>
+                    {c.label}
+                  </strong>
+                  <span className="repo-check__pts">
+                    {c.points}/{c.max}
+                  </span>
+                </div>
+                <div className="repo-check__bar" aria-hidden>
+                  <span style={{ width: `${(c.points / c.max) * 100}%` }} />
+                </div>
+                <p>{c.detail}</p>
               </div>
-              <div className="repo-check__bar" aria-hidden>
-                <span style={{ width: `${(c.points / c.max) * 100}%` }} />
-              </div>
-              <p>{c.detail}</p>
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
 
       {a.warnings.length > 0 && (
@@ -90,32 +102,6 @@ function VerdictCard({ a }: { a: Assessment }) {
   );
 }
 
-function ActivityChart({ a }: { a: Assessment }) {
-  const total = a.activity.weekly.reduce((s, w) => s + w.commits, 0);
-  return (
-    <div className="card-vignette repo-panel">
-      <h3>Commit activity</h3>
-      <p className="repo-panel__sub">
-        Commits per week on the default branch, last 12 weeks
-        {a.activity.commits90dCapped ? " (latest 100 commits shown)" : ""}.
-      </p>
-      {total === 0 ? (
-        <p className="empty-panel-message">No commits in the last 12 weeks.</p>
-      ) : (
-        <ResponsiveContainer width="100%" height={200}>
-          <BarChart data={a.activity.weekly} margin={{ top: 8, right: 8, left: -28, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} vertical={false} />
-            <XAxis dataKey="week" tick={{ fill: "var(--text-muted)", fontSize: 11 }} tickLine={false} axisLine={false} interval={1} />
-            <YAxis tick={{ fill: "var(--text-muted)", fontSize: 11 }} tickLine={false} axisLine={false} allowDecimals={false} />
-            <Tooltip contentStyle={chartTooltipStyle} cursor={{ fill: "rgba(127,127,127,0.08)" }} />
-            <Bar dataKey="commits" name="Commits" fill="var(--accent)" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      )}
-    </div>
-  );
-}
-
 function PullPanel({ a }: { a: Assessment }) {
   const p = a.pulls;
   const items = [
@@ -125,7 +111,7 @@ function PullPanel({ a }: { a: Assessment }) {
       value: p.medianMergeDays === null ? "—" : p.medianMergeDays < 1 ? "< 1 day" : `${Math.round(p.medianMergeDays)} days`,
     },
     { label: "Merged from outsiders", value: formatNumber(p.outsideMerged) },
-    { label: "First-time contributors", value: formatNumber(p.firstTimeMerged) },
+    { label: "Outside contributors", value: formatNumber(p.outsideContributors) },
   ];
   return (
     <div className="card-vignette repo-panel">
@@ -374,6 +360,12 @@ function ProgramBadges({ fullName, topics }: { fullName: string; topics: string[
 
 function RepoHeader({ data, a }: { data: RepoInsights; a: Assessment }) {
   const { repo, releases, contributors } = data;
+  const { account, watches, toggle } = useWatchlist();
+  const watched = watches.some((w) => w.fullName.toLowerCase() === repo.full_name.toLowerCase());
+  const visit = useWatches((s) => s.visit);
+  useEffect(() => {
+    visit(account, repo.full_name);
+  }, [account, repo.full_name, visit]);
   const latest = releases?.[0];
   const people = contributors?.filter((c) => !c.bot).length ?? null;
   const lastCommit = data.commits?.find((c) => c.date)?.date ?? repo.pushed_at;
@@ -407,6 +399,9 @@ function RepoHeader({ data, a }: { data: RepoInsights; a: Assessment }) {
           </h2>
           <p className="profile-bio">{repo.description || "No description provided."}</p>
           <div className="profile-badges-row">
+            <button type="button" className="chip" onClick={() => toggle(account, repo.full_name)}>
+              {watched ? "Unwatch" : "Watch"}
+            </button>
             {repo.language && (
               <span className="badge">
                 <span className="lang-dot" style={{ backgroundColor: languageColor(repo.language) }} /> {repo.language}
@@ -513,7 +508,7 @@ export default function RepoReport({ owner, repo }: { owner: string; repo: strin
       <RepoHeader data={data} a={assessment} />
       <VerdictCard a={assessment} />
       <div className="repo-grid">
-        <ActivityChart a={assessment} />
+        <ActivityChart data={data} activity={assessment.activity} />
         <PullPanel a={assessment} />
         <IssuesPanel data={data} a={assessment} />
         <LanguagesPanel data={data} />

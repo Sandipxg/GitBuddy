@@ -5,12 +5,13 @@
  */
 import {
   Award,
+  Eye,
   BookOpenCheck,
   GitCompareArrows,
   House,
   Scale,
   Sparkles,
-  Trophy,
+  IdCard,
   UserRoundSearch,
   type LucideIcon,
 } from "lucide-react";
@@ -28,8 +29,9 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   {
     title: "Home",
     items: [
-      { label: "Home",        icon: House,  to: { name: "home" },        match: ["home"] },
-      { label: "Leaderboard", icon: Trophy, to: { name: "leaderboard" }, match: ["leaderboard"] },
+      { label: "Home",             icon: House,  to: { name: "home" },                          match: ["home"] },
+      { label: "My Profile",       icon: IdCard, to: { name: "me" },                            match: ["me"] },
+      { label: "My contributions", icon: Award,  to: { name: "contributions", username: null }, match: ["contributions"] },
     ],
   },
   {
@@ -37,12 +39,12 @@ export const NAV: { title: string; items: NavItem[] }[] = [
     items: [
       { label: "Analyze profile",  icon: UserRoundSearch, to: { name: "analyze",      username: null },             match: ["analyze"] },
       { label: "Compare profiles", icon: Scale,           to: { name: "compare",      first: null, second: null },  match: ["compare"] },
-      { label: "My contributions", icon: Award,           to: { name: "contributions", username: null },            match: ["contributions"] },
     ],
   },
   {
     title: "Open source",
     items: [
+      { label: "Watchlist", icon: Eye, to: { name: "watchlist" }, match: ["watchlist"] },
       { label: "Repo Buddy",    icon: Sparkles,         to: { name: "repo",        owner: null, repo: null },       match: ["repo"] },
       { label: "Compare repos", icon: GitCompareArrows, to: { name: "repoCompare", first: null, second: null },     match: ["repoCompare"] },
       { label: "Programs",      icon: BookOpenCheck,    to: { name: "programs",    id: null,    org: null },        match: ["programs"] },

@@ -1,163 +1,29 @@
-import { lazy, Suspense, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, Check, CircleCheck, FileDown, GitPullRequestArrow, Lock, Search, ShieldCheck, Star } from "lucide-react";
-import BrandMark from "../components/BrandMark";
+import { ArrowRight, Check, FileDown, GitPullRequestArrow, Search } from "lucide-react";
 import { PrimaryCta, SiteFooter, SiteNav } from "../components/SiteChrome";
-import GithubIcon from "../components/GithubIcon";
+import HeroBoard from "../components/HeroBoard";
+import MovingRibbon from "../components/MovingRibbon";
+import { BadgesSection, CardSection } from "../components/LandingShowcase";
+
+const RIBBON = "LIVE LEADERBOARD ✦ SWOC SEASON 7 ✦ CHECK YOUR RANK ✦ EARN BADGES ✦ ANALYZE ANY PROFILE ✦ FIND YOUR FIRST PR ✦ ";
 import { TOOLS } from "../components/tools";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { SCORE_WEIGHTS, TIERS } from "../lib/analytics";
 import { onNavClick } from "../lib/navClick";
 import { PROGRAMS } from "../lib/programs";
 import { buildPath } from "../lib/router";
 import { useDocumentTheme } from "../hooks/useDocumentTheme";
 import LogoLoop from "../components/reactbits/LogoLoop/LogoLoop";
-import RotatingText from "../components/reactbits/RotatingText/RotatingText";
-import ShinyText from "../components/reactbits/ShinyText/ShinyText";
 import SpotlightCard from "../components/reactbits/SpotlightCard/SpotlightCard";
-import StarBorder from "../components/reactbits/StarBorder/StarBorder";
 import TiltedCard from "../components/reactbits/TiltedCard/TiltedCard";
 
-// WebGL background: loaded after first paint so it never blocks the page.
-const Aurora = lazy(() => import("../components/reactbits/Aurora/Aurora"));
-
-const REPO_URL = "https://github.com/Sandipxg/GitBuddy";
-const SHINY = { dark: { color: "#a6abcf", shineColor: "#ffffff" }, light: { color: "#565a78", shineColor: "#7c3aed" } };
-const AURORA = { dark: ["#5b21b6", "#22d3ee", "#8b5cf6"], light: ["#c4b5fd", "#a5f3fc", "#ddd6fe"] };
-
-/** Deterministic pseudo-random levels for the preview heatmap (mulberry32). */
-function heatmap(weeks: number, seed = 7): number[] {
-  let t = seed;
-  const rand = () => {
-    t += 0x6d2b79f5;
-    let r = Math.imul(t ^ (t >>> 15), 1 | t);
-    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-  };
-  return Array.from({ length: weeks * 7 }, (_, i) => {
-    const trend = 0.35 + (Math.floor(i / 7) / weeks) * 0.6;
-    const v = rand() * trend;
-    return v < 0.18 ? 0 : v < 0.32 ? 1 : v < 0.45 ? 2 : v < 0.58 ? 3 : 4;
-  });
-}
-const WEEKS = 46;
-const CELLS = heatmap(WEEKS);
 
 const fade = {
   hidden: { opacity: 0, y: 14 },
   visible: (i = 0) => ({ opacity: 1, y: 0, transition: { duration: 0.5, delay: i * 0.07, ease: [0.2, 0.7, 0.2, 1] as const } }),
 };
 
-const FAQ = [
-  {
-    q: "Is it free?",
-    a: "Yes. GitBuddy is free and open source under the MIT licence. You can read every line of it on GitHub.",
-  },
-  {
-    q: "Why do I need to sign in?",
-    a: "GitHub allows only 60 anonymous API requests an hour, shared by everyone on your network, which runs out after a few searches. Signing in gives you your own 5,000 an hour. The app asks for your public profile and email only, never your repositories.",
-  },
-  {
-    q: "What data does it use?",
-    a: "Only public data from the official GitHub REST API: profiles, repositories, issues and pull requests. Nothing private is read.",
-  },
-  {
-    q: "Do you store my data?",
-    a: "No. There is no database. Your session lives in an encrypted cookie, and results are cached in your browser for a short while so pages load quickly.",
-  },
-  {
-    q: "How is the developer score calculated?",
-    a: "Stars, forks, followers and original repositories, each with a published weight. Every analysis shows exactly where the points come from.",
-  },
-  {
-    q: "How does Repo Buddy decide if a repo is beginner friendly?",
-    a: "It scores five things out of 100: recent activity, how maintainers handle pull requests, open beginner issues, contributor docs and community health. Archived repos are always flagged.",
-  },
-];
-
-function ProductPreview() {
-  return (
-    <div className="lp-preview" aria-hidden>
-      <div className="lp-preview__chrome">
-        <span />
-        <span />
-        <span />
-        <div className="lp-preview__url">
-          <Lock size={11} /> gitbuddy/analyze/octocat
-        </div>
-      </div>
-      <div className="lp-preview__body">
-        <aside className="lp-preview__side">
-          <BrandMark size={22} />
-          {TOOLS.map((t, i) => {
-            const Icon = t.icon;
-            return (
-              <span key={t.id} className={i === 0 ? "is-active" : undefined}>
-                <Icon size={13} /> {t.title}
-              </span>
-            );
-          })}
-        </aside>
-        <div className="lp-preview__main">
-          <div className="lp-preview__profile">
-            <span className="lp-preview__avatar">OC</span>
-            <div>
-              <strong>The Octocat</strong>
-              <span>@octocat · San Francisco</span>
-            </div>
-            <span className="lp-preview__tier">Rising star</span>
-          </div>
-          <div className="lp-preview__stats">
-            {[
-              ["Score", "86"],
-              ["Stars", "18.4k"],
-              ["Repos", "42"],
-              ["Followers", "3.9k"],
-            ].map(([k, v]) => (
-              <div key={k}>
-                <span>{k}</span>
-                <strong>{v}</strong>
-              </div>
-            ))}
-          </div>
-          <div className="lp-preview__panel">
-            <span className="lp-preview__label">Contributions · last {WEEKS} weeks</span>
-            <div className="lp-heatmap">
-              {CELLS.map((l, i) => (
-                <i key={i} data-l={l} />
-              ))}
-            </div>
-          </div>
-          <div className="lp-preview__row">
-            <div className="lp-preview__panel">
-              <span className="lp-preview__label">Languages</span>
-              <div className="lp-langbar">
-                <i style={{ width: "46%", background: "#8b5cf6" }} />
-                <i style={{ width: "24%", background: "#22d3ee" }} />
-                <i style={{ width: "18%", background: "#f472b6" }} />
-                <i style={{ width: "12%", background: "#fbbf24" }} />
-              </div>
-              <div className="lp-langs">
-                <span>TypeScript 46%</span>
-                <span>JavaScript 24%</span>
-                <span>Go 18%</span>
-              </div>
-            </div>
-            <div className="lp-preview__panel lp-preview__verdict">
-              <span className="lp-preview__label">Repo Buddy</span>
-              <strong>
-                <CircleCheck size={14} /> Great first project
-              </strong>
-              <span>94 / 100 · 20 open beginner issues</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function RepoBuddySpotlight() {
+function RepoBuddySpotlight({ theme }: { theme: "light" | "dark" }) {
   const checks = [
     ["Active", "41 commits in the last 90 days", 25, 25],
     ["Responsive maintainers", "78% of PRs merged, median 2 days", 18, 20],
@@ -166,31 +32,51 @@ function RepoBuddySpotlight() {
     ["Healthy community", "214 contributors, 31% from outside", 13, 15],
   ] as const;
   return (
-    <div className="lp-buddy-card" aria-hidden>
-      <div className="lp-buddy-card__head">
-        <div className="lp-ring" style={{ "--p": 94 } as CSSProperties}>
-          <span>94</span>
-        </div>
-        <div>
-          <span className="eyebrow">Verdict</span>
-          <strong>Great first project</strong>
-          <span>excalidraw/excalidraw</span>
-        </div>
-      </div>
-      <ul>
-        {checks.map(([title, detail, pts, max]) => (
-          <li key={title}>
-            <Check size={14} />
-            <div>
-              <strong>{title}</strong>
-              <span>{detail}</span>
+    <div className="lp-buddy-tilt" aria-hidden>
+      <TiltedCard
+        containerHeight="auto"
+        imageWidth="100%"
+        imageHeight="auto"
+        rotateAmplitude={9}
+        scaleOnHover={1.03}
+        perspective={950}
+        smoothness={0.62}
+        parallax={1.4}
+        glare={theme === "dark" ? 0.28 : 0.16}
+        shadow={0.55}
+        radius={28}
+        trackWindow
+        intro={false}
+        showTooltip={false}
+        flipOnClick={false}
+      >
+        <div className="lp-buddy-card">
+          <div className="lp-buddy-card__head">
+            <div className="lp-ring" style={{ "--p": 94 } as CSSProperties}>
+              <span>94</span>
             </div>
-            <em>
-              {pts}/{max}
-            </em>
-          </li>
-        ))}
-      </ul>
+            <div>
+              <span className="eyebrow">Verdict</span>
+              <strong>Great first project</strong>
+              <span>excalidraw/excalidraw</span>
+            </div>
+          </div>
+          <ul>
+            {checks.map(([title, detail, pts, max]) => (
+              <li key={title}>
+                <Check size={14} />
+                <div>
+                  <strong>{title}</strong>
+                  <span>{detail}</span>
+                </div>
+                <em>
+                  {pts}/{max}
+                </em>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </TiltedCard>
     </div>
   );
 }
@@ -222,73 +108,83 @@ export default function Landing() {
 
       <main id="top">
         <section className="lp-hero">
-          <div className="lp-aurora" aria-hidden>
-            <Suspense fallback={null}>
-              <Aurora colorStops={AURORA[theme]} amplitude={1.1} blend={0.55} speed={0.6} lightMode={theme === "light"} />
-            </Suspense>
-          </div>
-          <div className="lp-grid-bg" aria-hidden />
+          <MovingRibbon
+            className="lp-ribbon"
+            id="lp-ribbon-path"
+            viewBox="0 0 1440 900"
+            preserveAspectRatio="xMidYMid slice"
+            d="M -160 790 C 200 650, 560 880, 920 700 S 1320 300, 1620 240"
+            phrase={RIBBON}
+            speed={70}
+          />
+          {/* Phones: a shorter curve under the board, where the wide one would be cropped away. */}
+          <MovingRibbon
+            className="lp-ribbon lp-ribbon--mobile"
+            id="lp-ribbon-path-m"
+            viewBox="0 0 400 200"
+            preserveAspectRatio="none"
+            d="M -40 150 C 60 100, 150 180, 250 120 S 380 40, 460 60"
+            phrase={RIBBON}
+            speed={35}
+          />
           <div className="lp-container lp-hero__inner">
             <div className="lp-hero__copy">
-              <motion.a
-                className="lp-pill"
-                href="/contributions"
-                onClick={onNavClick({ name: "contributions", username: null })}
-                variants={fade}
-                initial="hidden"
-                animate="visible"
-              >
-                <span>New</span>
-                <ShinyText text="Track your merged PRs and program credits" speed={3} delay={1.5} {...SHINY[theme]} />
-                <ArrowRight size={13} aria-hidden />
-              </motion.a>
+              <motion.p className="lp-note lp-note--top" variants={fade} initial="hidden" animate="visible">
+                3 checks a day, no spam
+              </motion.p>
               <motion.h1 variants={fade} initial="hidden" animate="visible" custom={1}>
-                Turn public GitHub activity into{" "}
-                <RotatingText
-                  texts={["clear developer insights.", "your first pull request.", "program credits.", "a stronger CV."]}
-                  mainClassName="lp-rotate"
-                  effect="slide"
-                  animatePresenceMode="wait"
-                  rotationInterval={3000}
-                  staggerDuration={0.012}
-                  splitBy="words"
-                />
+                Climb
+                <br />
+                the board
               </motion.h1>
+              <motion.p className="lp-note lp-note--big" variants={fade} initial="hidden" animate="visible" custom={2}>
+                then flex your rank
+                <br />
+                in your GitHub README
+              </motion.p>
               <motion.p className="lp-hero__lead" variants={fade} initial="hidden" animate="visible" custom={2}>
-                Score GitHub profiles, check whether a repository is worth your first pull request, and find unclaimed beginner
-                issues across GSoC, GSSoC, CNCF and Hacktoberfest.
+                Analyze any GitHub profile, find a beginner-friendly repo for your first pull request, and see where you rank on a live
+                leaderboard.
               </motion.p>
               <motion.div className="lp-hero__cta" variants={fade} initial="hidden" animate="visible" custom={3}>
-                <PrimaryCta label="Continue with GitHub" github />
-                <a className="btn btn--lg" href={REPO_URL} target="_blank" rel="noopener noreferrer">
-                  <Star size={16} aria-hidden /> Star on GitHub
+                <a className="btn btn--primary btn--lg" href="/leaderboard" onClick={onNavClick({ name: "leaderboard" })}>
+                  Check my rank
                 </a>
+                <PrimaryCta label="Analyze a profile" secondary />
               </motion.div>
-              <motion.ul className="lp-hero__notes" variants={fade} initial="hidden" animate="visible" custom={4}>
-                <li>
-                  <ShieldCheck size={14} aria-hidden /> Read-only GitHub sign-in
-                </li>
-                <li>
-                  <Lock size={14} aria-hidden /> Nothing stored on a server
-                </li>
-                <li>
-                  <GithubIcon size={14} /> Open source, MIT
-                </li>
-              </motion.ul>
             </div>
             <motion.div className="lp-hero__visual" variants={fade} initial="hidden" animate="visible" custom={3}>
               <TiltedCard
                 containerHeight="auto"
                 imageWidth="100%"
                 imageHeight="auto"
-                rotateAmplitude={6}
-                scaleOnHover={1.02}
+                rotateAmplitude={10}
+                scaleOnHover={1.03}
+                perspective={950}
+                smoothness={0.62}
+                parallax={1.4}
+                glare={theme === "dark" ? 0.28 : 0.16}
+                shadow={0.55}
+                radius={28}
+                trackWindow
+                intro={false}
                 showTooltip={false}
                 flipOnClick={false}
-                radius={22}
-                glare={0.25}
+                displayOverlayContent
+                overlayDepth={34}
+                overlayContent={
+                  <>
+                    <p className="lp-note lp-note--board" aria-hidden>
+                      updated every 20 seconds
+                    </p>
+                    <span className="lp-sticker lp-sticker--tape" aria-hidden>
+                      SEASON 7
+                    </span>
+                    <span className="lp-sticker lp-sticker--star" aria-hidden />
+                  </>
+                }
               >
-                <ProductPreview />
+                <HeroBoard />
               </TiltedCard>
             </motion.div>
           </div>
@@ -314,8 +210,8 @@ export default function Landing() {
           <div className="lp-container">
             <header className="lp-section__head">
               <span className="eyebrow">Demo</span>
-              <h2>GitBuddy in 20 seconds</h2>
-              <p>Paste a repo and get a beginner verdict, find fresh good first issues, and score any GitHub profile.</p>
+              <h2>GitBuddy in 35 seconds</h2>
+              <p>Check if a repo is good for a first contribution, find unclaimed beginner issues from SWoC, GSSoC and more, then climb the live leaderboard.</p>
             </header>
             <div className="lp-demo__frame">
               <video
@@ -327,7 +223,7 @@ export default function Landing() {
                 playsInline
                 width={1920}
                 height={1080}
-                aria-label="GitBuddy product demo, 20 seconds"
+                aria-label="GitBuddy launch film, 35 seconds, with voice-over"
               />
             </div>
           </div>
@@ -348,7 +244,7 @@ export default function Landing() {
                     key={t.id}
                     className="lp-feature"
                     theme={theme}
-                    spotlightColor="rgba(139, 92, 246, 0.22)"
+                    spotlightColor="rgba(255, 90, 31, 0.16)"
                     style={{ "--tone": t.tone } as CSSProperties}
                   >
                     <a className="lp-feature__link" href={buildPath(t.to)} onClick={onNavClick(t.to)}>
@@ -400,7 +296,7 @@ export default function Landing() {
                 Try Repo Buddy <ArrowRight size={15} aria-hidden />
               </a>
             </div>
-            <RepoBuddySpotlight />
+            <RepoBuddySpotlight theme={theme} />
           </div>
         </section>
 
@@ -430,55 +326,8 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="lp-section lp-section--alt">
-          <div className="lp-container lp-split lp-split--center">
-            <div>
-              <span className="eyebrow">Transparent scoring</span>
-              <h2>No black box</h2>
-              <p>The developer score is a published formula. Every analysis shows where each point comes from, and comparisons use the same maths.</p>
-            </div>
-            <div className="lp-formula">
-              <code>
-                score = stars × {SCORE_WEIGHTS.stars} + forks + followers + original repos × {SCORE_WEIGHTS.originalRepos}
-              </code>
-              <ol>
-                {[...TIERS].reverse().map((t) => (
-                  <li key={t.id} className={`tier--${t.id}`}>
-                    <strong>{t.name}</strong>
-                    <span>{Number.isFinite(t.above) ? `> ${t.above}` : "0+"}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        </section>
-
-        <section className="lp-section" id="faq">
-          <div className="lp-container lp-faq">
-            <header className="lp-section__head">
-              <span className="eyebrow">FAQ</span>
-              <h2>Questions, answered</h2>
-            </header>
-            <div>
-              {FAQ.map((f) => (
-                <details key={f.q}>
-                  <summary>{f.q}</summary>
-                  <p>{f.a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="lp-cta">
-          <div className="lp-container lp-cta__inner">
-            <h2>Ready to find your next contribution?</h2>
-            <p>Free and open source. Sign in with GitHub and you're in.</p>
-            <StarBorder as="div" className="lp-cta__star" color="#a78bfa" theme={theme} radius={14} hover="brighten">
-              <PrimaryCta label="Continue with GitHub" />
-            </StarBorder>
-          </div>
-        </section>
+        <BadgesSection />
+        <CardSection />
       </main>
 
       <SiteFooter />
