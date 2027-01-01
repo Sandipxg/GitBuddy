@@ -1,9 +1,9 @@
 import type { TierId } from "./analytics";
 
 export const TIER_COLORS: Record<TierId, string> = {
-  legend: "#da3633",
+  legend: "var(--red)",
   elite: "var(--accent-green)",
-  rising: "var(--accent-blue)",
-  active: "#d29922",
-  enthusiast: "#8b949e",
+  rising: "var(--blue)",
+  active: "var(--amber)",
+  enthusiast: "var(--text-muted)",
 };

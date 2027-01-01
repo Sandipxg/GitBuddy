@@ -112,7 +112,7 @@
   background: color-mix(in srgb, var(--purple) 10%, transparent);
 }
 .badge--tier {
-  background: color-mix(in srgb, currentColor 9%, transparent);
+  background: color-mix(in srgb, currentColor 9%, var(--surface-2));
 }
 .badge--hireable {
   border-color: color-mix(in srgb, var(--green) 40%, transparent);
@@ -181,7 +181,7 @@
   padding: 0.15rem 0.65rem;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
-  background: color-mix(in srgb, currentColor 14%, transparent);
+  background: color-mix(in srgb, currentColor 14%, var(--surface-2));
   font-weight: 700;
   font-size: 0.8rem;
   white-space: nowrap;
