@@ -9,6 +9,8 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient, signInWithGithub } from "../lib/authClient";
 import { formatNumber, formatRelative } from "../lib/format";
 import { navigate, useRoute } from "../lib/router";
+import { normalizeUsername } from "../lib/github";
+import { filterBoard } from "../lib/filterBoard";
 import { onNavClick } from "../lib/navClick";
 import {
   CHECK_AFTER_SIGN_IN,
@@ -162,6 +164,98 @@ function LeagueFilter({ league }: { league: League | null }) {
         </button>
       ))}
     </div>
+  );
+}
+
+function BoardRows({ top, mine, me, league }: {
+  top: RankedEntry[];
+  mine: RankedEntry | null;
+  me: string | null;
+  league: League | null;
+}) {
+  const [search, setSearch] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const query = search.trim();
+  const login = normalizeUsername(query)?.toLowerCase();
+  const rows = filterBoard(top, query);
+  const pinned = mine && filterBoard([mine], query)[0];
+  const empty = !rows.length && !pinned;
+  // Do not cache every partial handle, or reuse the profile cache's ten-minute lifetime.
+  const requested = submitted && empty ? login : undefined;
+  const lookup = useQuery({
+    queryKey: ["leaderboard", "lookup", requested],
+    queryFn: ({ signal }) => fetchBoard(1, requested, signal),
+    enabled: !!requested,
+    staleTime: 0,
+    refetchInterval: 20_000,
+    meta: { persist: false },
+    retry: false,
+  });
+  const found = lookup.data?.me;
+
+  return (
+    <>
+      <form
+        className="lb-search"
+        role="search"
+        aria-label="Leaderboard"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (empty && login) setSubmitted(true);
+        }}
+      >
+        <label className="lb-form__field">
+          <input
+            type="search"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-label="Search leaderboard by name or GitHub username"
+            placeholder="Search name or @username"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setSubmitted(false);
+            }}
+          />
+        </label>
+        {empty && login && !submitted && (
+          <button type="submit" className="lb-link">
+            Find @{login} on the board
+          </button>
+        )}
+      </form>
+      {!empty ? (
+        <ol className="lb-list">
+          {rows.map((e) => (
+            <Row key={e.login} entry={e} me={e.login === me} />
+          ))}
+          {pinned && (
+            <>
+              {!!rows.length && <li className="lb-gap" aria-hidden>···</li>}
+              <Row entry={pinned} me />
+            </>
+          )}
+        </ol>
+      ) : !submitted || !login ? (
+        <p className="lb-empty" role="status">No visible match. Try an exact GitHub username.</p>
+      ) : lookup.isPaused ? (
+        <p className="lb-empty" role="status">Offline. Search will resume when you reconnect.</p>
+      ) : lookup.isPending ? (
+        <p className="lb-empty" role="status">Searching the board…</p>
+      ) : lookup.isError ? (
+        <p className="lb-empty" role="alert">
+          Search failed. <button type="button" className="lb-link" onClick={() => void lookup.refetch()}>Retry</button>
+        </p>
+      ) : !found ? (
+        <p className="lb-empty" role="status">That username is not on the board yet.</p>
+      ) : league && found.league !== league ? (
+        <p className="lb-empty" role="status">This developer is in another league. Select All and search again.</p>
+      ) : (
+        <ol className="lb-list" aria-live="polite">
+          <Row entry={found} me={found.login === me} />
+        </ol>
+      )}
+    </>
   );
 }
 
@@ -415,19 +509,7 @@ export default function LeaderboardPage() {
           ) : top.length === 0 ? (
             <p className="lb-empty">No one is on the board yet. Check your rank and be the first.</p>
           ) : (
-            <ol className="lb-list">
-              {top.map((e) => (
-                <Row key={e.login} entry={e} me={e.login === me} />
-              ))}
-              {showMine && (
-                <>
-                  <li className="lb-gap" aria-hidden>
-                    ···
-                  </li>
-                  <Row entry={myEntry} me />
-                </>
-              )}
-            </ol>
+            <BoardRows top={top} mine={showMine ? myEntry : null} me={me} league={league} />
           )}
         </section>
         </div>

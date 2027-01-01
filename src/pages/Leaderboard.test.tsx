@@ -47,6 +47,79 @@ describe("LeaderboardPage", () => {
     window.history.replaceState(null, "", "/");
   });
 
+  function renderSearch(lookup: (user: string) => Response | Promise<Response>) {
+    const top = Array.from({ length: 50 }, (_, index) =>
+      entry({ login: `dev${index}`, displayLogin: `Dev${index}`, name: null, rank: index + 1 }),
+    );
+    top[2] = entry({});
+    const mine = entry({ login: "octocat", displayLogin: "Octocat", name: null, rank: 61 });
+    const fetchMock = vi.fn(async (url: string) => {
+      const params = new URL(url, "https://gitbuddy.test").searchParams;
+      const user = params.get("user");
+      if (user && user !== "octocat") return lookup(user);
+      return Response.json({ top, me: mine, total: 90 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LeaderboardPage />
+      </QueryClientProvider>,
+    );
+    return fetchMock;
+  }
+
+  it("filters names and handles locally, including the pinned row, and restores the board", async () => {
+    const requests = renderSearch(() => Response.json({ me: null }));
+    const search = await screen.findByRole("searchbox", { name: /Search leaderboard/ });
+    fireEvent.change(search, { target: { value: " ABra " } });
+    expect(screen.getByRole("link", { name: /^Rank 3: Dan/ })).toBeVisible();
+    expect(screen.getAllByRole("link", { name: /^Rank / })).toHaveLength(1);
+    fireEvent.change(search, { target: { value: "@OcTO" } });
+    expect(screen.getByRole("link", { name: /^Rank 61 / })).toBeVisible();
+    expect(screen.queryByRole("link", { name: /^Rank 3:/ })).toBeNull();
+    fireEvent.change(search, { target: { value: "" } });
+    expect(screen.getAllByRole("link", { name: /^Rank / })).toHaveLength(51);
+    expect(requests).toHaveBeenCalledTimes(1);
+  });
+
+  it("looks beyond the top 50 only on submit and preserves the viewer's rank card", async () => {
+    const outside = entry({ login: "river", displayLogin: "River", name: null, rank: 72 });
+    const requests = renderSearch(() => Response.json({ top: [entry({})], me: outside, total: 90 }));
+    fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "@RiVer" } });
+    expect(requests).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Find @river on the board" }));
+    expect(await screen.findByRole("link", { name: /^Rank 72: River/ })).toHaveAttribute("href", "https://github.com/River");
+    expect(requests.mock.calls[1][0]).toMatch(/^\/api\/leaderboard\?.*user=river/);
+    expect(screen.getAllByRole("link", { name: /^Rank / })).toHaveLength(1);
+    expect(screen.getByText("#61")).toBeVisible();
+  });
+
+  it("announces an unknown username and clears the message when the query changes", async () => {
+    renderSearch(() => Response.json({ top: [], me: null, total: 90 }));
+    const search = await screen.findByRole("searchbox");
+    fireEvent.change(search, { target: { value: "absent" } });
+    fireEvent.submit(screen.getByRole("search", { name: "Leaderboard" }));
+    expect(await screen.findByText(/not on the board yet/)).toHaveAttribute("role", "status");
+    expect(screen.queryByRole("link", { name: /^Rank / })).toBeNull();
+    fireEvent.change(search, { target: { value: "gaearon" } });
+    expect(screen.queryByText(/not on the board yet/)).toBeNull();
+    expect(screen.getByRole("link", { name: /^Rank 3:/ })).toBeVisible();
+  });
+
+  it("distinguishes a failed request from a missing user and respects the league on retry", async () => {
+    window.history.replaceState(null, "", "/leaderboard?league=nova");
+    let attempts = 0;
+    renderSearch((login) => ++attempts === 1
+      ? new Response(null, { status: 500 })
+      : Response.json({ me: entry({ login, league: "spark", rank: 79 }) }));
+    fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "river" } });
+    fireEvent.click(screen.getByRole("button", { name: /Find @river/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Search failed");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText(/another league/)).toBeVisible();
+    expect(screen.queryByRole("link", { name: /^Rank 79:/ })).toBeNull();
+  });
+
   it("names each row link after everything the row shows", async () => {
     const board = {
       top: [entry({}), entry({ login: "octocat", displayLogin: "Octocat", name: null, rank: 4, score: 50, league: "comet", currentStreak: 0, badges: [] })],
