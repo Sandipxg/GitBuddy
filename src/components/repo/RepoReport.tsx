@@ -11,6 +11,7 @@ import RepoResultCard from "./RepoResultCard";
 import { formatCompact, formatDate, formatNumber, formatSizeKb } from "../../lib/format";
 import { RelativeTime } from "../RelativeTime";
 import { languageColor } from "../../lib/languageColors";
+import { useWatchlist, useWatches } from "../../stores/watchlist";
 import { useRecents } from "../../stores/recents";
 import { programsForRepo } from "../../lib/programs";
 import { navigate } from "../../lib/router";
@@ -359,6 +360,12 @@ function ProgramBadges({ fullName, topics }: { fullName: string; topics: string[
 
 function RepoHeader({ data, a }: { data: RepoInsights; a: Assessment }) {
   const { repo, releases, contributors } = data;
+  const { account, watches, toggle } = useWatchlist();
+  const watched = watches.some((w) => w.fullName.toLowerCase() === repo.full_name.toLowerCase());
+  const visit = useWatches((s) => s.visit);
+  useEffect(() => {
+    visit(account, repo.full_name);
+  }, [account, repo.full_name, visit]);
   const latest = releases?.[0];
   const people = contributors?.filter((c) => !c.bot).length ?? null;
   const lastCommit = data.commits?.find((c) => c.date)?.date ?? repo.pushed_at;
@@ -392,6 +399,9 @@ function RepoHeader({ data, a }: { data: RepoInsights; a: Assessment }) {
           </h2>
           <p className="profile-bio">{repo.description || "No description provided."}</p>
           <div className="profile-badges-row">
+            <button type="button" className="chip" onClick={() => toggle(account, repo.full_name)}>
+              {watched ? "Unwatch" : "Watch"}
+            </button>
             {repo.language && (
               <span className="badge">
                 <span className="lang-dot" style={{ backgroundColor: languageColor(repo.language) }} /> {repo.language}

@@ -6,7 +6,7 @@ Three Vercel functions under `api/`. Everything else is the SPA calling the GitH
 GitHub sign-in, session and access token. See [Architecture → Sign-in](./Architecture.md#sign-in).
 
 ## `GET /api/leaderboard?limit=10[&user=login][&league=comet]`
-Public. Returns the top entries and the total number of ranked accounts. With `user`, also that account's entry as `me` (`null` if it isn't ranked).
+Public. Returns the top entries and the total number of ranked accounts. With `user`, also that account's entry as `me` (`null` if it isn't ranked) and its badge history as `awards` (D-029).
 
 - `limit`: 1–50 (default 10).
 - `league`: `spark`, `flame`, `blaze`, `comet`, `nova` or `supernova`. `top` then holds only that league. `rank`, `total` and `me` stay those of the whole board. Any other value answers `400 invalid_league`.
@@ -40,8 +40,13 @@ README snippet (the page offers it with a Copy button):
 Ranks **the signed-in user**. Body: `{ "username": "<their GitHub login>" }`. Header: `Authorization: Bearer <GitHub access token>` (the app gets it from Better Auth's `getAccessToken`). The server uses the session's login when there is one, else `username`, reads that user's activity from GitHub's GraphQL API with the token, and refuses with `403 token_mismatch` unless the token's owner (`viewer`) is that user. The token is never stored. So nobody can add or refresh someone else.
 
 ```json
-{ "entry": { "rank": 3, "score": 64.2, "league": "comet", "…": "…" }, "total": 128, "previousRank": 7, "checksLeft": 2 }
+{ "entry": { "rank": 3, "score": 64.2, "league": "comet", "…": "…" }, "total": 128, "previousRank": 7, "checksLeft": 2,
+  "newBadges": [{ "id": "streak", "tier": 2, "label": "30-day streak", "description": "…", "icon": "flame" }],
+  "awards": [{ "id": "streak", "tier": 1, "earnedAt": null }, { "id": "streak", "tier": 2, "earnedAt": "2027-02-03T09:12:00.000Z" }] }
 ```
+
+- `newBadges`: badges first earned since the last check, only the highest new tier of each. Empty on a first check.
+- `awards`: every tier the user has ever earned, including lapsed ones. `earnedAt` is the check that first saw it, or `null` when they already had it before history was kept. `awards` itself is `null` when the history couldn't be read or saved.
 
 | Status | `error` | When |
 |---|---|---|

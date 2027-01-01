@@ -1,12 +1,20 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "../stores/auth";
 import { useRateLimit } from "../stores/settings";
 import { useDocumentTitle } from "./useDocumentTitle";
 import { profileQueryKey, useGithubEvents, useGithubProfile } from "./useGithubProfile";
-import { useCollaboration, useContributions, useIssueSearch, useRepoInsights, useRepoSearch } from "./useRepoInsights";
+import {
+  infiniteIssueSearchQueryKey,
+  useCollaboration,
+  useContributions,
+  useInfiniteIssueSearch,
+  useIssueSearch,
+  useRepoInsights,
+  useRepoSearch,
+} from "./useRepoInsights";
 
 vi.mock("../lib/github", async () => {
   const actual = await vi.importActual<typeof import("../lib/github")>("../lib/github");
@@ -130,6 +138,52 @@ describe("GitHub query hooks", () => {
     rerender({ query: "vue" });
     expect(result.current.data?.items[0]?.full_name).toBe("react");
     expect(result.current.isPlaceholderData).toBe(true);
+  });
+
+  it("uses a separate cache key and paginates issues on demand in useInfiniteIssueSearch", async () => {
+    const pageItems = (start: number, count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        id: start + i,
+        number: start + i,
+        title: `Issue ${start + i}`,
+        html_url: `https://github.com/acme/repo/issues/${start + i}`,
+        repo: "acme/repo",
+        labels: [],
+        comments: 0,
+        created_at: "2026-01-01T00:00:00Z",
+      }));
+
+    expect(infiniteIssueSearchQueryKey("q", "created", false)).toEqual(["issues-infinite", "q", "created", "anon"]);
+    expect(infiniteIssueSearchQueryKey("q", "created", true)).toEqual(["issues-infinite", "q", "created", "auth"]);
+
+    renderHook(() => useInfiniteIssueSearch(null), { wrapper: wrapper() });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(searchIssues).not.toHaveBeenCalled();
+
+    useAuthStore.setState({ token: "tok", devBypass: false });
+    vi.mocked(searchIssues)
+      .mockResolvedValueOnce({ total: 45, items: pageItems(1, 30) })
+      .mockResolvedValueOnce({ total: 45, items: pageItems(31, 15) });
+
+    const { result } = renderHook(() => useInfiniteIssueSearch("label:gssoc", "updated"), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
+    expect(result.current.hasNextPage).toBe(true);
+    expect(searchIssues).toHaveBeenLastCalledWith(
+      "label:gssoc",
+      expect.objectContaining({ token: "tok" }),
+      { sort: "updated", order: "desc", page: 1 },
+    );
+
+    await act(async () => {
+      await result.current.fetchNextPage();
+    });
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
+    expect(result.current.hasNextPage).toBe(false);
+    expect(searchIssues).toHaveBeenLastCalledWith(
+      "label:gssoc",
+      expect.objectContaining({ token: "tok" }),
+      { sort: "updated", order: "desc", page: 2 },
+    );
   });
 });
 

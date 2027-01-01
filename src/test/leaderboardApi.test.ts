@@ -62,7 +62,11 @@ describe("leaderboard API", () => {
       expect(await other.json()).toMatchObject({ error: "token_mismatch" });
       const own = await api.POST(post({ username: "sandipxg" }, auth));
       expect(own.status).toBe(200);
-      expect(await own.json()).toMatchObject({ entry: { login: "sandipxg", rank: 1 } });
+      const result = await own.json();
+      expect(result).toMatchObject({ entry: { login: "sandipxg", rank: 1 }, newBadges: [] });
+      expect(result.awards).toContainEqual({ id: "pull-requests", tier: 1, earnedAt: null });
+      const board = await api.GET(new Request("https://gitbuddy.test/api/leaderboard?user=Sandipxg"));
+      expect((await board.json()).awards).toEqual(result.awards);
     } finally {
       vi.unstubAllGlobals();
     }

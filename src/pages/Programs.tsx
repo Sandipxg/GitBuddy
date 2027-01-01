@@ -1,11 +1,14 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import ErrorState from "../components/ErrorState";
 import Skeleton from "../components/Skeleton";
 import RepoResultCard from "../components/repo/RepoResultCard";
 import { RelativeTime } from "../components/RelativeTime";
-import { useIssueSearch, useRepoSearch } from "../hooks/useRepoInsights";
+import { infiniteIssueSearchQueryKey, useInfiniteIssueSearch, useRepoSearch } from "../hooks/useRepoInsights";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { normalizeUsername } from "../lib/github";
+import { GitHubApiError, normalizeUsername, SEARCH_MAX_RESULTS } from "../lib/github";
+import type { DiscoverIssue, DiscoverIssueResult } from "../lib/types";
+import { useGithubToken } from "../stores/auth";
 import {
   findProgram,
   orgProgramScope,
@@ -27,8 +30,6 @@ import {
 } from "../lib/issueFilters";
 import { navigate } from "../lib/router";
 import { formatNumber } from "../lib/format";
-
-const ISSUES_SHOWN = 10;
 
 function OrgForm({ initial }: { initial: string }) {
   const [value, setValue] = useState(initial);
@@ -154,13 +155,90 @@ function IssueFilterBar({ filters, onChange }: { filters: IssueFilters; onChange
 
 function IssueList({ scopeQuery }: { scopeQuery: string }) {
   const [filters, setFilters] = useState<IssueFilters>(DEFAULT_ISSUE_FILTERS);
+  const queryClient = useQueryClient();
+  const hasToken = !!useGithubToken();
   // The "opened within" filter depends on today's date: build the query once per filter change.
   const query = useMemo(() => [scopeQuery, issueFilterQualifiers(filters)].filter(Boolean).join(" "), [scopeQuery, filters]);
-  const { data, error, isPending, isFetching, refetch } = useIssueSearch(query, filters.sort);
-  const [showAll, setShowAll] = useState(false);
+  const queryKey = useMemo(
+    () => infiniteIssueSearchQueryKey(query, filters.sort, hasToken),
+    [query, filters.sort, hasToken],
+  );
+  const {
+    data,
+    error,
+    isPending,
+    isFetching,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    hasNextPage,
+    fetchNextPage,
+    refetch,
+  } = useInfiniteIssueSearch(query, filters.sort);
   const { sort, order } = issueSortParams(filters.sort);
   const searchUrl = `https://github.com/search?type=issues&s=${sort}&o=${order}&q=${encodeURIComponent(query)}`;
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+
+  const { issues, total } = useMemo(() => {
+    if (!data) return { issues: [] as DiscoverIssue[], total: 0 };
+    const seen = new Set<number>();
+    const deduped: DiscoverIssue[] = [];
+    for (const page of data.pages) {
+      for (const issue of page.items) {
+        if (seen.has(issue.id)) continue;
+        seen.add(issue.id);
+        deduped.push(issue);
+      }
+    }
+    const latestTotal = data.pages[data.pages.length - 1]?.total ?? 0;
+    return { issues: deduped, total: latestTotal };
+  }, [data]);
+
+  const rateLimitResetAt =
+    error instanceof GitHubApiError && error.kind === "rate_limited" ? (error.rateLimit?.resetAt ?? null) : null;
+  const isCoolingDown = rateLimitResetAt !== null && rateLimitResetAt > now;
+
+  useEffect(() => {
+    if (rateLimitResetAt === null) return;
+    const delay = Math.max(0, rateLimitResetAt - Date.now());
+    const id = window.setTimeout(() => setNow(Date.now()), delay);
+    return () => window.clearTimeout(id);
+  }, [rateLimitResetAt]);
+
+  // Cancel in-flight fetches and trim multi-page/errored cache entries back to page 1 when leaving
+  // this query so returning to a previous filter or program starts cleanly at page 1.
+  useEffect(() => {
+    return () => {
+      const state = queryClient.getQueryState<InfiniteData<DiscoverIssueResult, number>>(queryKey);
+      if (!state?.data) return;
+      void queryClient.cancelQueries({ queryKey, exact: true });
+      if (state.data.pages.length > 1 || state.error) {
+        queryClient.setQueryData<InfiniteData<DiscoverIssueResult, number>>(queryKey, {
+          pages: state.data.pages.slice(0, 1),
+          pageParams: state.data.pageParams.slice(0, 1),
+        });
+      }
+    };
+  }, [queryClient, queryKey]);
+
+  const handleFilterChange = (nextFilters: IssueFilters) => {
+    if (sameFilters(filters, nextFilters)) return;
+    void queryClient.cancelQueries({ queryKey, exact: true });
+    setFilters(nextFilters);
+  };
+
+  const handleRetryInitial = () => {
+    if (rateLimitResetAt !== null && rateLimitResetAt > Date.now()) return;
+    void refetch();
+  };
+
+  const handleLoadMore = () => {
+    if (!hasNextPage || isFetchingNextPage) return;
+    if (rateLimitResetAt !== null && rateLimitResetAt > Date.now()) return;
+    void fetchNextPage({ cancelRefetch: false });
+  };
+
+  const reachedSearchCap = !hasNextPage && !isFetchNextPageError && total > SEARCH_MAX_RESULTS && issues.length > 0;
+  const isBackgroundRefetch = isFetching && !isPending && !isFetchingNextPage;
 
   return (
     <section className="card-vignette repo-panel program-issues" aria-labelledby="program-issues-title">
@@ -168,35 +246,31 @@ function IssueList({ scopeQuery }: { scopeQuery: string }) {
         <div>
           <h3 id="program-issues-title">Open beginner issues</h3>
           <p className="repo-panel__sub" aria-live="polite">
-            Unassigned issues{data ? ` · ${formatNumber(data.total)} match` : ""}
-            {isFetching && !isPending ? " · updating…" : ""}
+            Unassigned issues
+            {data ? ` · ${formatNumber(total)} match` : ""}
+            {data && issues.length > 0 && total > issues.length ? ` · showing ${formatNumber(issues.length)}` : ""}
+            {isBackgroundRefetch ? " · updating…" : ""}
           </p>
         </div>
         <a className="pdf-export-btn" href={searchUrl} target="_blank" rel="noreferrer">
           All on GitHub ↗
         </a>
       </div>
-      <IssueFilterBar
-        filters={filters}
-        onChange={(f) => {
-          setFilters(f);
-          setShowAll(false);
-        }}
-      />
-      {error ? (
-        <ErrorState error={error} subject="search" onRetry={() => refetch()} />
+      <IssueFilterBar filters={filters} onChange={handleFilterChange} />
+      {error && !data ? (
+        <ErrorState error={error} subject="search" onRetry={handleRetryInitial} retryDisabled={isCoolingDown} />
       ) : isPending ? (
         <div className="repo-issues">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} height="64px" style={{ borderRadius: "var(--radius)" }} />
           ))}
         </div>
-      ) : data.items.length === 0 ? (
+      ) : issues.length === 0 ? (
         <p className="empty-panel-message">No open, unassigned issues updated in the last six months match these filters. Try any difficulty or a wider age range.</p>
       ) : (
         <>
-          <ul className={`repo-issues${isFetching ? " is-stale" : ""}`}>
-            {(showAll ? data.items : data.items.slice(0, ISSUES_SHOWN)).map((i) => {
+          <ul className={`repo-issues${isBackgroundRefetch ? " is-stale" : ""}`}>
+            {issues.map((i) => {
               const [owner, repo] = i.repo.split("/");
               const level = difficultyOf(i.labels);
               const fresh = now - new Date(i.created_at).getTime() <= 7 * DAY_MS;
@@ -227,10 +301,26 @@ function IssueList({ scopeQuery }: { scopeQuery: string }) {
               );
             })}
           </ul>
-          {data.items.length > ISSUES_SHOWN && (
-            <button type="button" className="pdf-export-btn program-more" onClick={() => setShowAll((v) => !v)}>
-              {showAll ? "Show fewer" : `Show ${data.items.length - ISSUES_SHOWN} more`}
-            </button>
+          {isFetchNextPageError && error && (
+            <ErrorState error={error} subject="search" onRetry={handleLoadMore} retryDisabled={isCoolingDown} />
+          )}
+          {hasNextPage && !isFetchNextPageError && (
+            <div className="program-more-row">
+              <button
+                type="button"
+                className="pdf-export-btn program-more"
+                disabled={isFetchingNextPage}
+                aria-busy={isFetchingNextPage || undefined}
+                onClick={handleLoadMore}
+              >
+                {isFetchingNextPage ? "Loading more…" : "Load more"}
+              </button>
+            </div>
+          )}
+          {reachedSearchCap && (
+            <p className="program-more-note">
+              GitHub Search shows up to {formatNumber(SEARCH_MAX_RESULTS)} results. Narrow the filters or use “All on GitHub ↗” to browse the rest.
+            </p>
           )}
         </>
       )}

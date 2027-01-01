@@ -38,11 +38,11 @@ describe("fetchBoard", () => {
 
   it("adds and encodes the user query parameter", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ top: [], total: 0, me: null }), { status: 200 }),
+      new Response(JSON.stringify({ top: [], total: 0, me: null, awards: [] }), { status: 200 }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await fetchBoard(50, "octo cat/test");
+    await expect(fetchBoard(50, "octo cat/test")).resolves.toEqual({ top: [], total: 0, me: null, awards: [] });
     expect(fetchMock).toHaveBeenCalledWith("/api/leaderboard?limit=50&user=octo%20cat%2Ftest", { signal: undefined });
   });
 

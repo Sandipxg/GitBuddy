@@ -995,8 +995,20 @@ a.badge:hover {
 .program-issue__repo:hover {
   text-decoration: underline;
 }
-.program-more {
+.program-more-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
   margin-top: 0.75rem;
+}
+.program-more {
+  margin-top: 0;
+}
+.program-more-note {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 .program-projects {
   display: grid;

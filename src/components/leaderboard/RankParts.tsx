@@ -4,7 +4,7 @@ import { useBadgeDialog } from "./badgeDialog";
 import { ArrowDown, ArrowUp, Check } from "lucide-react";
 import { Medal, Shape } from "./Medal";
 import { partValue } from "./partValue";
-import { formatNumber } from "../../lib/format";
+import { formatDate, formatNumber } from "../../lib/format";
 import {
   BADGE_FAMILIES,
   LEAGUE_COLORS,
@@ -19,6 +19,7 @@ import {
   pulseBreakdown,
   readmeSnippet,
   tierStates,
+  type BadgeAward,
   type BadgeId,
   type BadgeTier,
   type CheckResult,
@@ -38,6 +39,12 @@ export function Movement({ result }: { result: CheckResult }) {
           {Math.abs(moved)} {Math.abs(moved) === 1 ? "place" : "places"}
         </span>
       )}
+      {result.newBadges.map((b) => (
+        <span className="lb-up" key={b.id}>
+          <Medal id={b.id} icon={b.icon} tier={b.tier} size={26} />
+          New badge: {TIER_NAMES[b.tier]} · {b.label}
+        </span>
+      ))}
       <span className="lb-me__left">
         {result.checksLeft} {result.checksLeft === 1 ? "check" : "checks"} left today
       </span>
@@ -247,10 +254,11 @@ export function BadgeGrid({ entry, size = 46, className = "" }: { entry: RankedE
 
 /**
  * Every badge with all its tiers as separate medals: earned tiers in colour,
- * locked ones in black and white. Hover (or focus) a medal for its name and
- * when it unlocks; press it for the full details.
+ * lapsed ones in colour without a tile, locked ones in black and white.
+ * Hover (or focus) a medal for its name and when it unlocks; press it for the
+ * full details.
  */
-export function BadgeShelf({ entry }: { entry: RankedEntry }) {
+export function BadgeShelf({ entry, awards }: { entry: RankedEntry; awards?: BadgeAward[] | null }) {
   const families = tierStates({ stats: entry, rank: entry.rank, joinOrder: entry.joinOrder });
   const earned = families.reduce((s, f) => s + f.tiers.filter((t) => t.earned).length, 0);
   const total = families.reduce((s, f) => s + f.tiers.length, 0);
@@ -273,12 +281,15 @@ export function BadgeShelf({ entry }: { entry: RankedEntry }) {
               </div>
               <ul className="shelf__tiers">
                 {tiers.map((t) => {
-                  const tip = `${TIER_NAMES[t.tier]} · ${t.label}: ${t.earned ? `unlocked. ${t.unlock}` : t.unlock}`;
+                  const award = awards?.find((a) => a.id === f.id && a.tier === t.tier);
+                  const when = award?.earnedAt ? `Earned on ${formatDate(award.earnedAt)}` : award && !t.earned ? "Earned before" : null;
+                  const tip = `${TIER_NAMES[t.tier]} · ${t.label}: ${t.earned ? `unlocked. ${t.unlock}` : t.unlock}${when ? `. ${when}` : ""}`;
+                  const state = t.earned ? "is-earned" : award ? "is-lapsed" : "is-locked";
                   return (
-                    <li key={t.tier} className={t.earned ? "is-earned" : "is-locked"}>
+                    <li key={t.tier} className={state}>
                       <button
                         type="button"
-                        className={t.earned ? "is-earned" : "is-locked"}
+                        className={state}
                         data-trigger={`shelf-${f.id}-${t.tier}`}
                         aria-haspopup="dialog"
                         aria-label={tip}
@@ -292,6 +303,7 @@ export function BadgeShelf({ entry }: { entry: RankedEntry }) {
                           {TIER_NAMES[t.tier]} · {t.label}
                         </b>
                         {t.earned ? `Unlocked: ${t.unlock}` : t.unlock}
+                        {when && <span>{when}</span>}
                       </span>
                     </li>
                   );

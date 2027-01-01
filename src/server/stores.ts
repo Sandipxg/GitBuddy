@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import type { Entry, EntryInput, RankSnapshot, RankSnapshotInput, Store } from "./leaderboard.js";
+import type { BadgeAward, Entry, EntryInput, RankSnapshot, RankSnapshotInput, Store } from "./leaderboard.js";
 import { parseCardPrefs, type CardPrefs } from "./cardPrefs.js";
 
 /* ----------------------------------------------------------------------------
@@ -11,6 +11,7 @@ export class MemoryStore implements Store {
   private blocks = new Map<string, { until: number; reason: string }>();
   private entries = new Map<string, Entry>();
   private cards = new Map<string, CardPrefs>();
+  private badges = new Map<string, BadgeAward[]>();
   private snapshots = new Map<string, RankSnapshot>();
 
   constructor(private readonly clock: () => number = () => Date.now()) {}
@@ -58,6 +59,15 @@ export class MemoryStore implements Store {
   async setCardPrefs(login: string, prefs: CardPrefs): Promise<void> {
     if (!this.entries.has(login.toLowerCase())) throw new Error("not on the board");
     this.cards.set(login.toLowerCase(), prefs);
+  }
+
+  async awards(login: string): Promise<BadgeAward[]> {
+    return [...(this.badges.get(login.toLowerCase()) ?? [])];
+  }
+
+  async addAwards(login: string, awards: BadgeAward[]): Promise<void> {
+    const saved = await this.awards(login);
+    this.badges.set(login.toLowerCase(), [...saved, ...awards.filter((a) => !saved.some((s) => s.id === a.id && s.tier === a.tier))]);
   }
 
   async saveRankSnapshots(day: string, entries: readonly RankSnapshotInput[]): Promise<void> {
@@ -201,6 +211,24 @@ export class NeonStore implements Store {
     await this.sql`
       insert into card_prefs (login, prefs) values (${login.toLowerCase()}, ${JSON.stringify(prefs)}::jsonb)
       on conflict (login) do update set prefs = excluded.prefs, updated_at = now()`;
+  }
+
+  async awards(login: string): Promise<BadgeAward[]> {
+    const rows = (await this.sql`
+      select badge_id, tier, earned_at from badge_awards where login = ${login.toLowerCase()}`) as { badge_id: string; tier: number; earned_at: string | Date | null }[];
+    return rows.map((r) => ({
+      id: r.badge_id as BadgeAward["id"],
+      tier: Number(r.tier) as BadgeAward["tier"],
+      earnedAt: r.earned_at === null ? null : iso(r.earned_at),
+    }));
+  }
+
+  async addAwards(login: string, awards: BadgeAward[]): Promise<void> {
+    await this.sql`
+      insert into badge_awards (login, badge_id, tier, earned_at)
+      select ${login.toLowerCase()}, a.id, a.tier, a."earnedAt"
+      from jsonb_to_recordset(${JSON.stringify(awards)}::jsonb) as a (id text, tier smallint, "earnedAt" timestamptz)
+      on conflict (login, badge_id, tier) do nothing`;
   }
 
   async saveRankSnapshots(day: string, entries: readonly RankSnapshotInput[]): Promise<void> {
