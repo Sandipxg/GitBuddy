@@ -1,5 +1,9 @@
 # Progress
 
+## 2027-01-01 — GitBuddy branding on every Wrap card
+- Every Wrap slide, the summary card, each LinkedIn carousel page and the link-preview image carry the GitBuddy logo and wordmark (T-051). No web addresses on the cards any more: the carousel footer and the preview image used to show the site's URL.
+- Sign-in is made clear: the landing Wrap feature says "Sign in with GitHub to get your Wrap", the preview image says "Sign in with GitHub to get yours", and the preview description mentions it.
+
 ## 2027-01-01 — Wrap link previews; livelier Wrap feature
 - Shared `/wrap/<login>` links now show a real preview on LinkedIn, X, WhatsApp and Slack (T-050): a 1200×627 Paper-theme image with the person's contributions, active days, longest streak, PRs, reviews, busiest month, top language and developer type, plus Bit, and the title "@login's 2026 GitHub Wrap". Before someone saves their wrap, the image is a "???" teaser with their name.
 - Opening your own wrap saves that summary automatically (`POST /api/wrap`): the server fetches the year from GitHub with your token and checks it's really you, so nobody can save numbers for someone else. New table `wrap_snapshots` (migration 005, applied).

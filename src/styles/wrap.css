@@ -1369,3 +1369,62 @@
   .wt-bit { right: 0.2rem; bottom: -1.2rem; }
   .wt-bit .bit__say { left: auto; right: calc(100% + 6px); }
 }
+
+/* GitBuddy branding on every card (T-051) */
+.wrap-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: none;
+}
+.wrap-brand .brand-mark {
+  border: 2px solid var(--wx-ink, #141418);
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 var(--wx-ink, #141418);
+}
+.wrap-brand b {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--wx-ink, #141418);
+}
+.wrap-brand b span {
+  color: var(--wx-orange, #ff5a1f);
+}
+.wrap-tools__who {
+  min-width: 0;
+  margin-left: 0.4rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid #e4dbcf;
+  font-size: 0.78rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wrap-card__foot .wrap-brand b {
+  font-size: 0.9rem;
+}
+.wrap-export__foot {
+  align-items: center;
+}
+.wrap-teaser__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #4a4a55;
+}
+@media (max-width: 480px) {
+  .wrap-brand b {
+    font-size: 0.88rem;
+  }
+  .wrap-tools__who img {
+    display: none;
+  }
+}
+.wrap-card__stats span {
+  overflow-wrap: normal;
+  font-size: 0.62rem;
+  letter-spacing: 0.01em;
+}

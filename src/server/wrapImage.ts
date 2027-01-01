@@ -120,9 +120,16 @@ ${flame ? `<g transform="translate(${x + w - 52} ${y + 14}) scale(0.34)"><path d
 </g>`;
 }
 
+/** GitBuddy logo (3×3 contribution grid on an orange tile) and wordmark. */
+function brand(x: number, y: number): string {
+  const o = [0.35, 0.6, 1, 0.6, 1, 0.45, 1, 0.45, 0.8];
+  const cells = o.map((op, i) => `<rect x="${x + 8 + (i % 3) * 8.5}" y="${y + 8 + Math.floor(i / 3) * 8.5}" width="7" height="7" rx="1.8" fill="#fff" opacity="${op}"/>`).join("");
+  return `<g><rect x="${x + 3}" y="${y + 3}" width="40" height="40" rx="10" fill="${INK}"/><rect x="${x}" y="${y}" width="40" height="40" rx="10" fill="${ORANGE}" stroke="${INK}" stroke-width="2.5"/>${cells}<text x="${x + 50}" y="${y + 29}" font-size="26" font-weight="900" fill="${INK}">Git<tspan fill="${ORANGE}">Buddy</tspan></text></g>`;
+}
+
 function squares(): string {
   const list: [number, number, number, string, number][] = [
-    [566, 44, 26, ORANGE, 12], [1140, 120, 22, YELLOW, -14], [48, 560, 24, "#39d353", 18], [640, 566, 18, "#7c4ae6", -8], [1150, 560, 16, "#4cc9f0", 10],
+    [566, 44, 26, ORANGE, 12], [1140, 120, 22, YELLOW, -14], [48, 560, 24, "#39d353", 18], [606, 470, 18, "#7c4ae6", -8], [1150, 560, 16, "#4cc9f0", 10],
   ];
   return list
     .map(([x, y, s, c, r]) => `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="5" fill="${c}" stroke="${INK}" stroke-width="3" transform="rotate(${r} ${x + s / 2} ${y + s / 2})"/>`)
@@ -176,6 +183,7 @@ ${avatar}
 <g><rect x="66" y="526" width="${typeW}" height="54" rx="27" fill="${INK}"/><rect x="60" y="520" width="${typeW}" height="54" rx="27" fill="${ORANGE}" stroke="${INK}" stroke-width="3"/><text x="${60 + typeW / 2}" y="${547 + typeSize / 3}" font-size="${typeSize}" font-weight="800" fill="#fff" text-anchor="middle">${esc(type)}</text></g>
 ${tiles.join("\n")}
 ${bit(1040, 470, 1.05)}
-<text x="660" y="590" font-size="20" font-weight="700" fill="${INK}">gitbuddy-project.vercel.app/wrap</text>
+${brand(660, 562)}
+<text x="864" y="590" font-size="17" font-weight="600" fill="${MUTED}">Sign in with GitHub to get yours</text>
 </svg>`;
 }
