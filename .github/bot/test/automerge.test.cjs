@@ -169,3 +169,28 @@ test("never merges into the deployment branch, even when approved", async () => 
   assert.match(r.why, /Contributors-branch/);
   assert.equal(calls.merged, false);
 });
+
+test("holds SWoC PRs until the coding period starts, unless a maintainer forces the merge", async () => {
+  const hold = new Date(L.loadConfig().swoc.holdUntil).getTime();
+  const realNow = Date.now;
+  try {
+    Date.now = () => hold - 60_000;
+    let g = fakeGithub({ comments: [approve], pr: { labels: [{ name: "SWoC27" }] } });
+    const r = await tryMerge(g.github, core, repo, 7);
+    assert.equal(r.merged, false);
+    assert.match(r.why, /counts for SWoC27/);
+    g = fakeGithub({ comments: [approve], pr: { labels: [{ name: "SWoC27" }] } });
+    assert.equal((await tryMerge(g.github, core, repo, 7, { force: true })).merged, true);
+    g = fakeGithub({ comments: [approve] });
+    assert.equal((await tryMerge(g.github, core, repo, 7)).merged, true);
+    // Unlabelled PR linked to a SWoC issue is held too.
+    g = fakeGithub({ comments: [approve], pr: { body: "Closes #52" } });
+    g.github.rest.issues.get = async () => ({ data: { number: 52, state: "open", labels: [{ name: "SWoC27" }] } });
+    assert.match((await tryMerge(g.github, core, repo, 7)).why, /counts for SWoC27/);
+    Date.now = () => hold + 60_000;
+    g = fakeGithub({ comments: [approve], pr: { labels: [{ name: "SWoC27" }] } });
+    assert.equal((await tryMerge(g.github, core, repo, 7)).merged, true);
+  } finally {
+    Date.now = realNow;
+  }
+});
