@@ -1,5 +1,17 @@
-import { describe, expect, it, vi } from "vitest";
-import { checkRank, LeaderboardError, LIMITS, rankAll, readBoard, withRankMovement, type BadgeAward, type FetchedProfile, type ProfileFetcher } from "./leaderboard";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  checkRank,
+  LeaderboardError,
+  LIMITS,
+  rankAll,
+  readBoard,
+  readEntry,
+  withRankMovement,
+  type BadgeAward,
+  type Entry,
+  type FetchedProfile,
+  type ProfileFetcher,
+} from "./leaderboard";
 import type { ActivityStats } from "./scoring";
 import { MemoryStore } from "./stores";
 
@@ -303,5 +315,190 @@ describe("rank movement", () => {
       ["alice", 1],
       ["bob", -1],
     ]);
+  });
+});
+
+describe("board cache", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("reuses the cached board within the 5-second TTL across reads and previousRank", async () => {
+    const { store, check, setLevel } = setup({ alice: 10, bob: 20 });
+    await store.upsert({ login: "alice", displayLogin: "alice", name: null, avatarUrl: "x", ...activity(10) });
+    await store.upsert({ login: "bob", displayLogin: "bob", name: null, avatarUrl: "x", ...activity(20) });
+
+    const allSpy = vi.spyOn(store, "all");
+    await readBoard(store, 10);
+    await readBoard(store, 10, "alice");
+    await readEntry(store, "bob");
+    await Promise.all([readBoard(store, 10), readEntry(store, "alice")]);
+    expect(allSpy).toHaveBeenCalledTimes(1);
+
+    setLevel("alice", 30);
+    const updated = await check("alice");
+    expect(updated.previousRank).toBe(2);
+    expect(updated.entry.rank).toBe(1);
+    // Only the post-upsert read hits store.all(); previousRank used the cache.
+    expect(allSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("refreshes the cache after the 5-second TTL expires", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.UTC(2026, 11, 18, 12, 0, 0));
+
+    const { store } = setup();
+    await store.upsert({ login: "alice", displayLogin: "alice", name: null, avatarUrl: "x", ...activity(10) });
+    const allSpy = vi.spyOn(store, "all");
+
+    await readBoard(store, 10);
+    expect(allSpy).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(4_999);
+    await readBoard(store, 10);
+    expect(allSpy).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(1);
+    await readBoard(store, 10);
+    expect(allSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("makes a check visible immediately after it is saved", async () => {
+    const { store, check } = setup({ alice: 10, bob: 30 });
+    await check("alice", "ip-1");
+
+    const allSpy = vi.spyOn(store, "all");
+    const before = await readBoard(store, 10);
+    expect(before.total).toBe(1);
+    expect(allSpy).toHaveBeenCalledTimes(0);
+
+    const saved = await check("bob", "ip-2");
+    expect(saved.entry).toMatchObject({ login: "bob", rank: 1 });
+    expect(saved.total).toBe(2);
+    expect(saved.previousRank).toBeNull();
+
+    const after = await readBoard(store, 10);
+    expect(after.total).toBe(2);
+    expect(after.top.map((e) => e.login)).toEqual(["bob", "alice"]);
+    expect(await readEntry(store, "bob")).toMatchObject({ entry: { login: "bob", rank: 1 }, total: 2 });
+    expect(allSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not let an in-flight read started before an upsert overwrite the invalidated cache", async () => {
+    const { store, check } = setup({ alice: 20 });
+    const allSpy = vi.spyOn(store, "all");
+
+    let resolveStale!: (entries: Entry[]) => void;
+    allSpy.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveStale = resolve;
+        }),
+    );
+
+    const staleRead = readBoard(store, 10);
+    const saved = await check("alice");
+    expect(saved.total).toBe(1);
+
+    resolveStale([]);
+    expect((await staleRead).total).toBe(0);
+
+    const fresh = await readBoard(store, 10);
+    expect(fresh.total).toBe(1);
+    expect(fresh.top[0].login).toBe("alice");
+  });
+
+  it("does not cache a failed store.all() call", async () => {
+    const { store } = setup();
+    await store.upsert({ login: "alice", displayLogin: "alice", name: null, avatarUrl: "x", ...activity(10) });
+
+    const allSpy = vi.spyOn(store, "all");
+    allSpy.mockRejectedValueOnce(new Error("db down"));
+
+    await expect(readBoard(store, 10)).rejects.toThrow("db down");
+
+    const board = await readBoard(store, 10);
+    expect(board.total).toBe(1);
+    expect(board.top[0].login).toBe("alice");
+    expect(allSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("prevents callers from mutating cached board data", async () => {
+    const { store, check } = setup({ alice: 50 });
+    await check("alice");
+
+    const first = await readBoard(store, 10, "alice");
+    first.top[0].rank = 999;
+    first.top[0].badges.push({ id: "streak", tier: 1, label: "Fake", description: "Fake", icon: "flame" });
+    first.top[0].badges[0].label = "Mutated";
+    first.me!.score = 0;
+
+    const entryRes = await readEntry(store, "alice");
+    entryRes!.entry.rank = 999;
+
+    const second = await readBoard(store, 10, "alice");
+    expect(second.top[0].rank).toBe(1);
+    expect(second.top[0].badges[0].label).not.toBe("Mutated");
+    expect(second.top[0].badges.some((b) => b.label === "Fake")).toBe(false);
+    expect(second.me!.score).toBeGreaterThan(0);
+  });
+
+  it("prevents mutating returned newBadges from affecting cached data", async () => {
+    const { store, check, advance, setLevel } = setup({ alice: 5 });
+    await check("alice");
+    advance(24 * HOUR);
+    setLevel("alice", 40);
+
+    const updated = await check("alice");
+    expect(updated.newBadges.length).toBeGreaterThan(0);
+    updated.newBadges[0].label = "Mutated";
+    updated.newBadges.push({ id: "streak", tier: 1, label: "Fake", description: "Fake", icon: "flame" });
+
+    const board = await readBoard(store, 10, "alice");
+    const entryRes = await readEntry(store, "alice");
+    expect(board.top[0].badges.every((b) => b.label !== "Mutated" && b.label !== "Fake")).toBe(true);
+    expect(entryRes!.entry.badges.every((b) => b.label !== "Mutated" && b.label !== "Fake")).toBe(true);
+  });
+
+  it("returns up-to-date movement on a cache hit, including after a new snapshot is saved within the TTL", async () => {
+    const { store } = setup();
+    await store.upsert({ login: "alice", displayLogin: "alice", name: null, avatarUrl: "x", ...activity(30) });
+    await store.upsert({ login: "bob", displayLogin: "bob", name: null, avatarUrl: "x", ...activity(10) });
+    await store.saveRankSnapshots("2026-12-20", [
+      { login: "alice", rank: 2, score: 50 },
+      { login: "bob", rank: 1, score: 60 },
+    ]);
+
+    const allSpy = vi.spyOn(store, "all");
+    const first = await readBoard(store, 10, "alice", undefined, "2026-12-25");
+    expect(allSpy).toHaveBeenCalledTimes(1);
+    expect(first.top.map((e) => [e.login, e.movement])).toEqual([
+      ["alice", 1],
+      ["bob", -1],
+    ]);
+    expect(first.me?.movement).toBe(1);
+
+    await store.saveRankSnapshots("2026-12-24", [
+      { login: "alice", rank: 1, score: 80 },
+      { login: "bob", rank: 2, score: 40 },
+    ]);
+
+    const second = await readBoard(store, 10, "alice", undefined, "2026-12-25");
+    expect(allSpy).toHaveBeenCalledTimes(1);
+    expect(second.top.map((e) => [e.login, e.movement])).toEqual([
+      ["alice", 0],
+      ["bob", 0],
+    ]);
+    expect(second.me?.movement).toBe(0);
+  });
+
+  it("isolates caches per Store instance", async () => {
+    const a = setup({ alice: 10 });
+    const b = setup({ bob: 20 });
+    await a.check("alice");
+    await b.check("bob");
+
+    expect((await readBoard(a.store, 10)).top.map((e) => e.login)).toEqual(["alice"]);
+    expect((await readBoard(b.store, 10)).top.map((e) => e.login)).toEqual(["bob"]);
   });
 });
