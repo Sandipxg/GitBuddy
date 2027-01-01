@@ -18,6 +18,10 @@ export function sharedTarget(path: string): SharedTarget | null {
       return route.first && route.second ? { label: `@${route.first} vs @${route.second}`, accounts: [route.first, route.second] } : null;
     case "contributions":
       return route.username ? { label: `@${route.username}'s open-source contributions`, accounts: [route.username] } : null;
+    case "wrap":
+      return route.username
+        ? { label: `@${route.username}'s ${route.year ? `${route.year} ` : ""}GitHub Wrap`, accounts: [route.username] }
+        : null;
     case "card":
       return { label: `@${route.username}'s GitBuddy card`, accounts: [route.username] };
     case "repo":

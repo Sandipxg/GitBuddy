@@ -5,8 +5,9 @@ import { PrimaryCta, SiteFooter, SiteNav } from "../components/SiteChrome";
 import HeroBoard from "../components/HeroBoard";
 import MovingRibbon from "../components/MovingRibbon";
 import { BadgesSection, CardSection } from "../components/LandingShowcase";
+import WrapTeaser from "../components/WrapTeaser";
 
-const RIBBON = "LIVE LEADERBOARD ✦ SWOC SEASON 7 ✦ CHECK YOUR RANK ✦ EARN BADGES ✦ ANALYZE ANY PROFILE ✦ FIND YOUR FIRST PR ✦ ";
+const RIBBON = "GITHUB WRAP IS HERE ✦ LIVE LEADERBOARD ✦ SWOC SEASON 7 ✦ CHECK YOUR RANK ✦ EARN BADGES ✦ ANALYZE ANY PROFILE ✦ FIND YOUR FIRST PR ✦ ";
 import { TOOLS } from "../components/tools";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { onNavClick } from "../lib/navClick";
@@ -161,6 +162,8 @@ export default function Landing() {
           </div>
         </section>
 
+        <WrapTeaser variant="landing" />
+
         <section className="lp-section lp-demo" id="demo">
           <div className="lp-container">
             <header className="lp-section__head">
@@ -192,7 +195,7 @@ export default function Landing() {
               <p>Everything you need to size up a developer or pick your next open-source project.</p>
             </header>
             <div className="lp-bento">
-              {TOOLS.map((t) => {
+              {TOOLS.filter((t) => t.id !== "wrap").map((t) => {
                 const Icon = t.icon;
                 return (
                   <SpotlightCard

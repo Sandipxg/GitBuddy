@@ -1,4 +1,4 @@
-import { Award, BookOpenCheck, GitCompareArrows, Scale, Sparkles, UserRoundSearch, type LucideIcon } from "lucide-react";
+import { Award, BookOpenCheck, Gift, GitCompareArrows, Scale, Sparkles, UserRoundSearch, type LucideIcon } from "lucide-react";
 import type { Route } from "../lib/router";
 
 export interface Tool {
@@ -13,6 +13,14 @@ export interface Tool {
 
 /** The app's tools, shared by the app home and the landing page. */
 export const TOOLS: Tool[] = [
+  {
+    id: "wrap",
+    title: "GitHub Wrap",
+    text: "Your year on GitHub as a story: biggest day, longest streak, top repos and languages, and your developer type.",
+    icon: Gift,
+    to: { name: "wrap", username: null },
+    tone: "var(--brand)",
+  },
   {
     id: "analyze",
     title: "Analyze a profile",
