@@ -1287,3 +1287,39 @@
   font-size: 0.62rem;
   letter-spacing: 0.01em;
 }
+.wrap-bgwrap--in {
+  animation: wrap-bg-in 0.5s ease-out both;
+}
+@keyframes wrap-bg-in {
+  from { opacity: 0; }
+}
+
+/* small continuous motion for the quieter slides */
+.wrap-story:not(.wrap-export) .wrap-list li:first-child {
+  animation: wrap-bob 2.2s ease-in-out infinite 0.8s;
+}
+@keyframes wrap-bob {
+  50% { transform: translateY(-4px) rotate(-0.6deg); }
+}
+.wrap-story:not(.wrap-export) .wrap-langdot {
+  animation: wrap-float 3s ease-in-out infinite;
+}
+.wrap-story:not(.wrap-export) .wrap-grid > div:nth-child(2) {
+  animation: wrap-bob 2.4s ease-in-out infinite 1s;
+}
+.wrap-story:not(.wrap-export).wrap-story--collab .wrap-lead svg {
+  animation: wrap-wiggle-icon 1.2s ease-in-out infinite;
+}
+@keyframes wrap-wiggle-icon {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-14deg); }
+  75% { transform: rotate(14deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wrap-list li,
+  .wrap-langdot,
+  .wrap-grid > div,
+  .wrap-lead svg {
+    animation: none !important;
+  }
+}

@@ -699,11 +699,10 @@ function Story({ w }: { w: Wrap }) {
       aria-roledescription="story"
       aria-label={`${w.year} GitHub Wrap for @${w.login}`}
     >
-      <AnimatePresence initial={false}>
-        <motion.div key={slide.key} className="wrap-bgwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
-          <Backdrop kind={slide.deco} sticker={slide.sticker} salt={i + 1} />
-        </motion.div>
-      </AnimatePresence>
+      {/* One background at a time: the old one unmounts, the new one fades in (CSS). */}
+      <div key={slide.key} className="wrap-bgwrap wrap-bgwrap--in">
+        <Backdrop kind={slide.deco} sticker={slide.sticker} salt={i + 1} />
+      </div>
       <div className="wrap-top">
         <div className="wrap-progress" aria-hidden>
           {slides.map((s, n) => (
