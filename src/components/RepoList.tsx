@@ -1,12 +1,13 @@
-import { buildPath, navigate } from "../lib/router";
-import { useMemo, useState } from "react";
-import { languageColor } from "../lib/languageColors";
-import { formatNumber, formatSizeKb } from "../lib/format";
-import { RelativeTime } from "./RelativeTime";
+import { useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import RepoCard from "./RepoCard";
+import VirtualRepoGrid from "./VirtualRepoGrid";
 import type { GitHubRepo } from "../lib/types";
 
 type SortKey = "stars" | "forks" | "updated" | "size" | "name";
 const PAGE = 6;
+/** Longer lists are virtualized. */
+const VIRTUALIZE_ABOVE = 60;
 
 const SORTERS: Record<SortKey, (a: GitHubRepo, b: GitHubRepo) => number> = {
   stars: (a, b) => b.stargazers_count - a.stargazers_count,
@@ -21,7 +22,8 @@ export default function RepoList({ repos }: { repos: GitHubRepo[] }) {
   const [sortBy, setSortBy] = useState<SortKey>("stars");
   const [language, setLanguage] = useState("all");
   const [hideForks, setHideForks] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(PAGE);
+  const [showAll, setShowAll] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const languages = useMemo(
     () => [...new Set(repos.map((r) => r.language).filter((l): l is string => !!l))].sort(),
@@ -48,11 +50,16 @@ export default function RepoList({ repos }: { repos: GitHubRepo[] }) {
     return <p className="empty-panel-message">No repositories available.</p>;
   }
 
-  const displayedRepos = sortedRepos.slice(0, visibleCount);
-  const resetPaging = () => setVisibleCount(PAGE);
+  const displayedRepos = showAll ? sortedRepos : sortedRepos.slice(0, PAGE);
+  const resetPaging = () => setShowAll(false);
+  const showMore = () => {
+    flushSync(() => setShowAll(true));
+    // The button is now below the last repository. Focus carries on at the first new one instead.
+    containerRef.current?.querySelector<HTMLElement>(`.repo-item:nth-child(${PAGE + 1}) a`)?.focus({ preventScroll: true });
+  };
 
   return (
-    <div className="repo-list-container">
+    <div className="repo-list-container" ref={containerRef}>
       <div className="repo-header-row">
         <h3>
           Repositories <span className="count-pill">{sortedRepos.length}</span>
@@ -111,86 +118,27 @@ export default function RepoList({ repos }: { repos: GitHubRepo[] }) {
         </div>
       </div>
 
-      <div className="repo-list">
-        {displayedRepos.map((repo) => (
-          <article key={repo.id} className="repo-item">
-            <div className="repo-copy">
-              <div className="repo-title-row">
-                <a href={repo.html_url} target="_blank" rel="noreferrer">
-                  {repo.name}
-                </a>
-                {repo.fork && <span className="repo-tag">fork</span>}
-                {repo.archived && <span className="repo-tag repo-tag--warn">archived</span>}
-                {!repo.fork && !repo.archived && (
-                  <a
-                    className="repo-buddy-link"
-                    href={buildPath({ name: "repo", owner: repo.full_name.split("/")[0], repo: repo.name })}
-                    onClick={(e) => {
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                      e.preventDefault();
-                      navigate({ name: "repo", owner: repo.full_name.split("/")[0], repo: repo.name });
-                    }}
-                    title="Analyse this repository with Repo Buddy"
-                    data-pdf-hide
-                  >
-                    Repo Buddy →
-                  </a>
-                )}
-              </div>
-              <p>{repo.description || "No description provided"}</p>
-              {repo.topics && repo.topics.length > 0 && (
-                <div className="repo-topics">
-                  {repo.topics.slice(0, 5).map((t) => (
-                    <span key={t} className="repo-topic">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="repo-meta-row">
-              <div className="repo-left-meta">
-                {repo.language && (
-                  <span className="repo-lang">
-                    <span className="lang-dot" style={{ backgroundColor: languageColor(repo.language) }} />
-                    {repo.language}
-                  </span>
-                )}
-                {repo.size > 0 && <span className="repo-size">{formatSizeKb(repo.size)}</span>}
-                {repo.license?.spdx_id && repo.license.spdx_id !== "NOASSERTION" && (
-                  <span className="repo-size">{repo.license.spdx_id}</span>
-                )}
-              </div>
-              <div className="repo-right-meta">
-                <div className="repo-stats">
-                  <span title="Stars">★ {formatNumber(repo.stargazers_count)}</span>
-                  <span title="Forks">⑂ {formatNumber(repo.forks_count)}</span>
-                </div>
-                <span className="repo-date" title={new Date(repo.pushed_at ?? repo.updated_at).toLocaleString()}>
-                  Pushed <RelativeTime date={repo.pushed_at ?? repo.updated_at} />
-                </span>
-              </div>
-            </div>
-          </article>
-        ))}
-        {sortedRepos.length === 0 && <p className="empty-panel-message">No matching repositories found.</p>}
-      </div>
+      {displayedRepos.length > VIRTUALIZE_ABOVE ? (
+        // A new order gets a new grid. Browsers would scroll along with a card that moves far away.
+        <VirtualRepoGrid key={sortBy} repos={displayedRepos} />
+      ) : (
+        <div className="repo-list">
+          {displayedRepos.map((repo) => (
+            <RepoCard key={repo.id} repo={repo} />
+          ))}
+          {sortedRepos.length === 0 && <p className="empty-panel-message">No matching repositories found.</p>}
+        </div>
+      )}
 
       {sortedRepos.length > PAGE && (
         <div className="repo-pagination-controls">
-          {visibleCount < sortedRepos.length && (
-            <button
-              type="button"
-              onClick={() => setVisibleCount((prev) => Math.min(prev + PAGE, sortedRepos.length))}
-              className="repo-page-btn"
-            >
-              Show more ({sortedRepos.length - visibleCount} left)
-            </button>
-          )}
-          {visibleCount > PAGE && (
+          {showAll ? (
             <button type="button" onClick={resetPaging} className="repo-page-btn repo-page-btn--secondary">
               Show less
+            </button>
+          ) : (
+            <button type="button" onClick={showMore} className="repo-page-btn">
+              Show more ({sortedRepos.length - PAGE} left)
             </button>
           )}
         </div>

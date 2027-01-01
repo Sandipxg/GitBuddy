@@ -1,4 +1,9 @@
 import { usePdfCapture } from "../stores/pdfCapture";
+import {
+  computePdfLayout,
+  DEFAULT_PDF_TEMPLATE,
+  type PdfTemplateSettings,
+} from "../lib/pdfTemplate";
 
 /**
  * Sanitize a string for use as a filename segment.
@@ -10,6 +15,11 @@ export function safeFilenameSegment(name: string | null | undefined): string {
 }
 
 const PDF_MAX_CANVAS_EDGE = 8192;
+/**
+ * A canvas taller than 65,535 px comes out blank. The limit here is a bit lower, because
+ * the copy html2canvas draws can be slightly taller than the page.
+ */
+const CAPTURE_MAX_CANVAS_EDGE = 65_000;
 
 /** 1×1 transparent PNG — avoids html-to-image rejecting failed image fetches */
 const IMAGE_PLACEHOLDER =
@@ -169,7 +179,8 @@ export async function captureElementToCanvas(
     await new Promise((r) => setTimeout(r, 150));
 
     const { variant = "default" } = options;
-    const pixelRatio = 2; // High quality fixed ratio for 1200px
+    // High quality fixed ratio for 1200px, less only for pages too tall for one canvas
+    const pixelRatio = Math.min(2, CAPTURE_MAX_CANVAS_EDGE / element.scrollHeight);
 
     try {
       const html2canvasModule = await import("html2canvas");
@@ -300,10 +311,11 @@ function clampCanvasForPdf(canvas: HTMLCanvasElement): HTMLCanvasElement {
 }
 
 /**
- * Builds a styled multi-page PDF from a canvas.
+ * Builds a styled PDF from a canvas using the selected template settings.
  */
 export interface PdfOptions {
   subtitle?: string;
+  template?: PdfTemplateSettings;
 }
 
 export async function saveCanvasAsPolishedPdf(
@@ -311,12 +323,13 @@ export async function saveCanvasAsPolishedPdf(
   filename: string,
   options: PdfOptions = {}
 ): Promise<void> {
-  const { subtitle = "" } = options;
+  const { subtitle = "", template = DEFAULT_PDF_TEMPLATE } = options;
 
   const jspdfModule = await import("jspdf");
   const jsPDF = jspdfModule.jsPDF;
 
   const forPdf = clampCanvasForPdf(canvas);
+  const layout = computePdfLayout(forPdf.width, forPdf.height, template);
 
   let imgData;
   let imgFormat = "PNG";
@@ -332,48 +345,45 @@ export async function saveCanvasAsPolishedPdf(
   }
 
   const pdf = new jsPDF({
-    orientation: "portrait",
+    orientation: template.orientation,
     unit: "mm",
-    format: "a4",
+    format: template.paperSize,
   });
 
-  const pageW = pdf.internal.pageSize.getWidth();
-  const pageH = pdf.internal.pageSize.getHeight();
-  const marginX = 9;
-  const headerBand = 17;
-  const footerBand = 9;
-  const innerW = pageW - 2 * marginX;
-  const innerH = pageH - headerBand - footerBand;
+  const { pageW, pageH, marginX, headerBand, footerBand, innerH, drawX, drawY, drawW, drawH, pageCount } = layout;
 
-  const imgWidth = innerW;
-  const imgHeight = (forPdf.height * imgWidth) / forPdf.width;
-
-  if (!Number.isFinite(imgHeight) || imgHeight <= 0) {
-    throw new Error("Invalid PDF layout");
-  }
-
-  const drawPageBackground = () => {
+  const drawBaseFill = () => {
     pdf.setFillColor(250, 251, 253);
     pdf.rect(0, 0, pageW, pageH, "F");
+  };
+
+  const drawHeaderAndFooterMask = () => {
+    pdf.setFillColor(250, 251, 253);
+    pdf.rect(0, 0, pageW, headerBand, "F");
+    pdf.rect(0, pageH - footerBand, pageW, footerBand, "F");
+
+    if (!template.showHeader) return;
+    const textY = Math.max(8, headerBand - 5);
     pdf.setFillColor(88, 166, 255);
-    pdf.rect(0, 0, pageW, 4, "F");
+    pdf.rect(0, 0, pageW, 3.5, "F");
     pdf.setDrawColor(218, 226, 238);
     pdf.setLineWidth(0.15);
     pdf.line(marginX, headerBand - 1, pageW - marginX, headerBand - 1);
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(8);
     pdf.setTextColor(66, 74, 88);
-    pdf.text("GitBuddy", marginX, 12);
+    pdf.text("GitBuddy", marginX, textY);
     if (subtitle) {
       pdf.setFontSize(7.4);
       pdf.setTextColor(108, 116, 132);
       const short =
         subtitle.length > 92 ? `${subtitle.slice(0, 89)}…` : subtitle;
-      pdf.text(short, pageW - marginX, 12, { align: "right" });
+      pdf.text(short, pageW - marginX, textY, { align: "right" });
     }
   };
 
   const drawWatermark = () => {
+    if (!template.showWatermark) return;
     try {
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(36);
@@ -391,63 +401,41 @@ export async function saveCanvasAsPolishedPdf(
     pdf.setFont("helvetica", "normal");
   };
 
-  let heightLeft = imgHeight;
-  let position = 0;
-
-  drawPageBackground();
-  try {
-    pdf.addImage(
-      imgData,
-      imgFormat,
-      marginX,
-      headerBand + position,
-      imgWidth,
-      imgHeight
-    );
-  } catch (e) {
-    console.error("addImage failed, retrying JPEG…", e);
-    const jpeg = forPdf.toDataURL("image/jpeg", 0.85);
-    pdf.addImage(jpeg, "JPEG", marginX, headerBand + position, imgWidth, imgHeight);
-  }
-  drawWatermark();
-  heightLeft -= innerH;
-
-  while (heightLeft > 0) {
-    position = heightLeft - imgHeight;
-    pdf.addPage();
-    drawPageBackground();
+  const placeImage = (x: number, y: number) => {
     try {
-      pdf.addImage(
-        imgData,
-        imgFormat,
-        marginX,
-        headerBand + position,
-        imgWidth,
-        imgHeight
-      );
-    } catch {
+      pdf.addImage(imgData, imgFormat, x, y, drawW, drawH);
+    } catch (e) {
+      console.error("addImage failed, retrying JPEG…", e);
       const jpeg = forPdf.toDataURL("image/jpeg", 0.85);
-      pdf.addImage(
-        jpeg,
-        "JPEG",
-        marginX,
-        headerBand + position,
-        imgWidth,
-        imgHeight
-      );
+      pdf.addImage(jpeg, "JPEG", x, y, drawW, drawH);
     }
+  };
+
+  if (template.layout === "resume") {
+    drawBaseFill();
+    placeImage(drawX, drawY);
+    drawHeaderAndFooterMask();
     drawWatermark();
-    heightLeft -= innerH;
+  } else {
+    for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+      if (pageIndex > 0) pdf.addPage();
+      drawBaseFill();
+      placeImage(drawX, headerBand - pageIndex * innerH);
+      drawHeaderAndFooterMask();
+      drawWatermark();
+    }
   }
 
-  const totalPages = pdf.getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
-    pdf.setPage(i);
-    pdf.setFontSize(7);
-    pdf.setTextColor(128, 134, 145);
-    pdf.text(`Page ${i} of ${totalPages}`, pageW / 2, pageH - 4, {
-      align: "center",
-    });
+  if (template.showPageNumbers) {
+    const totalPages = pdf.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+      pdf.setPage(i);
+      pdf.setFontSize(7);
+      pdf.setTextColor(128, 134, 145);
+      pdf.text(`Page ${i} of ${totalPages}`, pageW / 2, pageH - 4, {
+        align: "center",
+      });
+    }
   }
 
   pdf.save(filename);

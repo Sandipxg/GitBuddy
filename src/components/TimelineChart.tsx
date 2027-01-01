@@ -2,6 +2,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import { creationTimeline } from "../lib/analytics";
 import type { GitHubRepo } from "../lib/types";
 import { chartTooltipStyle } from "./chartStyles";
+import ChartTable from "./ChartTable";
 
 export default function TimelineChart({ repos }: { repos: GitHubRepo[] }) {
   if (repos.length === 0) return null;
@@ -28,6 +29,7 @@ export default function TimelineChart({ repos }: { repos: GitHubRepo[] }) {
           <Bar dataKey="count" fill="var(--accent-blue)" radius={[4, 4, 0, 0]} name="Repos created" />
         </BarChart>
       </ResponsiveContainer>
+      <ChartTable caption="Repositories created per year" columns={["Year", "Repositories"]} rows={data.map((d) => [d.year, d.count])} />
     </div>
   );
 }

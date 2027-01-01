@@ -46,7 +46,7 @@ svg {
 }
 
 a {
-  color: var(--accent);
+  color: var(--brand-text);
   text-decoration: none;
 }
 a:hover {

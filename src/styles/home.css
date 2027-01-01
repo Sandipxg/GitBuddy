@@ -21,7 +21,7 @@
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--brand-text);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   white-space: nowrap;
@@ -188,7 +188,7 @@
   height: 3rem;
   margin-bottom: 1rem;
   border-radius: 14px;
-  color: var(--accent);
+  color: var(--brand-text);
   background: var(--accent-soft);
   border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
 }
@@ -228,5 +228,5 @@
 .empty-state__points li::before {
   content: "✓";
   margin-right: 0.4rem;
-  color: var(--accent);
+  color: var(--brand-text);
 }

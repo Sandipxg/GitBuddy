@@ -6,7 +6,8 @@
  * Rules (D-017):
  *  - Anyone can read the board. Checking a rank needs GitHub sign-in; the API
  *    passes the signed-in login here, so users can only rank themselves.
- *  - Each GitHub username can be checked at most 3 times per 24 h.
+ *  - Each GitHub username can be checked at most 3 times per 24 h. Only checks
+ *    that GitHub confirms count, so failures and other people's requests don't.
  *  - An IP that sends more than 10 checks in 10 minutes or 30 in 24 h is
  *    treated as spam and blocked for 24 h. Blocked IPs can still read the board.
  *  - Only personal accounts join the board.
@@ -14,6 +15,7 @@
  *    D-018). Scores are partly relative to everyone on the board, so they are
  *    computed when the board is read, from the raw activity stored per user.
  */
+import type { CardPrefs } from "./cardPrefs.js";
 import { rankEntries, type ActivityStats, type Scored, type League } from "./scoring.js";
 
 // GitHub logins: 1–39 letters, digits or single hyphens, not starting or ending with a hyphen.
@@ -47,7 +49,35 @@ export interface Entry extends EntryInput {
   lastCheckedAt: string;
 }
 
+export interface RankSnapshot {
+  day: string;
+  login: string;
+  rank: number;
+  score: number;
+}
+
+export interface RankSnapshotInput {
+  login: string;
+  rank: number;
+  score: number;
+}
+
 export type RankedEntry = Entry & Scored;
+
+export type RankedEntryWithMovement = RankedEntry & { movement: number | null };
+
+/** Adds movement relative to one common earlier snapshot of the board. */
+export function withRankMovement(entries: readonly RankedEntry[], previous: readonly RankSnapshot[]): RankedEntryWithMovement[] {
+  const previousRanks = new Map(previous.map((snapshot) => [snapshot.login.toLowerCase(), snapshot.rank]));
+  return entries.map((entry) => {
+    const previousRank = previousRanks.get(entry.login.toLowerCase());
+    return { ...entry, movement: previousRank === undefined ? null : previousRank - entry.rank };
+  });
+}
+
+export function utcDay(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
 
 export interface Store {
   /** Count one hit in a fixed window; returns the hits in the current window (including this one). */
@@ -61,6 +91,16 @@ export interface Store {
   all(): Promise<Entry[]>;
   /** Drop expired counters and blocks. Optional housekeeping. */
   cleanup?(): Promise<void>;
+  /** The user's card customization (D-028), or null when they never changed it. */
+  getCardPrefs(login: string): Promise<CardPrefs | null>;
+  /** Save it; only for someone on the board. */
+  setCardPrefs(login: string, prefs: CardPrefs): Promise<void>;
+  /** Save the ranked board for one UTC day; repeated writes for the same day are safe. */
+  saveRankSnapshots(day: string, entries: readonly RankSnapshotInput[]): Promise<void>;
+  /** Return all entries from the latest snapshot strictly before the given UTC day. */
+  previousRankSnapshots(beforeDay: string): Promise<RankSnapshot[]>;
+  /** Delete snapshots strictly older than the given UTC day. */
+  deleteRankSnapshotsBefore(day: string): Promise<void>;
 }
 
 export interface FetchedProfile extends ActivityStats {
@@ -130,6 +170,10 @@ export async function checkRank(
   }
   const key = login.toLowerCase();
 
+  // Count against the account only after `fetchProfile` has succeeded, which in
+  // production proves the caller's token belongs to it. Counting earlier would let
+  // anyone use up someone else's checks. The IP limits above still bound spam.
+  const profile = await fetchProfile(login);
   const userHits = await store.hit(`user:${key}`, LIMITS.perUserWindowSec);
   if (userHits > LIMITS.perUserChecks) {
     throw new LeaderboardError(
@@ -140,7 +184,6 @@ export async function checkRank(
     );
   }
 
-  const profile = await fetchProfile(login);
   const id = profile.login.toLowerCase();
 
   const before = rankAll(await store.all()).find((e) => e.login === id);
@@ -184,11 +227,12 @@ export async function readBoard(
   limit: number,
   user?: string,
   league?: League,
-): Promise<{ top: RankedEntry[]; total: number; me?: RankedEntry | null }> {
+  today = utcDay(),
+): Promise<{ top: RankedEntryWithMovement[]; total: number; me?: RankedEntryWithMovement | null }> {
   const n = Math.min(50, Math.max(1, Math.floor(limit) || 10));
-  const ranked = rankAll(await store.all());
+  const ranked = withRankMovement(rankAll(await store.all()), await store.previousRankSnapshots(today));
   const shown = league ? ranked.filter((e) => e.league === league) : ranked;
-  const board: { top: RankedEntry[]; total: number; me?: RankedEntry | null } = { top: shown.slice(0, n), total: ranked.length };
+  const board: { top: RankedEntryWithMovement[]; total: number; me?: RankedEntryWithMovement | null } = { top: shown.slice(0, n), total: ranked.length };
   if (user) board.me = ranked.find((e) => e.login === user.toLowerCase()) ?? null;
   return board;
 }

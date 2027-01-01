@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { esc, renderCard } from "./card";
-import { rankEntries } from "./scoring";
+import { LEAGUE_COLORS, LEAGUE_TEXT_COLORS, rankEntries } from "./scoring";
 
 const [entry] = rankEntries([
   {
@@ -29,8 +29,9 @@ describe("renderCard", () => {
     expect(svg).toContain("#1");
     expect(svg).toContain("of 42 on GitBuddy");
     expect(svg).toContain(entry.score.toFixed(1));
-    expect(svg).toContain("Podium");
-    expect(svg).toContain("Marathon");
+    expect(svg).toContain("Number 1");
+    expect(svg).toContain("30-day streak");
+    expect(svg).toContain(entry.title);
     expect(svg).toContain("Octo &lt;&quot;Cat&quot;&gt;");
     expect(svg).not.toContain('<"Cat">');
     expect(svg).toContain('href="data:image/png;base64,AAAA"');
@@ -45,6 +46,14 @@ describe("renderCard", () => {
   it("renders a not-ranked card", () => {
     const svg = renderCard(null, { login: "ghost", avatar: null });
     expect(svg).toContain("@ghost isn't on the board yet");
+  });
+
+  it("uses AA-contrast league colour on the header band while keeping bright ring/bar colour", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const svg = renderCard({ entry, total: 42 }, { login: "octo", avatar: null, theme });
+      expect(svg).toContain(`stop-color="${LEAGUE_TEXT_COLORS.light[entry.league]}"`);
+      expect(svg).toContain(`stroke="${LEAGUE_COLORS[entry.league]}"`);
+    }
   });
 
   it("escapes XML", () => {

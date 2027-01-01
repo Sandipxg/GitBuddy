@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
-  BADGE_RULES,
+  BADGE_FAMILIES,
+  badgeProgress,
   badgesFor,
+  contributionsForLevel,
+  nextLeague,
+  pulseBreakdown,
+  tierStates,
+  titleFor,
   currentStreak,
+  LEAGUES,
+  LEAGUE_TEXT_COLORS,
   leagueFor,
   levelFor,
   longestStreak,
@@ -62,20 +70,91 @@ describe("leagues and levels", () => {
   });
 });
 
+describe("titles", () => {
+  it("names levels and inverts levelFor", () => {
+    expect([1, 2, 3, 4, 7, 11, 15, 20, 40].map(titleFor)).toEqual(["Newcomer", "Apprentice", "Apprentice", "Contributor", "Builder", "Veteran", "Expert", "Legend", "Legend"]);
+    for (const level of [1, 2, 5, 11, 20]) expect(levelFor(contributionsForLevel(level))).toBe(level);
+  });
+});
+
 describe("badges", () => {
-  it("awards nothing for no activity and no rank", () => {
-    expect(badgesFor(idle, null)).toEqual([]);
+  it("awards nothing for no activity, no rank and a late join", () => {
+    expect(badgesFor(idle, null, 500)).toEqual([]);
   });
 
-  it("awards activity and rank badges in display order", () => {
-    const ids = badgesFor(busy, 2).map((b) => b.id);
-    expect(ids).toEqual(["podium", "marathon", "every-week", "commit-machine", "pr-pro", "reviewer", "explorer", "centurion", "on-fire", "first-pr"]);
-    expect(badgesFor(busy, 7).map((b) => b.id)).toContain("top10");
-    expect(badgesFor(busy, 11).map((b) => b.id)).not.toContain("top10");
+  it("awards the highest tier per family, gold first", () => {
+    const badges = badgesFor(busy, 2, 40);
+    const byId = Object.fromEntries(badges.map((b) => [b.id, b]));
+    expect(byId.rank).toMatchObject({ tier: 3, label: "Podium", icon: "trophy" });
+    expect(byId["pull-requests"]).toMatchObject({ tier: 2, label: "25 PRs" });
+    expect(byId.streak).toMatchObject({ tier: 2, label: "30-day streak" });
+    expect(byId.regular).toMatchObject({ tier: 3 });
+    expect(byId.reviews).toMatchObject({ tier: 2, label: "10 reviews" });
+    expect(byId.founder).toMatchObject({ tier: 3, label: "Founding 100" });
+    expect(byId["on-fire"]).toMatchObject({ tier: 2, label: "On fire: 7 days" });
+    const tiers = badges.map((b) => b.tier);
+    expect([...tiers].sort((a, b) => b - a)).toEqual(tiers);
   });
 
-  it("has unique ids", () => {
-    expect(new Set(BADGE_RULES.map((b) => b.id)).size).toBe(BADGE_RULES.length);
+  it("ranks badges by board position", () => {
+    const rank = (r: number) => badgesFor(idle, r).find((b) => b.id === "rank")?.label ?? null;
+    expect([1, 2, 3, 4, 10, 11, 25, 26].map(rank)).toEqual(["Number 1", "Podium", "Podium", "Top 10", "Top 10", "Top 25", "Top 25", null]);
+  });
+
+  it("gives a legendary tier to the very best", () => {
+    const top = { ...busy, prs: 300, longestStreak: 220, activeWeeks: 52, commits: 6000, reviews: 250, repos: 120, contributions: 7000, currentStreak: 120 };
+    const badges = badgesFor(top, 1, 500);
+    expect(badges.every((b) => b.tier === 4)).toBe(true);
+    expect(badges.map((b) => b.label)).toContain("Every single week");
+    expect(badges).toHaveLength(9);
+  });
+
+  it("reports progress to the next tier", () => {
+    const prs = badgeProgress({ stats: { ...idle, prs: 10 }, rank: 40, joinOrder: 150 });
+    const pr = prs.find((p) => p.family.id === "pull-requests")!;
+    expect(pr.earned?.label).toBe("First PR");
+    expect(pr.next).toEqual({ tier: 2, threshold: 25, label: "25 PRs" });
+    expect(pr.progress).toBeCloseTo(0.4);
+    const rank = prs.find((p) => p.family.id === "rank")!;
+    expect(rank.next?.threshold).toBe(25);
+    expect(rank.progress).toBeCloseTo(25 / 40);
+    const founder = prs.find((p) => p.family.id === "founder")!;
+    expect(founder).toMatchObject({ earned: null, next: null, progress: 0 });
+  });
+
+  it("lists every tier, earned or not, with when it unlocks", () => {
+    const all = tierStates({ stats: { ...idle, prs: 30 }, rank: 18, joinOrder: 150 });
+    const pr = all.find((f) => f.family.id === "pull-requests")!;
+    expect(pr.tiers.map((t) => [t.tier, t.earned])).toEqual([[1, true], [2, true], [3, false], [4, false]]);
+    expect(pr.tiers[2].unlock).toBe("Unlocks at 100 PRs · you have 30");
+    const rank = all.find((f) => f.family.id === "rank")!;
+    expect(rank.tiers.map((t) => t.earned)).toEqual([true, false, false, false]);
+    expect(rank.tiers[1].unlock).toBe("Unlocks in the top 10 (you're #18)");
+    const founder = all.find((f) => f.family.id === "founder")!;
+    expect(founder.tiers).toHaveLength(1);
+    expect(founder.tiers[0]).toMatchObject({ tier: 3, earned: false });
+    expect(all.reduce((s, f) => s + f.tiers.length, 0)).toBe(37);
+  });
+
+  it("has unique ids and increasing tiers", () => {
+    expect(new Set(BADGE_FAMILIES.map((b) => b.id)).size).toBe(BADGE_FAMILIES.length);
+    for (const f of BADGE_FAMILIES) {
+      const t = [...f.thresholds];
+      expect(t).toEqual([...t].sort((a, b) => (f.lowerIsBetter ? b - a : a - b)));
+    }
+  });
+});
+
+describe("breakdown and next league", () => {
+  it("splits Pulse into its parts", () => {
+    const parts = pulseBreakdown(busy);
+    expect(parts.map((p) => p.label)).toEqual(PULSE_PARTS.map((p) => p.label));
+    expect(parts.reduce((s, p) => s + p.earned, 0)).toBeCloseTo(pulse(busy), 0);
+  });
+
+  it("gives the gap to the next league", () => {
+    expect(nextLeague(42.5)).toEqual({ league: "comet", min: 50, gap: 7.5 });
+    expect(nextLeague(90)).toBeNull();
   });
 });
 
@@ -95,7 +174,10 @@ describe("rankEntries", () => {
       ["late", 4],
     ]);
     expect(ranked[0]).toMatchObject({ league: leagueFor(pulse(busy)), level: levelFor(1500) });
-    expect(ranked[0].badges.map((b) => b.id)).toContain("podium");
+    expect(ranked[0].badges.find((b) => b.id === "rank")?.label).toBe("Number 1");
+    expect(ranked[0].title).toBe(titleFor(levelFor(1500)));
+    // Join order follows firstCheckedAt.
+    expect(Object.fromEntries(ranked.map((e) => [e.login, e.joinOrder]))).toEqual({ early: 1, late: 2, more: 3, star: 4 });
   });
 });
 
@@ -112,5 +194,31 @@ describe("streaks", () => {
     expect(currentStreak(days([["2026-12-16", 1], ["2026-12-17", 1], ["2026-12-18", 2]]), now)).toBe(3);
     expect(currentStreak(days([["2026-12-16", 1], ["2026-12-17", 1], ["2026-12-18", 0]]), now)).toBe(2);
     expect(currentStreak(days([["2026-12-15", 1], ["2026-12-16", 1]]), now)).toBe(0);
+  });
+});
+
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(a: string, b: string): number {
+  const l1 = relativeLuminance(a);
+  const l2 = relativeLuminance(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+describe("LEAGUE_TEXT_COLORS", () => {
+  it("meets WCAG AA (>= 4.5:1) for all six leagues in light and dark themes", () => {
+    for (const league of LEAGUES) {
+      expect(contrastRatio(LEAGUE_TEXT_COLORS.light[league], "#ffffff")).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(LEAGUE_TEXT_COLORS.light[league], "#f6f8fa")).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(LEAGUE_TEXT_COLORS.light[league], "#f5f4f8")).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(LEAGUE_TEXT_COLORS.dark[league], "#191c38")).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(LEAGUE_TEXT_COLORS.dark[league], "#161b22")).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(LEAGUE_TEXT_COLORS.dark[league], "#1e1e25")).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

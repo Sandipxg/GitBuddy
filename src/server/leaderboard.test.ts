@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkRank, LeaderboardError, LIMITS, rankAll, readBoard, type FetchedProfile, type ProfileFetcher } from "./leaderboard";
+import { checkRank, LeaderboardError, LIMITS, rankAll, readBoard, withRankMovement, type FetchedProfile, type ProfileFetcher } from "./leaderboard";
 import type { ActivityStats } from "./scoring";
 import { MemoryStore } from "./stores";
 
@@ -50,7 +50,7 @@ describe("checkRank", () => {
     const r = await check("alice");
     expect(r.entry).toMatchObject({ login: "alice", displayLogin: "alice", commits: 1200, rank: 1, checks: 1 });
     expect(r.entry.score).toBeGreaterThan(0);
-    expect(r.entry.badges.map((b) => b.id)).toContain("podium");
+    expect(r.entry.badges.find((b) => b.id === "rank")).toMatchObject({ label: "Number 1", tier: 4 });
     expect(r).toMatchObject({ total: 1, previousRank: null, checksLeft: LIMITS.perUserChecks - 1 });
   });
 
@@ -66,14 +66,25 @@ describe("checkRank", () => {
     expect(r.entry).toMatchObject({ rank: 1, commits: 500, checks: 2 });
   });
 
-  it("allows 3 checks per username per 24 h, then refuses without calling GitHub", async () => {
+  it("allows 3 checks per username per 24 h, then refuses", async () => {
     const { check, calls, advance } = setup({ alice: 10 });
     for (let i = 0; i < LIMITS.perUserChecks; i++) await check("alice", `ip-${i}`);
     const err = await rejects(check("alice", "ip-other"));
     expect(err).toMatchObject({ status: 429, code: "user_limit" });
-    expect(calls).toHaveLength(LIMITS.perUserChecks);
+    // The refused check still asks GitHub, to confirm who is asking.
+    expect(calls).toHaveLength(LIMITS.perUserChecks + 1);
     advance(LIMITS.perUserWindowSec * 1000 + 1);
     await expect(check("alice", "ip-other")).resolves.toBeTruthy();
+  });
+
+  it("does not count checks that fail", async () => {
+    const { check, setLevel } = setup({});
+    // More failures than the allowance, each from a different network.
+    for (let i = 0; i <= LIMITS.perUserChecks; i++) {
+      expect((await rejects(check("alice", `ip-${i}`))).code).toBe("not_found");
+    }
+    setLevel("alice", 10);
+    await expect(check("alice", "ip-own")).resolves.toMatchObject({ checksLeft: LIMITS.perUserChecks - 1 });
   });
 
   it("counts usernames case-insensitively", async () => {
@@ -166,5 +177,42 @@ describe("ranking", () => {
     expect((await readBoard(store, 500)).top).toHaveLength(50);
     expect((await readBoard(store, 0)).top).toHaveLength(10);
     expect((await readBoard(store, 3)).top[0]).toMatchObject({ login: "u59", rank: 1 });
+  });
+});
+
+describe("rank movement", () => {
+  it("compares current ranks with the common previous snapshot", async () => {
+    const { store } = setup();
+    await store.upsert({ login: "alice", displayLogin: "alice", name: null, avatarUrl: "x", ...activity(30) });
+    await store.upsert({ login: "bob", displayLogin: "bob", name: null, avatarUrl: "x", ...activity(10) });
+    await store.upsert({ login: "carol", displayLogin: "carol", name: null, avatarUrl: "x", ...activity(5) });
+
+    const current = rankAll(await store.all());
+    const withMovement = withRankMovement(current, [
+      { day: "2026-12-23", login: "alice", rank: 2, score: 50 },
+      { day: "2026-12-23", login: "bob", rank: 1, score: 60 },
+    ]);
+
+    expect(withMovement.find((entry) => entry.login === "alice")?.movement).toBe(1);
+    expect(withMovement.find((entry) => entry.login === "bob")?.movement).toBe(-1);
+    expect(withMovement.find((entry) => entry.login === "carol")?.movement).toBeNull();
+  });
+
+  it("includes movement in the board response", async () => {
+    const { store } = setup();
+    await store.upsert({ login: "alice", displayLogin: "alice", name: null, avatarUrl: "x", ...activity(30) });
+    await store.upsert({ login: "bob", displayLogin: "bob", name: null, avatarUrl: "x", ...activity(10) });
+    // The previous snapshot can be older than yesterday when a cron run was missed.
+    await store.saveRankSnapshots("2026-12-20", [
+      { login: "alice", rank: 2, score: 50 },
+      { login: "bob", rank: 1, score: 60 },
+    ]);
+
+    const board = await readBoard(store, 10, undefined, undefined, "2026-12-25");
+
+    expect(board.top.map((entry) => [entry.login, entry.movement])).toEqual([
+      ["alice", 1],
+      ["bob", -1],
+    ]);
   });
 });

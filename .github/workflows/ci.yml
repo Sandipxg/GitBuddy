@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, Contributors-branch]
   pull_request:
 
 concurrency:
@@ -13,9 +13,11 @@ jobs:
   check:
     name: Lint · Typecheck · Test · Build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -25,4 +27,45 @@ jobs:
       - run: npm test
       - name: GitBuddy Bot tests
         run: node --test .github/bot/test/*.test.cjs
-      - run: npx vite build
+      - name: Build production site for E2E
+        run: npx vite build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E smoke tests
+        run: npm run e2e -- --trace off
+
+  lighthouse:
+    name: Lighthouse CI
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build production site
+        run: npx vite build
+      - name: Lighthouse CI
+        run: bash .github/scripts/lighthouse-ci.sh
+      - name: Upload Lighthouse reports
+        id: lighthouse-report
+        if: always() && hashFiles('lighthouse-reports/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: lighthouse-reports/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Add Lighthouse report link
+        if: always() && steps.lighthouse-report.outputs.artifact-url != ''
+        env:
+          REPORT_URL: ${{ steps.lighthouse-report.outputs.artifact-url }}
+        run: |
+          {
+            echo "### Lighthouse CI"
+            echo
+            echo "[Download the private Lighthouse reports]($REPORT_URL)"
+          } >> "$GITHUB_STEP_SUMMARY"

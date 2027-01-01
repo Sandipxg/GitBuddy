@@ -64,7 +64,7 @@
 }
 .error-message__retry:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--brand-text);
 }
 
 

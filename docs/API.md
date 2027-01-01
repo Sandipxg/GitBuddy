@@ -10,20 +10,25 @@ Public. Returns the top entries and the total number of ranked accounts. With `u
 
 - `limit`: 1–50 (default 10).
 - `league`: `spark`, `flame`, `blaze`, `comet`, `nova` or `supernova`. `top` then holds only that league. `rank`, `total` and `me` stay those of the whole board. Any other value answers `400 invalid_league`.
+- Each entry includes `movement`: the previous snapshot rank minus the current rank. Positive values mean the contributor moved up; negative values mean they moved down; `0` means unchanged; `null` means there is no earlier snapshot and the UI displays `New`.
 - Cached at the CDN for 10 s (`s-maxage=10, stale-while-revalidate=30`).
 
 ```json
 { "top": [{ "rank": 1, "login": "octocat", "displayLogin": "octocat", "name": "The Octocat", "avatarUrl": "…",
-            "score": 77.1, "league": "nova", "level": 12,
-            "badges": [{ "id": "podium", "label": "Podium", "description": "Top 3 on the GitBuddy board" }],
-            "activeWeeks": 44, "currentStreak": 9, "longestStreak": 44, "contributions": 1320,
+            "score": 77.1, "league": "nova", "level": 12, "title": "Veteran", "joinOrder": 14,
+            "badges": [{ "id": "rank", "tier": 3, "label": "Podium", "description": "In the top 3 of the GitBuddy board", "icon": "trophy" }],
+            "//": "tier: 1 Bronze, 2 Silver, 3 Gold, 4 Legendary",
+            "activeWeeks": 44, "currentStreak": 9, "longestStreak": 44, "contributions": 1320, "movement": null,
             "commits": 1100, "prs": 88, "reviews": 44, "repos": 15,
             "checks": 2, "firstCheckedAt": "…", "lastCheckedAt": "…" }],
   "total": 128, "me": null }
 ```
 
-## `GET /api/card?user=login[&theme=light]`
-Public. The user's rank card as `image/svg+xml` (480 px wide) for a GitHub profile README: rank, Pulse, league, level, four stats and earned badges. The avatar is embedded as a `data:` URI because GitHub's image proxy won't load images nested in an SVG. Unranked users get an "isn't on the board yet" card. Cached at the CDN for 30 minutes (5 minutes when unranked).
+## `POST /api/card`
+Signed in (session cookie). Body `{ "prefs": { "color": "league|orange|blue|purple|green|pink|mono", "theme": "dark|light", "badges": ["streak", …] | null, "stats": true } }`. Saves your own card settings (D-028); unknown values fall back to defaults. `401 sign_in_required`, `404 not_ranked` before your first rank check. `GET /api/card?user=login&format=prefs` returns a user's settings.
+
+## `GET /api/card?user=login[&theme=light][&format=png]`
+Public. The user's rank card as `image/svg+xml` (480 px wide) for a GitHub profile README: rank, Pulse, league (with icon), title and level, four stats and up to nine earned badges drawn as embroidered patches (bronze, silver, gold, legendary; D-023). The avatar is embedded as a `data:` URI because GitHub's image proxy won't load images nested in an SVG. Unranked users get an "isn't on the board yet" card. With `format=png` the same card comes back as a 1200 px wide PNG (link previews; D-027). Cached at the CDN for 30 minutes (5 minutes when unranked).
 
 README snippet (the page offers it with a Copy button):
 
@@ -44,10 +49,14 @@ Ranks **the signed-in user**. Body: `{ "username": "<their GitHub login>" }`. He
 | 403 | `token_mismatch` | The token belongs to a different GitHub account than `username` |
 | 400 | `invalid_username` | Bad login |
 | 404 | `not_found` | GitHub has no such user (organizations included) |
-| 429 | `user_limit` | This account already checked 3 times in 24 h (`Retry-After`) |
+| 429 | `user_limit` | This account already had 3 successful checks in 24 h (`Retry-After`) |
 | 429 | `ip_blocked` | More than 10 checks in 10 min or 30 in 24 h from one IP: blocked for 24 h (`Retry-After`) |
 | 503 | `github_unavailable` / `not_configured` | GitHub failing, or no `DATABASE_URL` in production |
 
 Error bodies are `{ "error": "<code>", "message": "<text for people>" }`.
+
+## `GET /api/cron/snapshot`
+
+Protected daily snapshot job. Vercel Cron calls it with `Authorization: Bearer $CRON_SECRET`. It ranks the current board, upserts the entries for the current UTC day, and removes snapshots older than 60 days. Requests without the correct secret receive `401`.
 
 Local development (`vite dev`, no `VERCEL` env) also accepts `{ "username": "…" }` without sign-in, reads GitHub with the server's `GITHUB_TOKEN`, and uses an in-memory board unless `DATABASE_URL` is set.

@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.lighthouseci/
+lighthouse-reports/
 *.local
 
 # Editor directories and files
@@ -33,3 +35,7 @@ dist-ssr
 
 # GitBuddy Bot scratch files (CI only)
 .bot-work
+
+# Playwright
+playwright-report/
+test-results/

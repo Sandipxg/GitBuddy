@@ -95,7 +95,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     css: false,
-    // GitBuddy Bot scripts have their own `node --test` suite (npm run test:bot).
-    exclude: ["**/node_modules/**", "**/dist/**", ".github/**"],
+    // GitBuddy Bot scripts have their own `node --test` suite (npm run test:bot), and e2e/ uses Playwright.
+    exclude: ["**/node_modules/**", "**/dist/**", ".github/**", "e2e/**"],
   },
 });

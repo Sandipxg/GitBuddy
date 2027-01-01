@@ -110,3 +110,41 @@ describe("leaderboard API", () => {
     expect(api.ipHash(req("203.0.113.8"))).not.toBe(a);
   });
 });
+
+describe("leaderboard API daily limit", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is not used up by requests with someone else's or a made-up token", async () => {
+    const api = await load({ VERCEL: "1", VERCEL_ENV: "preview" });
+    // Fake GitHub: the token decides who `viewer` is; a made-up token gets 401.
+    vi.stubGlobal("fetch", async (_url: string, init: { headers: Record<string, string> }) => {
+      const token = init.headers.Authorization;
+      if (token === "Bearer made-up") return new Response("{}", { status: 401 });
+      return Response.json({
+        data: {
+          viewer: { login: token === "Bearer own" ? "victim" : "stranger" },
+          user: {
+            login: "victim",
+            name: null,
+            avatarUrl: "https://avatars.githubusercontent.com/u/1",
+            contributionsCollection: {
+              totalCommitContributions: 1,
+              totalPullRequestContributions: 0,
+              totalPullRequestReviewContributions: 0,
+              totalRepositoriesWithContributedCommits: 1,
+              contributionCalendar: { totalContributions: 1, weeks: [] },
+            },
+          },
+        },
+      });
+    });
+    const check = (token: string, ip: string) =>
+      api.POST(post({ username: "victim" }, { authorization: `Bearer ${token}`, "x-forwarded-for": ip }));
+
+    for (let i = 0; i < 3; i++) expect((await check("made-up", "203.0.113.9")).status).toBe(401);
+    for (let i = 0; i < 3; i++) expect((await check("stranger", "203.0.113.10")).status).toBe(403);
+    const own = await check("own", "198.51.100.7");
+    expect(own.status).toBe(200);
+    expect(await own.json()).toMatchObject({ checksLeft: 2 });
+  });
+});
