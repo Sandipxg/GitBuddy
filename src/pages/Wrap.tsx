@@ -3,8 +3,6 @@ import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowLeft,
-  ArrowRight,
   BookOpen,
   Bug,
   Calendar,
@@ -781,26 +779,6 @@ function Story({ w }: { w: Wrap }) {
             {slide.body}
           </motion.div>
         </AnimatePresence>
-      </div>
-      <div className="wrap-nav">
-        <button type="button" className="wrap-nav__btn" onClick={() => go(-1)} disabled={i === 0} aria-label="Previous slide">
-          <ArrowLeft size={18} aria-hidden />
-        </button>
-        <span className="wrap-nav__count">
-          {held ? "Paused" : `${i + 1} / ${slides.length}`}
-        </span>
-        {i < last ? (
-          <>
-            <button type="button" className="wrap-nav__skip" onClick={() => setI(last)}>
-              Skip to summary
-            </button>
-            <button type="button" className="wrap-nav__btn wrap-nav__btn--next" onClick={() => go(1)} aria-label="Next slide">
-              <ArrowRight size={18} aria-hidden />
-            </button>
-          </>
-        ) : (
-          <span />
-        )}
       </div>
     </section>
   );
