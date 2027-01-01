@@ -38,7 +38,7 @@ import { authClient } from "../lib/authClient";
 import { formatNumber } from "../lib/format";
 import { absoluteUrl, navigate } from "../lib/router";
 import { WrapMusic, type Energy } from "../lib/wrapMusic";
-import { linkedInHref, wrapShareTexts } from "../lib/wrapShare";
+import { linkedInComposeUrl, wrapShareTexts } from "../lib/wrapShare";
 import { defaultWrapYear, fetchWrap, MONTHS, WEEKDAYS, type ArchetypeId, type Wrap } from "../lib/wrap";
 import { useGithubToken } from "../stores/auth";
 
@@ -405,20 +405,41 @@ function WrapDone({ w, extras, own, scrollIntoView, onReplay }: { w: Wrap; extra
   const x = `https://twitter.com/intent/tweet?text=${encodeURIComponent(texts.short)}&url=${encodeURIComponent(url)}`;
 
   /**
-   * Share on LinkedIn: a real link, so a tap goes straight to LinkedIn (no share menu).
-   * Android: an intent that hands the post to the LinkedIn app, falling back to the web composer.
-   * iPhone / iPad and computers: LinkedIn's composer link with the text; iOS opens the app when installed.
-   * The post is copied as well, in case the app keeps the link but drops the text.
+   * Share on LinkedIn. Phones: the system share menu with the whole post as text; picking LinkedIn
+   * opens the app on a new post with everything written in (LinkedIn offers websites no deep link to
+   * a pre-filled post). Computers: LinkedIn's composer with the text filled in. The post is copied too.
    */
-  const linkedIn = linkedInHref(texts.long);
-  const onLinkedInTap = () => {
-    void copyText(texts.long).then((copied) =>
-      setNote(
-        <>
-          <Check size={15} aria-hidden /> Opening LinkedIn with your post written in. Just tap <b>Post</b>.
-          {copied ? " If the text isn't there, paste it: it's copied." : ""}
-        </>,
-      ),
+  const shareOnLinkedIn = async () => {
+    const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia?.("(pointer: coarse)").matches;
+    if (mobile && typeof navigator.share === "function") {
+      // Open the share menu straight from the tap (Safari requires it), and copy alongside.
+      // The link stays inside the text: some apps drop the text when a separate url is passed.
+      const sharing = navigator.share({ text: texts.long });
+      void copyText(texts.long);
+      try {
+        await sharing;
+        setNote(
+          <>
+            <Check size={15} aria-hidden /> If you picked LinkedIn, your post is written in the app: just tap <b>Post</b>.
+          </>,
+        );
+      } catch (err) {
+        if ((err as Error)?.name !== "AbortError") window.location.href = linkedInComposeUrl(texts.long);
+      }
+      return;
+    }
+    if (mobile) {
+      void copyText(texts.long);
+      window.location.href = linkedInComposeUrl(texts.long);
+      return;
+    }
+    window.open(linkedInComposeUrl(texts.long), "_blank", "noopener,noreferrer");
+    const copied = await copyText(texts.long);
+    setNote(
+      <>
+        <Check size={15} aria-hidden /> LinkedIn is opening with your post written in. Just click <b>Post</b>.
+        {copied ? " If the text isn't there, paste it: it's copied." : ""}
+      </>,
     );
   };
 
@@ -438,15 +459,9 @@ function WrapDone({ w, extras, own, scrollIntoView, onReplay }: { w: Wrap; extra
         </div>
         <div className="wrap-done__share">
           <h3>Share your Wrap</h3>
-          <a
-            className="btn btn--primary wrap-share wrap-share--in wrap-share--big"
-            href={linkedIn.href}
-            target={linkedIn.newTab ? "_blank" : undefined}
-            rel="noopener noreferrer"
-            onClick={onLinkedInTap}
-          >
+          <button type="button" className="btn btn--primary wrap-share wrap-share--in wrap-share--big" onClick={() => void shareOnLinkedIn()}>
             <LinkedInLogo /> Share on LinkedIn
-          </a>
+          </button>
           <div className="wrap-done__buttons">
             <a className="btn wrap-share" href={x} target="_blank" rel="noopener noreferrer">
               <XLogo /> Post on X
@@ -458,7 +473,7 @@ function WrapDone({ w, extras, own, scrollIntoView, onReplay }: { w: Wrap; extra
               {note}
             </p>
           )}
-          <p className="wrap-done__hint">Your post is written for you: your highlights, an invitation for others, and the link with a preview of your Wrap. On a phone, pick LinkedIn in the share menu to open the app.</p>
+          <p className="wrap-done__hint">Your post is written for you: your highlights, an invitation for others, and the link with a preview of your Wrap. On a phone, pick LinkedIn in the share menu: the app opens with the post written in.</p>
         </div>
       </div>
     </section>

@@ -13,6 +13,7 @@ _Last updated: 2027-01-01_
 
 ## ✅ Done (recent)
 - [x] T-051 GitBuddy logo on every Wrap card, no URLs; sign-in with GitHub made clear (2027-01-01)
+- [x] T-066 Wrap: on phones, Share on LinkedIn uses the share menu so the app opens with the post written in (2027-01-01)
 - [x] T-065 Wrap: seen wraps open on the share section; LinkedIn app link that Brave allows (2027-01-01)
 - [x] T-064 Wrap: Share on LinkedIn opens the LinkedIn app directly (Android intent, iOS universal link), web composer elsewhere (2027-01-01)
 - [x] T-063 Wrap: Share on LinkedIn with the whole post (app via share sheet on phones, composer on the web) (2027-01-01)
