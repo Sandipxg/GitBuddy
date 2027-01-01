@@ -111,7 +111,7 @@ function PullPanel({ a }: { a: Assessment }) {
       value: p.medianMergeDays === null ? "—" : p.medianMergeDays < 1 ? "< 1 day" : `${Math.round(p.medianMergeDays)} days`,
     },
     { label: "Merged from outsiders", value: formatNumber(p.outsideMerged) },
-    { label: "First-time contributors", value: formatNumber(p.firstTimeMerged) },
+    { label: "Outside contributors", value: formatNumber(p.outsideContributors) },
   ];
   return (
     <div className="card-vignette repo-panel">

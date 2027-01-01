@@ -105,8 +105,11 @@ export interface PullStats {
   medianMergeDays: number | null;
   /** Merged PRs from people outside the core team. */
   outsideMerged: number;
-  /** Merged PRs from people GitHub marks as first-time contributors. */
-  firstTimeMerged: number;
+  /**
+   * Different people outside the core team with a merged PR. First-timers can't be
+   * counted here: GitHub changes their association to CONTRIBUTOR once a PR is merged.
+   */
+  outsideContributors: number;
 }
 
 export function pullStats(pulls: RepoPull[] | null): PullStats {
@@ -119,7 +122,7 @@ export function pullStats(pulls: RepoPull[] | null): PullStats {
     mergeRate: list.length ? merged.length / list.length : null,
     medianMergeDays: median(merged.map((p) => daysBetween(p.created_at, new Date(p.merged_at!).getTime()))),
     outsideMerged: outside.length,
-    firstTimeMerged: merged.filter((p) => /FIRST_TIME|FIRST_TIMER/.test(p.association)).length,
+    outsideContributors: new Set(outside.map((p) => p.author?.toLowerCase()).filter(Boolean)).size,
   };
 }
 
