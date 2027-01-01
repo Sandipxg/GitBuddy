@@ -12,6 +12,7 @@ _Last updated: 2027-01-01_
 - [ ] Recent activity (events API) feed
 
 ## ✅ Done (recent)
+- [x] T-048 Wrap: one theme matching the site across all slides (2027-01-01)
 - [x] T-047 Wrap scenes: illustrated animated backgrounds per slide, burning streak slide, stronger effects (2027-01-01)
 - [x] T-046 Wrap: animated scenes, Bit the mascot, synthesised music, autoplay with hold to pause (2027-01-01)
 - [x] T-045 GitHub Wrap: year-in-review story, summary card, LinkedIn carousel PDF, featured on landing and app home (2027-01-01)

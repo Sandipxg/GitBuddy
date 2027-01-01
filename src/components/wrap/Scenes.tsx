@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
  */
 
 /** Deterministic 0..1 values, so a scene always looks the same. */
-const WINDOW = ["#20265c", "#7a5a22", "#c48a28", "#ffc94a", "#fff3b8"];
+const WINDOW = ["#2c2c38", "#7a3a1c", "#c8561f", "#ff8a3d", "#ffd84a"];
 
 const r = (i: number, salt: number) => {
   const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
@@ -100,7 +100,7 @@ export function CityScene({ levels = [] }: { levels?: number[] }) {
           }
           return (
             <g key={b}>
-              <rect className="sc-bldg" x={x} y={80 - h} width={w} height={h} fill={b % 2 ? "#12163d" : "#0c0f2e"} />
+              <rect className="sc-bldg" x={x} y={80 - h} width={w} height={h} fill={b % 2 ? "#22222c" : "#1a1a22"} />
               {windows}
             </g>
           );
@@ -117,7 +117,7 @@ export function SynthScene() {
       <Stars n={24} />
       <span className="sc-sun" />
       <svg className="sc-mountains" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden>
-        <path fill="#1d0b3d" stroke="#ff4fd8" strokeWidth="0.4" d="M0 30 L0 18 L12 8 L22 16 L34 4 L46 17 L58 9 L70 18 L82 6 L92 14 L100 10 L100 30 Z" />
+        <path fill="#1f1a26" stroke="#ff5a1f" strokeWidth="0.4" d="M0 30 L0 18 L12 8 L22 16 L34 4 L46 17 L58 9 L70 18 L82 6 L92 14 L100 10 L100 30 Z" />
       </svg>
       <span className="sc-grid" />
     </div>
@@ -182,7 +182,7 @@ export function NetworkScene() {
           <line
             key={k}
             className="sc-link"
-            stroke="rgba(140,220,255,0.45)"
+            stroke="rgba(255,140,90,0.45)"
             strokeWidth="0.35"
             x1={NODES[a][0]}
             y1={NODES[a][1]}
