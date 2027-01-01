@@ -413,7 +413,7 @@
   font-weight: 600;
 }
 .recent-chip button:hover {
-  color: var(--accent);
+  color: var(--brand-text);
 }
 .recent-chip img {
   width: 1.25rem;
@@ -606,7 +606,7 @@
 .signin__points svg {
   flex: none;
   margin-top: 0.15rem;
-  color: var(--brand);
+  color: var(--brand-text);
 }
 .signin__legal {
   max-width: 27.5rem;

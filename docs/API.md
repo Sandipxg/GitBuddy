@@ -10,6 +10,7 @@ Public. Returns the top entries and the total number of ranked accounts. With `u
 
 - `limit`: 1–50 (default 10).
 - `league`: `spark`, `flame`, `blaze`, `comet`, `nova` or `supernova`. `top` then holds only that league. `rank`, `total` and `me` stay those of the whole board. Any other value answers `400 invalid_league`.
+- Each entry includes `movement`: the previous snapshot rank minus the current rank. Positive values mean the contributor moved up; negative values mean they moved down; `0` means unchanged; `null` means there is no earlier snapshot and the UI displays `New`.
 - Cached at the CDN for 10 s (`s-maxage=10, stale-while-revalidate=30`).
 
 ```json
@@ -17,7 +18,7 @@ Public. Returns the top entries and the total number of ranked accounts. With `u
             "score": 77.1, "league": "nova", "level": 12, "title": "Veteran", "joinOrder": 14,
             "badges": [{ "id": "rank", "tier": 3, "label": "Podium", "description": "In the top 3 of the GitBuddy board", "icon": "trophy" }],
             "//": "tier: 1 Bronze, 2 Silver, 3 Gold, 4 Legendary",
-            "activeWeeks": 44, "currentStreak": 9, "longestStreak": 44, "contributions": 1320,
+            "activeWeeks": 44, "currentStreak": 9, "longestStreak": 44, "contributions": 1320, "movement": null,
             "commits": 1100, "prs": 88, "reviews": 44, "repos": 15,
             "checks": 2, "firstCheckedAt": "…", "lastCheckedAt": "…" }],
   "total": 128, "me": null }
@@ -53,5 +54,9 @@ Ranks **the signed-in user**. Body: `{ "username": "<their GitHub login>" }`. He
 | 503 | `github_unavailable` / `not_configured` | GitHub failing, or no `DATABASE_URL` in production |
 
 Error bodies are `{ "error": "<code>", "message": "<text for people>" }`.
+
+## `GET /api/cron/snapshot`
+
+Protected daily snapshot job. Vercel Cron calls it with `Authorization: Bearer $CRON_SECRET`. It ranks the current board, upserts the entries for the current UTC day, and removes snapshots older than 60 days. Requests without the correct secret receive `401`.
 
 Local development (`vite dev`, no `VERCEL` env) also accepts `{ "username": "…" }` without sign-in, reads GitHub with the server's `GITHUB_TOKEN`, and uses an in-memory board unless `DATABASE_URL` is set.

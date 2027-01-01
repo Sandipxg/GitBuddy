@@ -130,7 +130,7 @@
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--brand-text);
   font-size: 0.7rem;
   font-weight: 700;
 }
@@ -552,7 +552,7 @@ html[data-theme="light"] .lp-aurora {
   gap: 0.45rem;
 }
 .lp-extras svg {
-  color: var(--brand);
+  color: var(--brand-text);
 }
 
 .lp-split {
@@ -680,7 +680,7 @@ html[data-theme="light"] .lp-aurora {
 .lp-steps span {
   font-family: var(--font-mono);
   font-size: 0.8rem;
-  color: var(--brand);
+  color: var(--brand-text);
 }
 .lp-steps h3 {
   margin: 0.8rem 0 0.35rem;

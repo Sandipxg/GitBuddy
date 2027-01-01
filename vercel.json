@@ -13,5 +13,8 @@
     "api/card.ts": {
       "includeFiles": "src/server/fonts/**"
     }
-  }
+  },
+  "crons": [
+    { "path": "/api/cron/snapshot", "schedule": "0 0 * * *" }
+  ]
 }

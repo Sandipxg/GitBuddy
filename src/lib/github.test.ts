@@ -1,6 +1,8 @@
+import { summarizeEvent } from "./activity";
 import {
   CONTRIBUTION_META_REPOS,
   describeError,
+  fetchAllRepos,
   fetchCollaboration,
   fetchCommitActivity,
   fetchContributions,
@@ -8,6 +10,7 @@ import {
   fetchProfile,
   fetchRateLimit,
   fetchRepoInsights,
+  fetchUser,
   GitHubApiError,
   MAX_REPOS,
   normalizeUsername,
@@ -15,6 +18,7 @@ import {
   searchIssues,
   searchRepositories,
 } from "./github";
+import { clearValidatorCache } from "./validatorCache";
 
 function jsonResponse(body: unknown, init: ResponseInit & { headers?: Record<string, string> } = {}) {
   return new Response(JSON.stringify(body), {
@@ -593,6 +597,176 @@ describe("fetchCommitActivity", () => {
     });
     await expect(request(202)).rejects.toMatchObject({ status: 202 });
     await expect(request(204)).resolves.toEqual([]);
+  });
+});
+
+describe("conditional requests", () => {
+  const RATE_LIMIT = { "x-ratelimit-limit": "5000", "x-ratelimit-remaining": "4999", "x-ratelimit-reset": "2000000000" };
+
+  /** Answers like GitHub: 200 with an ETag, 304 without a body when it is sent that ETag, 404 for anything else. */
+  function fakeGitHub(bodies: Record<string, unknown>) {
+    const calls: { path: string; ifNoneMatch: string | null; status: number }[] = [];
+    const fetchImpl = async (url: string | URL | Request, init?: RequestInit) => {
+      const path = String(url).replace("https://api.github.com", "");
+      const ifNoneMatch = new Headers(init?.headers).get("if-none-match");
+      const etag = `W/"${path}"`;
+      const status = !(path in bodies) ? 404 : ifNoneMatch === etag ? 304 : 200;
+      calls.push({ path, ifNoneMatch, status });
+      if (status === 304) return new Response(null, { status, headers: RATE_LIMIT });
+      return jsonResponse(bodies[path] ?? null, { status, headers: status === 200 ? { etag, ...RATE_LIMIT } : {} });
+    };
+    return { calls, fetchImpl: fetchImpl as typeof fetch };
+  }
+
+  beforeEach(() => clearValidatorCache());
+
+  it("sends the ETag again and returns the same user on 304", async () => {
+    const { calls, fetchImpl } = fakeGitHub({ "/users/octocat": { login: "octocat", id: 1, public_repos: 8 } });
+    const onRateLimit = vi.fn();
+    const opts = { token: "abc", fetchImpl, onRateLimit };
+
+    const first = await fetchUser("octocat", opts);
+    onRateLimit.mockClear();
+    const second = await fetchUser("octocat", opts);
+
+    expect(calls).toEqual([
+      { path: "/users/octocat", ifNoneMatch: null, status: 200 },
+      { path: "/users/octocat", ifNoneMatch: 'W/"/users/octocat"', status: 304 },
+    ]);
+    expect(first).toMatchObject({ login: "octocat", public_repos: 8 });
+    expect(second).toEqual(first);
+    expect(onRateLimit).toHaveBeenCalledExactlyOnceWith({ limit: 5000, remaining: 4999, resetAt: 2_000_000_000_000 });
+  });
+
+  it("returns every repository when all pages are 304", async () => {
+    const page = (n: number) => `/users/octocat/repos?per_page=100&sort=updated&type=owner&page=${n}`;
+    const { calls, fetchImpl } = fakeGitHub({
+      [page(1)]: Array.from({ length: 100 }, (_, i) => ({ id: i, name: `repo-${i}` })),
+      [page(2)]: Array.from({ length: 50 }, (_, i) => ({ id: 100 + i, name: `repo-${100 + i}` })),
+    });
+
+    const first = await fetchAllRepos("octocat", 150, { token: "abc", fetchImpl });
+    const second = await fetchAllRepos("octocat", 150, { token: "abc", fetchImpl });
+
+    expect(calls.map((c) => c.status)).toEqual([200, 200, 304, 304]);
+    expect(second.repos).toHaveLength(150);
+    expect(second).toEqual(first);
+  });
+
+  it("builds the same repository report from 304s", async () => {
+    const issue = (number: number, more = {}) => ({ number, title: `Issue ${number}`, labels: [{ name: "good first issue" }], ...more });
+    const { calls, fetchImpl } = fakeGitHub({
+      "/repos/octo/app": { id: 1, full_name: "octo/app", owner: { login: "octo" } },
+      "/repos/octo/app/languages": { TypeScript: 100 },
+      "/repos/octo/app/commits?per_page=100": [{ sha: "a1", commit: { message: "Fix\n\nDetails", author: { date: "2026-12-01T00:00:00Z", name: "Mona" } } }],
+      "/repos/octo/app/pulls?state=closed&sort=updated&direction=desc&per_page=50": [],
+      "/repos/octo/app/issues?state=open&sort=created&direction=desc&per_page=100": [issue(9, { pull_request: {} }), issue(8)],
+      "/repos/octo/app/labels?per_page=100": [{ name: "good first issue" }, { name: "bug" }],
+      "/repos/octo/app/issues?state=open&per_page=50&labels=good%20first%20issue": [issue(8), issue(3)],
+      "/repos/octo/app/releases?per_page=5": [{ tag_name: "v2", draft: true }, { tag_name: "v1", name: "One" }],
+    });
+
+    const first = await fetchRepoInsights("octo", "app", { token: "abc", fetchImpl });
+    calls.length = 0;
+    const second = await fetchRepoInsights("octo", "app", { token: "abc", fetchImpl });
+
+    expect(first).toMatchObject({
+      languages: { TypeScript: 100 },
+      contributors: null,
+      commits: [{ sha: "a1", author: "Mona", message: "Fix" }],
+      closedPulls: [],
+      openIssues: [{ number: 8 }, { number: 3 }],
+      community: null,
+      releases: [{ tag: "v1" }],
+    });
+    expect(second).toEqual({ ...first, fetchedAt: second.fetchedAt });
+    expect(calls.filter((c) => c.status === 200)).toEqual([]);
+    expect(calls.filter((c) => c.status === 304)).toHaveLength(8);
+  });
+
+  it("keeps only what the activity feed shows, and shows the same from a 304", async () => {
+    const push = (payload: object) => ({ id: "1", type: "PushEvent", repo: { id: 7, name: "octo/app" }, created_at: "2026-12-27T00:00:00Z", actor: { id: 1 }, payload });
+    const issue = { number: 3, title: "A bug", html_url: "https://github.com/octo/app/issues/3", body: "x".repeat(5000), user: { login: "mona" } };
+    const { calls, fetchImpl } = fakeGitHub({
+      "/users/octocat/events/public?per_page=30": [push({ commits: [{ sha: "a" }, { sha: "b" }] }), { ...push({ action: "opened", issue }), type: "IssuesEvent" }],
+    });
+
+    const first = await fetchEvents("octocat", { token: "abc", fetchImpl });
+    const second = await fetchEvents("octocat", { token: "abc", fetchImpl });
+
+    expect(calls.map((c) => c.status)).toEqual([200, 304]);
+    expect(first[1]).toEqual({
+      id: "1",
+      type: "IssuesEvent",
+      repo: { name: "octo/app" },
+      created_at: "2026-12-27T00:00:00Z",
+      payload: { action: "opened", issue: { number: 3, title: "A bug", html_url: issue.html_url } },
+    });
+    expect(second).toEqual(first);
+    expect(second.map((event) => summarizeEvent(event)?.summary)).toEqual(["Pushed 2 commits to octo/app", "Opened issue #3 in octo/app"]);
+  });
+
+  it("does not take a list of only pull requests for an empty one", async () => {
+    const { fetchImpl } = fakeGitHub({
+      "/repos/octo/app": { id: 1, full_name: "octo/app", owner: { login: "octo" } },
+      "/repos/octo/app/labels?per_page=100": [{ name: "good first issue" }],
+      "/repos/octo/app/issues?state=open&per_page=50&labels=good%20first%20issue": [{ number: 9, pull_request: {} }],
+    });
+    const { openIssues } = await fetchRepoInsights("octo", "app", { token: "abc", fetchImpl });
+    expect(openIssues).toEqual([]);
+  });
+
+  it("asks once more without the ETag when the stored body is damaged", async () => {
+    vi.useFakeTimers();
+    try {
+      const { calls, fetchImpl } = fakeGitHub({ "/users/octocat": { login: "octocat", id: 1 } });
+      const first = await fetchUser("octocat", { token: "abc", fetchImpl });
+      vi.advanceTimersByTime(1000);
+      const stored = JSON.parse(sessionStorage.getItem("gpa-etag-cache")!);
+      stored.entries[0][1].body = '{"login":';
+      clearValidatorCache();
+      sessionStorage.setItem("gpa-etag-cache", JSON.stringify(stored));
+
+      await expect(fetchUser("octocat", { token: "abc", fetchImpl })).resolves.toEqual(first);
+      expect(calls.map((c) => c.status)).toEqual([200, 304, 200]);
+      expect(calls[2].ifNoneMatch).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sends no ETag without a token", async () => {
+    const { calls, fetchImpl } = fakeGitHub({ "/users/octocat": { login: "octocat", id: 1 } });
+    await fetchUser("octocat", { fetchImpl });
+    await fetchUser("octocat", { token: "", fetchImpl });
+    expect(calls.map((c) => c.ifNoneMatch)).toEqual([null, null]);
+  });
+
+  it("shares one 304 between identical requests at the same time", async () => {
+    const { calls, fetchImpl } = fakeGitHub({ "/users/octocat": { login: "octocat", id: 1 } });
+    const opts = { token: "abc", fetchImpl };
+    const first = await fetchUser("octocat", opts);
+
+    const [second, third] = await Promise.all([fetchUser("octocat", opts), fetchUser("octocat", opts)]);
+
+    expect(calls.map((c) => c.status)).toEqual([200, 304]);
+    expect(second).toEqual(first);
+    expect(third).toEqual(first);
+    expect(third).not.toBe(second);
+  });
+
+  it("does not hand a 304 to a request that has no copy to show for it", async () => {
+    const { calls, fetchImpl } = fakeGitHub({ "/users/octocat": { login: "octocat", id: 1 } });
+    const opts = { token: "abc", fetchImpl };
+    const first = await fetchUser("octocat", opts);
+
+    const conditional = fetchUser("octocat", opts);
+    clearValidatorCache();
+    const plain = fetchUser("octocat", opts);
+
+    expect(await conditional).toEqual(first);
+    expect(await plain).toEqual(first);
+    expect(calls.map((c) => c.status)).toEqual([200, 304, 200]);
   });
 });
 

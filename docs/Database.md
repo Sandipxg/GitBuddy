@@ -3,7 +3,7 @@
 Neon Postgres (project `gitbuddy`, region `aws-us-east-1`, Postgres 17), used only by the live leaderboard ([D-017](./Decisions.md#d-017--live-leaderboard-on-neon-postgres)). Sign-in still needs no database (D-013).
 
 - **Connection:** `DATABASE_URL` (pooled connection string) on Vercel → Production. Accessed over HTTP with `@neondatabase/serverless`.
-- **Migrations:** plain SQL files in [`db/migrations/`](../db/migrations), applied in order. Every statement is idempotent (`create … if not exists`). Applied so far: `001_leaderboard.sql`, `002_leaderboard_activity.sql`, `003_leaderboard_pulse.sql`.
+- **Migrations:** plain SQL files in [`db/migrations/`](../db/migrations), applied in order. Every statement is idempotent (`create … if not exists`). The repository migrations include `001_leaderboard.sql`, `002_leaderboard_activity.sql`, `003_leaderboard_pulse.sql`, `004_card_prefs.sql`, and `005_rank_snapshots.sql`.
 
 ## Schema
 
@@ -37,6 +37,12 @@ erDiagram
     text reason
     timestamptz created_at
   }
+  rank_snapshots {
+    date day PK "UTC snapshot date"
+    text login PK "lower-case GitHub login"
+    int rank
+    numeric score
+  }
 ```
 
 | Table | Purpose | Notes |
@@ -44,6 +50,7 @@ erDiagram
 | `leaderboard_entries` | One row per GitHub account that checked its rank: raw activity only | No score column: scores are relative to the whole board, so they're computed on read |
 | `rate_limits` | Fixed-window counters (per username 24 h, per IP 10 min and 24 h) | Upsert resets a window once it has ended; expired rows are deleted occasionally |
 | `ip_blocks` | 24-hour blocks for IPs that spam checks | Stores `sha256(LEADERBOARD_SALT + ip)` only |
+| `rank_snapshots` | One ranked snapshot per contributor per UTC day | `(day, login)` primary key; snapshots older than 60 days are removed |
 
 ## Ranking: GitBuddy Pulse
 

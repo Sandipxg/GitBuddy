@@ -61,13 +61,13 @@ describe("LeaderboardPage", () => {
     );
 
     const row = await screen.findByRole("link", {
-      name: "Rank 3: Dan Abramov (@gaearon), Nova league, Pulse 69.7, Veteran, level 12, 4-day streak, badges: On fire: 3 days. Opens GitHub profile.",
+      name: "Rank 3: Dan Abramov (@gaearon), Nova league, Pulse 69.7, Veteran, level 12, 4-day streak, new to the daily snapshots, badges: On fire: 3 days. Opens GitHub profile.",
     });
     expect(row).toHaveAttribute("href", "https://github.com/gaearon");
     for (const icon of row.querySelectorAll("svg")) expect(icon).toHaveAttribute("aria-hidden", "true");
     // An account without a name, streak or badges, and the reader's own row.
     expect(
-      screen.getByRole("link", { name: "Rank 4 (you): Octocat (@Octocat), Comet league, Pulse 50.0, Veteran, level 12. Opens GitHub profile." }),
+      screen.getByRole("link", { name: "Rank 4 (you): Octocat (@Octocat), Comet league, Pulse 50.0, Veteran, level 12, new to the daily snapshots. Opens GitHub profile." }),
     ).toBeInTheDocument();
   });
 

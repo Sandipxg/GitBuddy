@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import type { Entry, EntryInput, Store } from "./leaderboard.js";
+import type { Entry, EntryInput, RankSnapshot, RankSnapshotInput, Store } from "./leaderboard.js";
 import { parseCardPrefs, type CardPrefs } from "./cardPrefs.js";
 
 /* ----------------------------------------------------------------------------
@@ -11,6 +11,7 @@ export class MemoryStore implements Store {
   private blocks = new Map<string, { until: number; reason: string }>();
   private entries = new Map<string, Entry>();
   private cards = new Map<string, CardPrefs>();
+  private snapshots = new Map<string, RankSnapshot>();
 
   constructor(private readonly clock: () => number = () => Date.now()) {}
 
@@ -57,6 +58,29 @@ export class MemoryStore implements Store {
   async setCardPrefs(login: string, prefs: CardPrefs): Promise<void> {
     if (!this.entries.has(login.toLowerCase())) throw new Error("not on the board");
     this.cards.set(login.toLowerCase(), prefs);
+  }
+
+  async saveRankSnapshots(day: string, entries: readonly RankSnapshotInput[]): Promise<void> {
+    for (const entry of entries) {
+      const login = entry.login.toLowerCase();
+      this.snapshots.set(`${day}:${login}`, { day, login, rank: entry.rank, score: entry.score });
+    }
+  }
+
+  async previousRankSnapshots(beforeDay: string): Promise<RankSnapshot[]> {
+    const previousDay = [...this.snapshots.values()]
+      .map((snapshot) => snapshot.day)
+      .filter((day) => day < beforeDay)
+      .sort()
+      .at(-1);
+    if (!previousDay) return [];
+    return [...this.snapshots.values()]
+      .filter((snapshot) => snapshot.day === previousDay)
+      .map((snapshot) => ({ ...snapshot }));
+  }
+
+  async deleteRankSnapshotsBefore(day: string): Promise<void> {
+    for (const [key, snapshot] of this.snapshots) if (snapshot.day < day) this.snapshots.delete(key);
   }
 
   async cleanup(): Promise<void> {
@@ -110,11 +134,15 @@ function toEntry(r: Row): Entry {
   };
 }
 
-export class NeonStore implements Store {
-  private readonly sql;
+/** Runs one tagged-template query; the interpolated values are sent as parameters. */
+export type Sql = (strings: TemplateStringsArray, ...params: unknown[]) => Promise<unknown>;
 
-  constructor(databaseUrl: string) {
-    this.sql = neon(databaseUrl);
+export class NeonStore implements Store {
+  private readonly sql: Sql;
+
+  /** Tests pass their own `sql`, so they don't need a database. */
+  constructor(databaseUrl: string, sql: Sql = neon(databaseUrl)) {
+    this.sql = sql;
   }
 
   async hit(key: string, windowSec: number): Promise<number> {
@@ -173,6 +201,36 @@ export class NeonStore implements Store {
     await this.sql`
       insert into card_prefs (login, prefs) values (${login.toLowerCase()}, ${JSON.stringify(prefs)}::jsonb)
       on conflict (login) do update set prefs = excluded.prefs, updated_at = now()`;
+  }
+
+  async saveRankSnapshots(day: string, entries: readonly RankSnapshotInput[]): Promise<void> {
+    if (!entries.length) return;
+
+    const logins = entries.map((entry) => entry.login.toLowerCase());
+    const ranks = entries.map((entry) => entry.rank);
+    const scores = entries.map((entry) => entry.score);
+
+    await this.sql`
+      insert into rank_snapshots (day, login, rank, score)
+      select ${day}::date, login, rank, score
+      from unnest(${logins}::text[], ${ranks}::int[], ${scores}::numeric[])
+        as snapshot(login, rank, score)
+      on conflict (day, login) do update set rank = excluded.rank, score = excluded.score`;
+  }
+
+  async previousRankSnapshots(beforeDay: string): Promise<RankSnapshot[]> {
+    const rows = (await this.sql`
+      select day::text, login, rank, score
+      from rank_snapshots
+      where day = (
+        select max(day) from rank_snapshots where day < ${beforeDay}::date
+      )
+      order by rank, login`) as { day: string; login: string; rank: number; score: number }[];
+    return rows.map((row) => ({ day: row.day, login: row.login, rank: Number(row.rank), score: Number(row.score) }));
+  }
+
+  async deleteRankSnapshotsBefore(day: string): Promise<void> {
+    await this.sql`delete from rank_snapshots where day < ${day}::date`;
   }
 
   async all(): Promise<Entry[]> {

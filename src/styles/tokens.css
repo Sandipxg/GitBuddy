@@ -70,7 +70,7 @@ html {
   --league-supernova-text: #facc15;
 
   /* brand */
-  --brand: #8b5cf6;
+  --brand: #8250f0;
   --brand-strong: #7c3aed;
   --brand-contrast: #ffffff;
   --brand-text: #b9a3ff;
@@ -145,11 +145,11 @@ html[data-theme="light"] {
 
   --text: #14142b;
   --text-muted: #565a78;
-  --text-subtle: #6f7390;
+  --text-subtle: #646884;
 
   --blue: #2563eb;
-  --green: #15803d;
-  --amber: #b45309;
+  --green: #136c34;
+  --amber: #9a4608;
   --orange: #c2410c;
   --red: #dc2626;
   --purple: #7c3aed;

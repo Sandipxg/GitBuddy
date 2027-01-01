@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, ExternalLink, Flame, Loader2, Medal as MedalIcon, Radio, Trophy, UserRound } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ExternalLink, Flame, Loader2, Medal as MedalIcon, Radio, Trophy, UserRound } from "lucide-react";
 import BadgeDetails from "../components/leaderboard/BadgeDetails";
 import { useBadgeDialog } from "../components/leaderboard/badgeDialog";
 import { Medal, Shape } from "../components/leaderboard/Medal";
@@ -46,21 +46,37 @@ function RankBadge({ rank }: { rank: number }) {
 }
 
 /** What a row shows: when nothing here changes, the 20-second refresh skips the row. */
-const rowKey = (e: RankedEntry) =>
-  [e.login, e.displayLogin, e.name, e.avatarUrl, e.rank, e.score, e.league, e.level, e.title, e.currentStreak, e.badges.map((b) => b.id + b.tier).join(".")].join("|");
+type BoardRowEntry = RankedEntry & { movement?: number | null };
+
+const rowKey = (e: BoardRowEntry) =>
+  [e.login, e.displayLogin, e.name, e.avatarUrl, e.rank, e.movement, e.score, e.league, e.level, e.title, e.currentStreak, e.badges.map((b) => b.id + b.tier).join(".")].join("|");
 
 const Row = memo(RowView, (a, b) => a.me === b.me && a.onBadge === b.onBadge && rowKey(a.entry) === rowKey(b.entry));
 
 /** `id` is null for the "+N" button. A memoised row's `entry` can be older than the board's. */
 type OpenBadge = (entry: RankedEntry, id: BadgeId | null, trigger: HTMLElement) => void;
 
-function RowView({ entry, me, onBadge }: { entry: RankedEntry; me: boolean; onBadge: OpenBadge }) {
+function RowMovement({ movement }: { movement?: number | null }) {
+  if (movement === null || movement === undefined) return <span className="lb-movement lb-movement--new">New</span>;
+  if (movement === 0) return <span className="lb-movement lb-movement--same" title="No rank change">—</span>;
+  const up = movement > 0;
+  return (
+    <span className={`lb-movement ${up ? "lb-up" : "lb-down"}`} title={`${Math.abs(movement)} place${Math.abs(movement) === 1 ? "" : "s"} ${up ? "up" : "down"}`}>
+      {up ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden />}
+      {Math.abs(movement)}
+    </span>
+  );
+}
+
+function RowView({ entry, me, onBadge }: { entry: BoardRowEntry; me: boolean; onBadge: OpenBadge }) {
   // Without a label, a screen reader reads the numbers in the row one after another.
   const details = [
     `${LEAGUE_LABELS[entry.league]} league`,
     `Pulse ${entry.score.toFixed(1)}`,
     `${entry.title}, level ${entry.level}`,
     entry.currentStreak > 0 && `${entry.currentStreak}-day streak`,
+    (entry.movement === null || entry.movement === undefined) && "new to the daily snapshots",
+    entry.movement !== null && entry.movement !== undefined && entry.movement !== 0 && `${Math.abs(entry.movement)} place${Math.abs(entry.movement) === 1 ? "" : "s"} ${entry.movement > 0 ? "up" : "down"}`,
     entry.badges.length > 0 && `badges: ${entry.badges.map((b) => b.label).join(", ")}`,
   ].filter(Boolean);
   const label =
@@ -72,8 +88,9 @@ function RowView({ entry, me, onBadge }: { entry: RankedEntry; me: boolean; onBa
   // The link's label says everything the row shows, so the loose text around it is hidden.
   return (
     <li className={`lb-row${me ? " is-me" : ""}`}>
-      <span className="lb-row__rank" aria-hidden>
+      <span className="lb-row__rank lb-rank-cell" aria-hidden>
         <RankBadge rank={entry.rank} />
+        <RowMovement movement={entry.movement} />
       </span>
       <img className="lb-avatar" src={avatar(entry.avatarUrl)} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" />
       <a

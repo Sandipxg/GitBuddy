@@ -16,6 +16,7 @@ import { contributionsMarkdown, creditGroups, prCredits, summarize, type CreditG
 import { formatDate, formatNumber } from "../lib/format";
 import { absoluteUrl, navigate } from "../lib/router";
 import type { ContributionsData } from "../lib/types";
+import ChartTable from "../components/ChartTable";
 
 const PRS_SHOWN = 15;
 const TOP_REPOS = 8;
@@ -162,6 +163,7 @@ function Report({ data }: { data: ContributionsData }) {
               <Bar dataKey="prs" name="Merged PRs" fill="var(--accent)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
+          <ChartTable caption="Merged pull requests per month" columns={["Month", "Merged PRs"]} rows={summary.monthly.map((m) => [m.month, m.prs])} />
           {summary.languages.length > 0 && (
             <p className="contrib-langs">
               Mostly in{" "}

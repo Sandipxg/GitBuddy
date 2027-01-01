@@ -571,7 +571,7 @@ html[data-theme="dark"] .lp-buddy-tilt .tilted-card__glare {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  color: var(--accent);
+  color: var(--brand-text);
   font-size: 0.88rem;
   font-weight: 800;
 }
@@ -1328,4 +1328,27 @@ html[data-theme="dark"] .lb-rank--3 {
   .comparison-view .compare-profile-stats span.compare-score-pts {
     display: none;
   }
+}
+
+/* White on the orange is 3.1:1. Ink keeps the brand colour and reads at 5.9:1. */
+.btn--primary,
+.btn--primary:hover:not(:disabled),
+.rail__link.is-active,
+.search-button,
+.search-button:hover:not(:disabled),
+.search-form > button,
+.search-form > button:hover:not(:disabled) {
+  color: #141418;
+}
+
+/* Green, amber, purple, pink and red that stay readable as small text. */
+:root,
+html[data-theme="light"] {
+  --green: #136c34;
+  --amber: #9a4608;
+}
+html[data-theme="dark"] {
+  --purple: #a78bfa;
+  --pink: #f472b6;
+  --red: #f87171;
 }

@@ -8,6 +8,7 @@ import { monthlyActivity, weeklyActivity, type ActivityStats } from "../../lib/r
 import type { RepoInsights } from "../../lib/types";
 import { useGithubToken } from "../../stores/auth";
 import { useRateLimit } from "../../stores/settings";
+import ChartTable from "../ChartTable";
 
 function ActivityTip({ x, title, count }: { x: number; title: string; count: number }) {
   const plot = usePlotArea();
@@ -124,6 +125,7 @@ export default function ActivityChart({ data, activity }: { data: RepoInsights; 
                 isAnimationActive={!reducedMotion} animationDuration={350} animationBegin={0} />
             </BarChart>
           </ResponsiveContainer>
+          <ChartTable caption={`Commits per ${unit}`} columns={[monthly ? "Month" : "Week of", "Commits"]} rows={bars.map((bar) => [bar.label, bar.commits])} />
           <div className="repo-activity__foot">
             <strong>{sampled ? "Sample data" : "Excludes merges"}</strong>
             <span>Tap or hover for exact counts</span>

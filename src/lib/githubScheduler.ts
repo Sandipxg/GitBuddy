@@ -115,13 +115,15 @@ async function run(url: string, headers: Record<string, string>, fetchImpl: type
   }
 }
 
-/** GET `url`, joining an identical request (same URL and token) if one is already in flight. */
+/** GET `url`, joining an identical request (same URL, token and validator) if one is already in flight. */
 export function scheduledGet(url: string, { headers, token, signal, fetchImpl }: SendOptions): Promise<SharedResponse> {
   if (signal?.aborted) return Promise.reject(abortError());
 
   let byKey = flights.get(fetchImpl);
   if (!byKey) flights.set(fetchImpl, (byKey = new Map()));
-  const key = `${token ?? ""} ${url}`;
+  // A 304 only helps a caller that has the copy it stands for, so the validator is part of the key.
+  const validator = headers["If-None-Match"] ?? headers["If-Modified-Since"] ?? "";
+  const key = `${token ?? ""} ${url} ${validator}`;
 
   let flight = byKey.get(key);
   if (!flight) {

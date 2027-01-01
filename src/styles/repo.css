@@ -41,7 +41,7 @@
   color: var(--text);
 }
 .repo-hero__info h2 a:hover {
-  color: var(--accent);
+  color: var(--brand-text);
 }
 .repo-hero__owner {
   font-weight: 500;
@@ -53,7 +53,7 @@
 }
 a.badge:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--brand-text);
 }
 .badge--danger {
   border-color: color-mix(in srgb, var(--red) 45%, transparent);
@@ -73,7 +73,7 @@ a.badge:hover {
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--brand-text);
   background: var(--accent-soft);
 }
 
@@ -512,7 +512,7 @@ a.badge:hover {
   font-weight: 600;
 }
 .repo-issues a:hover .repo-issues__title {
-  color: var(--accent);
+  color: var(--brand-text);
 }
 .repo-issues__num {
   color: var(--text-muted);
@@ -710,7 +710,7 @@ a.badge:hover {
   white-space: nowrap;
 }
 .repo-result__top a:hover {
-  color: var(--accent);
+  color: var(--brand-text);
 }
 .repo-result > p {
   font-size: 0.86rem;
@@ -739,7 +739,7 @@ a.badge:hover {
   border-radius: var(--radius-sm);
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--brand-text);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -990,7 +990,7 @@ a.badge:hover {
   background: none;
   font: inherit;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--brand-text);
 }
 .program-issue__repo:hover {
   text-decoration: underline;
@@ -1561,4 +1561,10 @@ label.issue-filters__toggle {
   .contrib-stats strong {
     font-size: 1.15rem;
   }
+}
+
+.repo-steps p a {
+  color: var(--brand-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

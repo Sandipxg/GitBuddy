@@ -157,7 +157,7 @@ export default function AppShell({ route, children }: { route: Route; children: 
           <button
             type="button"
             className="icon-button cmd-palette-trigger"
-            aria-label={paletteOpen ? "Close command palette" : "Open command palette"}
+            aria-label={`${isMacPlatform ? "K" : "Ctrl K"}: ${paletteOpen ? "close" : "open"} command palette`}
             aria-expanded={paletteOpen}
             aria-haspopup="dialog"
             aria-keyshortcuts="Control+k Meta+k"

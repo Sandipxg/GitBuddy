@@ -1,4 +1,4 @@
-import type { CheckResult, RankedEntry } from "../server/leaderboard";
+import type { CheckResult, RankedEntry, RankedEntryWithMovement } from "../server/leaderboard";
 import type { League } from "../server/scoring";
 import { authClient } from "./authClient";
 
@@ -21,7 +21,7 @@ export {
 } from "../server/scoring";
 export type { TierState } from "../server/scoring";
 export type { Badge, BadgeFamily, BadgeIcon, BadgeId, BadgeProgress, BadgeTier, League, PulsePart } from "../server/scoring";
-export type { CheckResult, RankedEntry };
+export type { CheckResult, RankedEntry, RankedEntryWithMovement };
 
 export const SITE_URL = "https://gitbuddy-project.vercel.app";
 
@@ -32,10 +32,10 @@ export function readmeSnippet(login: string, theme: "dark" | "light" = "dark"): 
 }
 
 export interface Board {
-  top: RankedEntry[];
+  top: RankedEntryWithMovement[];
   total: number;
   /** The requested user's entry, when `user` was passed (null: not ranked). */
-  me?: RankedEntry | null;
+  me?: RankedEntryWithMovement | null;
 }
 
 export class LeaderboardApiError extends Error {
