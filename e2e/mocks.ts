@@ -285,6 +285,85 @@ export async function mockGitHubApi(page: Page) {
       ]);
     }
 
+    if (path === "/users/hubot") {
+      return json({
+        login: "hubot",
+        id: 2,
+        name: "Hubot",
+        avatar_url: "https://avatars.githubusercontent.com/u/2",
+        html_url: "https://github.com/hubot",
+        bio: "Helpful automation bot",
+        company: "@github",
+        blog: "https://hubot.github.com",
+        location: "San Francisco",
+        email: null,
+        public_repos: 2,
+        public_gists: 0,
+        followers: 85,
+        following: 2,
+        created_at: "2019-06-01T00:00:00Z",
+        updated_at: "2026-12-01T00:00:00Z",
+      });
+    }
+
+    if (path === "/users/hubot/repos") {
+      return json([
+        {
+          id: 103,
+          name: "hubot-scripts",
+          full_name: "hubot/hubot-scripts",
+          html_url: "https://github.com/hubot/hubot-scripts",
+          description: "Automation scripts",
+          fork: false,
+          archived: false,
+          language: "TypeScript",
+          topics: ["bot", "typescript"],
+          homepage: null,
+          license: { key: "mit", name: "MIT License", spdx_id: "MIT" },
+          stargazers_count: 60,
+          forks_count: 14,
+          watchers_count: 60,
+          open_issues_count: 2,
+          size: 310,
+          created_at: "2023-05-01T00:00:00Z",
+          updated_at: "2026-12-18T00:00:00Z",
+          pushed_at: "2026-12-18T00:00:00Z",
+        },
+        {
+          id: 104,
+          name: "chat-adapter",
+          full_name: "hubot/chat-adapter",
+          html_url: "https://github.com/hubot/chat-adapter",
+          description: "Chat integration helper",
+          fork: false,
+          archived: false,
+          language: "JavaScript",
+          topics: ["chat"],
+          homepage: null,
+          license: { key: "mit", name: "MIT License", spdx_id: "MIT" },
+          stargazers_count: 18,
+          forks_count: 4,
+          watchers_count: 18,
+          open_issues_count: 1,
+          size: 140,
+          created_at: "2024-09-01T00:00:00Z",
+          updated_at: "2026-12-05T00:00:00Z",
+          pushed_at: "2026-12-05T00:00:00Z",
+        },
+      ]);
+    }
+
+    if (path === "/users/hubot/events/public") {
+      return json([
+        {
+          id: "e2",
+          type: "WatchEvent",
+          repo: { name: "hubot/hubot-scripts" },
+          created_at: "2026-12-25T10:00:00Z",
+        },
+      ]);
+    }
+
     if (path === "/repos/acme/proj") {
       return json({
         id: 201,
@@ -436,6 +515,25 @@ export async function mockGitHubApi(page: Page) {
     }
 
     if (path === "/search/issues") {
+      const q = url.searchParams.get("q") ?? "";
+      if (q.includes("repo:acme/proj")) {
+        return json({
+          total_count: 1,
+          incomplete_results: false,
+          items: [
+            {
+              id: 502,
+              number: 11,
+              title: "Improve button focus ring",
+              html_url: "https://github.com/acme/proj/issues/11",
+              repository_url: "https://api.github.com/repos/acme/proj",
+              labels: [{ name: "good first issue" }],
+              comments: 1,
+              created_at: "2026-12-24T00:00:00Z",
+            },
+          ],
+        });
+      }
       return json({
         total_count: 1,
         items: [
