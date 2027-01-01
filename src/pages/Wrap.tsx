@@ -3,8 +3,6 @@ import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowLeft,
-  ArrowRight,
   BookOpen,
   Bug,
   Calendar,
@@ -30,7 +28,6 @@ import {
 import AnimatedValue from "../components/AnimatedValue";
 import BrandMark from "../components/BrandMark";
 import Backdrop, { type DecoKind } from "../components/wrap/Backdrop";
-import Buddy, { type BuddySpot } from "../components/wrap/Buddy";
 import { FireIcon } from "../components/wrap/Fire";
 import ErrorState from "../components/ErrorState";
 import SearchBar from "../components/SearchBar";
@@ -143,37 +140,35 @@ interface Slide {
   body: ReactNode;
   deco: DecoKind;
   sticker: string;
-  buddy: BuddySpot;
 }
 
-type SlideDraft = Omit<Slide, "deco" | "sticker" | "buddy">;
+type SlideDraft = Omit<Slide, "deco" | "sticker">;
 
-/** Where Bit stands, what it does and says, and the moving background, per slide. */
-function slideMeta(key: string, w: Wrap): Pick<Slide, "deco" | "sticker" | "buddy"> {
-  const lang = w.languages[0]?.name;
+/** The moving background and the sticker, per slide. */
+function slideMeta(key: string, w: Wrap): Pick<Slide, "deco" | "sticker"> {
   switch (key) {
     case "intro":
-      return { deco: "plain", sticker: `${w.year} wrapped`, buddy: { pose: "wave", x: 74, y: 76, say: `Hey @${w.login}!` } };
+      return { deco: "plain", sticker: `${w.year} wrapped` };
     case "quiet":
-      return { deco: "plain", sticker: "Rest year", buddy: { pose: "sleep", x: 72, y: 74, say: "Next year's ours." } };
+      return { deco: "plain", sticker: "Rest year" };
     case "total":
-      return { deco: "burst", sticker: "Big number", buddy: { pose: "cheer", x: 72, y: 13, say: `Whoa, ${formatNumber(w.total)}!` } };
+      return { deco: "burst", sticker: "Big number" };
     case "calendar":
-      return { deco: "plain", sticker: "Showed up", buddy: { pose: "think", x: 74, y: 70, say: w.activeDays >= w.daysInYear / 2 ? "You never stop!" : "Nice rhythm." } };
+      return { deco: "plain", sticker: "Showed up" };
     case "streak":
-      return { deco: "fire", sticker: "On fire", buddy: { pose: "dance", x: 72, y: 13, say: `${w.longestStreak} days on fire!` } };
+      return { deco: "fire", sticker: "On fire" };
     case "months":
-      return { deco: "plain", sticker: "Peak season", buddy: { pose: "point", x: 72, y: 13, say: `${MONTHS[w.busiestMonth]} was wild!` } };
+      return { deco: "plain", sticker: "Peak season" };
     case "repos":
-      return { deco: "plain", sticker: "Top 3", buddy: { pose: "think", x: 74, y: 72, say: "Good taste." } };
+      return { deco: "plain", sticker: "Top 3" };
     case "languages":
-      return { deco: "plain", sticker: "Favourite", buddy: { pose: "dance", x: 72, y: 13, say: lang ? `${lang} forever!` : "Polyglot!" } };
+      return { deco: "plain", sticker: "Favourite" };
     case "collab":
-      return { deco: "plain", sticker: "Team player", buddy: { pose: "wave", x: 4, y: 72, say: w.externalPrs > 0 ? "Team player!" : "Go say hi!" } };
+      return { deco: "plain", sticker: "Team player" };
     case "archetype":
-      return { deco: "confetti", sticker: "This is you", buddy: { pose: "cheer", x: 72, y: 72, say: "That's so you!" } };
+      return { deco: "confetti", sticker: "This is you" };
     default:
-      return { deco: "confetti", sticker: "Share it", buddy: { pose: "wave", x: 80, y: 9 } };
+      return { deco: "confetti", sticker: "Share it" };
   }
 }
 
@@ -527,7 +522,6 @@ function CarouselExport({ w, onDone }: { w: Wrap; onDone: (ok: boolean) => void 
           <div className="wrap-stage">
             <div className="wrap-slide">{sl.body}</div>
           </div>
-          <Buddy spot={sl.buddy} animate={false} />
           <div className="wrap-export__foot">
             <WrapBrand />
             <span>
@@ -705,11 +699,10 @@ function Story({ w }: { w: Wrap }) {
       aria-roledescription="story"
       aria-label={`${w.year} GitHub Wrap for @${w.login}`}
     >
-      <AnimatePresence initial={false}>
-        <motion.div key={slide.key} className="wrap-bgwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
-          <Backdrop kind={slide.deco} sticker={slide.sticker} salt={i + 1} />
-        </motion.div>
-      </AnimatePresence>
+      {/* One background at a time: the old one unmounts, the new one fades in (CSS). */}
+      <div key={slide.key} className="wrap-bgwrap wrap-bgwrap--in">
+        <Backdrop kind={slide.deco} sticker={slide.sticker} salt={i + 1} />
+      </div>
       <div className="wrap-top">
         <div className="wrap-progress" aria-hidden>
           {slides.map((s, n) => (
@@ -785,27 +778,6 @@ function Story({ w }: { w: Wrap }) {
             {slide.body}
           </motion.div>
         </AnimatePresence>
-      </div>
-      <Buddy spot={slide.buddy} />
-      <div className="wrap-nav">
-        <button type="button" className="wrap-nav__btn" onClick={() => go(-1)} disabled={i === 0} aria-label="Previous slide">
-          <ArrowLeft size={18} aria-hidden />
-        </button>
-        <span className="wrap-nav__count">
-          {held ? "Paused" : `${i + 1} / ${slides.length}`}
-        </span>
-        {i < last ? (
-          <>
-            <button type="button" className="wrap-nav__skip" onClick={() => setI(last)}>
-              Skip to summary
-            </button>
-            <button type="button" className="wrap-nav__btn wrap-nav__btn--next" onClick={() => go(1)} aria-label="Next slide">
-              <ArrowRight size={18} aria-hidden />
-            </button>
-          </>
-        ) : (
-          <span />
-        )}
       </div>
     </section>
   );

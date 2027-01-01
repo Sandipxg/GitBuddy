@@ -89,24 +89,6 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 /** Shrinks a font size so `text` fits `width` (Onest averages ~0.56em a character). */
 const fit = (text: string, size: number, width: number, per = 0.56) => Math.min(size, Math.floor(width / Math.max(1, text.length * per)));
 
-function bit(x: number, y: number, s: number): string {
-  return `<g transform="translate(${x} ${y}) scale(${s})">
-<ellipse cx="50" cy="106" rx="26" ry="5" fill="rgba(0,0,0,0.18)"/>
-<rect x="34" y="84" width="10" height="16" rx="5" fill="#e0431a" stroke="${INK}" stroke-width="2.5"/>
-<rect x="56" y="84" width="10" height="16" rx="5" fill="#e0431a" stroke="${INK}" stroke-width="2.5"/>
-<rect x="2" y="40" width="18" height="9" rx="4.5" fill="#e0431a" stroke="${INK}" stroke-width="2.5" transform="rotate(40 20 44)"/>
-<rect x="80" y="40" width="18" height="9" rx="4.5" fill="#e0431a" stroke="${INK}" stroke-width="2.5" transform="rotate(-40 80 44)"/>
-<line x1="50" y1="16" x2="50" y2="5" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
-<rect x="44" y="0" width="12" height="12" rx="3.5" fill="#39d353" stroke="${INK}" stroke-width="2.5"/>
-<rect x="16" y="14" width="68" height="74" rx="20" fill="#ff5b1f" stroke="${INK}" stroke-width="3.5"/>
-<rect x="24" y="20" width="26" height="8" rx="4" fill="rgba(255,255,255,0.35)"/>
-<ellipse cx="37" cy="44" rx="7" ry="8.5" fill="#fff"/><ellipse cx="63" cy="44" rx="7" ry="8.5" fill="#fff"/>
-<circle cx="38.5" cy="45.5" r="4" fill="${INK}"/><circle cx="64.5" cy="45.5" r="4" fill="${INK}"/>
-<circle cx="27" cy="55" r="4" fill="#ffb3c1"/><circle cx="73" cy="55" r="4" fill="#ffb3c1"/>
-<path d="M42 56q8 9 16 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
-</g>`;
-}
-
 const FLAME = "M50 4C62 26 86 40 86 70a36 36 0 0 1-72 0c0-14 8-24 14-30 0 10 4 18 12 22C38 44 40 22 50 4Z";
 
 function tile(x: number, y: number, w: number, h: number, fill: string, value: string, label: string, flame = false): string {
@@ -182,7 +164,6 @@ ${avatar}
 <text x="60" y="${300 + totalSize * 0.8}" font-size="${subSize}" font-weight="700" fill="${MUTED}">${esc(sub)}</text>
 <g><rect x="66" y="526" width="${typeW}" height="54" rx="27" fill="${INK}"/><rect x="60" y="520" width="${typeW}" height="54" rx="27" fill="${ORANGE}" stroke="${INK}" stroke-width="3"/><text x="${60 + typeW / 2}" y="${547 + typeSize / 3}" font-size="${typeSize}" font-weight="800" fill="#fff" text-anchor="middle">${esc(type)}</text></g>
 ${tiles.join("\n")}
-${bit(1040, 470, 1.05)}
 ${brand(660, 562)}
 <text x="864" y="590" font-size="17" font-weight="600" fill="${MUTED}">Sign in with GitHub to get yours</text>
 </svg>`;

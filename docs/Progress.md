@@ -1,5 +1,10 @@
 # Progress
 
+## 2027-01-01 — Wrap without a mascot
+- Bit, the mascot, is removed everywhere (T-052): Wrap slides and their speech bubbles, the LinkedIn carousel pages, the landing / app-home Wrap feature and the link-preview image. Three rounds of replacement designs were proposed and none was chosen; the owner will supply a design later. Slides got back the space that was reserved for the mascot.
+- The bottom bar of the Wrap story is removed: previous / next buttons, the slide counter and "Skip to summary" (T-054). Moving through the story: tap the right or left side of the card, the arrow keys, or autoplay; holding on a card (or Space, or the header pause button) pauses.
+- Animation check in a real browser, slide by slide: text entrances, count-up numbers, starburst, fire, calendar, crown, confetti and badge beams all run. Fixed a leak: old slide backgrounds were never unmounted and kept animating invisibly (by the last slide, every earlier background was still running); now only the current one exists. Added small continuous motion where slides went still after their entrance (the #1 repo card, the language planet, the merged tile and merge icon).
+
 ## 2027-01-01 — GitBuddy branding on every Wrap card
 - Every Wrap slide, the summary card, each LinkedIn carousel page and the link-preview image carry the GitBuddy logo and wordmark (T-051). No web addresses on the cards any more: the carousel footer and the preview image used to show the site's URL.
 - Sign-in is made clear: the landing Wrap feature says "Sign in with GitHub to get your Wrap", the preview image says "Sign in with GitHub to get yours", and the preview description mentions it.
