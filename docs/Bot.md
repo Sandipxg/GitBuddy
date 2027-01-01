@@ -27,6 +27,8 @@ GitBuddy Bot is the repository's maintainer assistant. It runs on GitHub Actions
 
 ## Auto-merge rules
 
+**SWoC labels:** SWoC scores a pull request by its own labels, so when a PR links (`Closes #n`) a `SWoC27` issue, the bot copies that issue's `SWoC27`, `Easy`/`Medium`/`Hard` and `difficulty: …` labels onto the PR.
+
 **SWoC hold:** pull requests labelled `SWoC27` aren't auto-merged before `swoc.holdUntil` in `config.json` (1 January 2027), because SWoC only counts pull requests merged during its coding period. A maintainer's `/merge` still merges one earlier.
 
 A PR is merged when **all** of these hold:
