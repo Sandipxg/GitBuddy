@@ -12,7 +12,7 @@ export interface ShareTexts {
   short: string;
 }
 
-const INVITE = "Curious what your year looks like? Open the link, sign in with GitHub and get your own GitHub Wrap in seconds 👇";
+const INVITE = "Curious what your year looks like? Get your own GitHub Wrap 👇";
 
 export function wrapShareTexts(w: Wrap, url: string, own: boolean): ShareTexts {
   const year = w.partial ? `${w.year} so far` : String(w.year);

@@ -532,7 +532,7 @@ function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; o
           )}
           {carousel === "failed" && <p className="wrap-done__note">Couldn't make the carousel in this browser. Post the link instead.</p>}
           <p className="wrap-done__hint">
-            The post is written for you: your highlights and an invitation for others to open the link, sign in with GitHub and get their own Wrap.
+            The post is written for you: your highlights and an invitation for others to get their own Wrap.
           </p>
         </div>
       </div>
