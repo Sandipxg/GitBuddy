@@ -193,7 +193,7 @@
 }
 .compare-table-head span:first-child {
   text-align: right;
-  color: var(--side-a);
+  color: var(--brand-text);
 }
 .compare-table-head span:nth-child(2) {
   text-align: center;

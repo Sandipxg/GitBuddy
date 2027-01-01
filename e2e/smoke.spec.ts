@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { mockAuth, mockGitHubApi } from "./mocks";
+import { blockExternalNetwork, mockAuth, mockGitHubApi } from "./mocks";
+
+const WATCHLIST_SEED = {
+  state: {
+    accounts: {
+      u1: [{ fullName: "acme/proj", since: Date.parse("2026-12-20T00:00:00Z") }],
+    },
+  },
+  version: 0,
+};
 
 test("landing page renders", async ({ page }) => {
   const errors: string[] = [];
@@ -78,4 +87,62 @@ test("switch commit activity between weekly and monthly on mobile", async ({ pag
   await chart.getByRole("button", { name: "Monthly" }).click();
   await expect(chart.locator("dl").getByText("Peak month")).toBeVisible();
   expect(requests).toBe(1);
+});
+
+test("watchlist shows empty state when no repositories are watched", async ({ page }) => {
+  await blockExternalNetwork(page);
+  await mockAuth(page, "signed-in");
+  await mockGitHubApi(page);
+
+  await page.goto("/watchlist");
+  await expect(page.getByRole("heading", { name: "Watchlist" })).toBeVisible();
+  await expect(page.getByText(/choose Watch to get started/i)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Repo Buddy" }).first()).toBeVisible();
+});
+
+test("watchlist lists watched repositories and new beginner issues on phone width", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await blockExternalNetwork(page);
+  await mockAuth(page, "signed-in");
+  await mockGitHubApi(page);
+  await page.addInitScript((seed) => {
+    localStorage.setItem("gitbuddy-watchlist", JSON.stringify(seed));
+  }, WATCHLIST_SEED);
+
+  await page.goto("/watchlist");
+  await expect(page.getByRole("heading", { name: "Watchlist" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "acme/proj" })).toBeVisible();
+  await expect(page.getByText("1 new since last visit")).toBeVisible();
+  await expect(page.getByRole("link", { name: "#11 Improve button focus ring" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unwatch" })).toBeVisible();
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(overflow).toBe(false);
+});
+
+test("compare two profiles", async ({ page }) => {
+  await blockExternalNetwork(page);
+  await mockAuth(page, "signed-in");
+  await mockGitHubApi(page);
+
+  await page.goto("/compare/octocat/hubot");
+  await expect(page.getByRole("heading", { name: "Compare two developers" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The Octocat", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hubot", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "JSON" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "CSV" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download PDF" })).toBeVisible();
+});
+
+test("404 page renders and Home link navigates to app home", async ({ page }) => {
+  await blockExternalNetwork(page);
+  await mockAuth(page, "signed-in");
+  await mockGitHubApi(page);
+
+  await page.goto("/this-does-not-exist");
+  await expect(page.getByRole("heading", { name: "This page doesn't exist" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Explore GitBuddy" }).getByRole("link", { name: "Home" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
