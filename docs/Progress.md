@@ -1,5 +1,8 @@
 # Progress
 
+## 2027-01-01 — Shorter share invitation
+- The pre-written LinkedIn / copy post now ends with "Curious what your year looks like? Get your own GitHub Wrap 👇" (no sign-in instructions), then the link and hashtags (T-059).
+
 ## 2027-01-01 — Sharing after the story
 - The "Share it" slide is gone (T-057): the story ends on the developer type. When the last slide finishes (or you tap past it), the story closes and the page shows "That was your 2026 🎁": the Wrap card with **Watch again**, and **Post on LinkedIn**, **LinkedIn carousel (PDF)**, **Post on X**, **Copy link** and **Download image**, plus the pre-written post with **Copy text**.
 - Pre-written posts (`src/lib/wrapShare.ts`): the year's highlights (contributions and active days, longest streak, busiest month, top language, merged PRs, developer type), then "Curious what your year looks like? Open the link, sign in with GitHub and get your own GitHub Wrap in seconds 👇", the link and hashtags. A short version fits X's limit; someone else's wrap is written as "@login's". The shared link leaves out `?year=` for the default year.

@@ -19,9 +19,13 @@ describe("wrapShareTexts", () => {
   it("writes a full post with highlights, an invitation and the link", () => {
     const { long } = wrapShareTexts(w, URL, true);
     expect(long.startsWith("My 2026 on GitHub, wrapped 🎁")).toBe(true);
-    for (const t of ["1,184 contributions across 252 active days", "16 days in a row", "Busiest month: October", "Mostly TypeScript", "51 pull requests merged", "The Open Source Explorer", "get your own GitHub Wrap", URL, "#GitHubWrap"]) {
+    for (const t of ["1,184 contributions across 252 active days", "16 days in a row", "Busiest month: October", "Mostly TypeScript", "51 pull requests merged", "The Open Source Explorer", "Curious what your year looks like? Get your own GitHub Wrap 👇", URL, "#GitHubWrap"]) {
       expect(long).toContain(t);
     }
+  });
+
+  it("keeps the invitation short, without sign-in instructions", () => {
+    expect(wrapShareTexts(w, URL, true).long).not.toMatch(/sign in/i);
   });
 
   it("keeps the X post within the limit and speaks for others when it isn't your wrap", () => {
