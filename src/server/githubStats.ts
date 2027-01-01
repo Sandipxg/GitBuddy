@@ -6,7 +6,7 @@
  * count. The token is used for this request only and never stored.
  */
 import { LeaderboardError, type FetchedProfile } from "./leaderboard.js";
-import { currentStreak, longestStreak, type CalendarDay } from "./scoring.js";
+import { activeWeeks, currentStreak, longestStreak, type CalendarDay } from "./scoring.js";
 
 const QUERY = `
 query GitBuddyActivity($login: String!, $since: DateTime!) {
@@ -91,14 +91,13 @@ export async function fetchActivityStats(login: string, opts: StatsOptions): Pro
   }
 
   const c = user.contributionsCollection;
-  const weeks = c.contributionCalendar.weeks;
-  const days: CalendarDay[] = weeks.flatMap((w) => w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount })));
+  const days: CalendarDay[] = c.contributionCalendar.weeks.flatMap((w) => w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount })));
 
   return {
     login: user.login,
     name: user.name,
     avatarUrl: user.avatarUrl,
-    activeWeeks: weeks.filter((w) => w.contributionDays.some((d) => d.contributionCount > 0)).length,
+    activeWeeks: activeWeeks(days),
     currentStreak: currentStreak(days, now),
     longestStreak: longestStreak(days),
     contributions: c.contributionCalendar.totalContributions,

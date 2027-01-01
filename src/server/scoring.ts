@@ -476,6 +476,17 @@ export function currentStreak(days: CalendarDay[], now: Date = new Date()): numb
   return streak;
 }
 
+/**
+ * Weeks with at least one contribution, out of the last 52. Weeks are seven-day
+ * blocks counted back from the latest day: GitHub's calendar splits a year into
+ * 53 columns with partial weeks at the ends, so counting columns can give 53.
+ */
+export function activeWeeks(days: CalendarDay[]): number {
+  const latest = Math.max(...days.map((d) => dayNumber(d.date)));
+  const weeks = new Set(days.filter((d) => d.count > 0).map((d) => Math.floor((latest - dayNumber(d.date)) / 7)));
+  return [...weeks].filter((week) => week < 52).length;
+}
+
 // ── Display ──────────────────────────────────────────────────────────────
 
 export const LEAGUE_LABELS: Record<League, string> = {
