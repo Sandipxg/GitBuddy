@@ -394,14 +394,14 @@ function LinkedInLogo() {
 }
 
 /** After the story: the Wrap card and every way to share it, on the page. */
-function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; own: boolean; onReplay: () => void }) {
+function WrapDone({ w, extras, own, scrollIntoView, onReplay }: { w: Wrap; extras: WrapExtras; own: boolean; scrollIntoView: boolean; onReplay: () => void }) {
   const [note, setNote] = useState<ReactNode>(null);
   const url = absoluteUrl({ name: "wrap", username: w.login, year: w.year === defaultWrapYear() ? undefined : w.year });
   const texts = wrapShareTexts(w, url, own);
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
-    section.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, []);
+    if (scrollIntoView) section.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [scrollIntoView]);
   const x = `https://twitter.com/intent/tweet?text=${encodeURIComponent(texts.short)}&url=${encodeURIComponent(url)}`;
 
   /**
@@ -687,6 +687,26 @@ function Story({ w, extras, onDone }: { w: Wrap; extras: WrapExtras; onDone: () 
 
 /* ---------------------------------------------------------------- page */
 
+/** Remembers, in this browser, which wraps have been watched to the end. */
+const seenKey = (login: string, year: number) => `gitbuddy:wrap-seen:${login.toLowerCase()}:${year}`;
+
+function wrapSeen(login: string | null, year: number): boolean {
+  if (!login) return false;
+  try {
+    return localStorage.getItem(seenKey(login, year)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markWrapSeen(login: string, year: number) {
+  try {
+    localStorage.setItem(seenKey(login, year), "1");
+  } catch {
+    /* private mode */
+  }
+}
+
 export default function WrapPage({ username, year: yearParam }: { username: string | null; year?: number }) {
   const { data: session } = authClient.useSession();
   const me = (session?.user as { login?: string | null } | undefined)?.login ?? null;
@@ -702,13 +722,16 @@ export default function WrapPage({ username, year: yearParam }: { username: stri
     meta: { persist: false },
   });
 
-  // The story, then the page with the card and the sharing options.
-  const [done, setDone] = useState(false);
+  // The story, then the page with the sharing options. Someone who has already watched this wrap
+  // (in this browser) lands straight on the sharing options, with Watch again.
+  const [done, setDone] = useState(() => wrapSeen(login, year));
+  const [justFinished, setJustFinished] = useState(false);
   const [plays, setPlays] = useState(0);
   const [prevKey, setPrevKey] = useState(`${login}-${year}`);
   if (prevKey !== `${login}-${year}`) {
     setPrevKey(`${login}-${year}`);
-    setDone(false);
+    setDone(wrapSeen(login, year));
+    setJustFinished(false);
   }
 
   // GitBuddy data for the extra cards: rank and badges, and the nearest match on the board.
@@ -813,13 +836,23 @@ export default function WrapPage({ username, year: yearParam }: { username: stri
             w={q.data}
             extras={extras}
             own={!!me && q.data.login.toLowerCase() === me.toLowerCase()}
+            scrollIntoView={justFinished}
             onReplay={() => {
               setDone(false);
               setPlays((n) => n + 1);
             }}
           />
         ) : (
-          <Story key={`${q.data.login}-${q.data.year}-${plays}`} w={q.data} extras={extras} onDone={() => setDone(true)} />
+          <Story
+            key={`${q.data.login}-${q.data.year}-${plays}`}
+            w={q.data}
+            extras={extras}
+            onDone={() => {
+              markWrapSeen(q.data.login, q.data.year);
+              setJustFinished(true);
+              setDone(true);
+            }}
+          />
         )
       )}
     </div>

@@ -39,12 +39,10 @@ describe("wrapShareTexts", () => {
 
 describe("linkedInHref", () => {
   const text = "My 2026 on GitHub 🎁\nhttps://example.com/wrap/octocat";
-  it("hands the post to the LinkedIn app on Android, with the web composer as fallback", () => {
+  it("opens LinkedIn's composer link in the LinkedIn app on Android, with the web composer as fallback", () => {
     const { href, newTab } = linkedInHref(text, "Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131 Mobile");
-    expect(href.startsWith("intent:#Intent;action=android.intent.action.SEND;type=text/plain;package=com.linkedin.android;")).toBe(true);
-    expect(href).toContain(`S.android.intent.extra.TEXT=${encodeURIComponent(text)}`);
-    expect(href).toContain("S.browser_fallback_url=" + encodeURIComponent("https://www.linkedin.com/feed/?shareActive=true&text="));
-    expect(href.endsWith(";end")).toBe(true);
+    const web = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
+    expect(href).toBe(`intent://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}#Intent;scheme=https;package=com.linkedin.android;S.browser_fallback_url=${encodeURIComponent(web)};end`);
     expect(newTab).toBe(false);
   });
   it("uses the composer link on iPhone (same tab, so iOS can open the app) and on computers (new tab)", () => {
