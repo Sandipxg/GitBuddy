@@ -1,5 +1,8 @@
 # Progress
 
+## 2027-01-01 — Share on LinkedIn opens LinkedIn directly
+- **Share on LinkedIn** (T-064) is now a real link instead of the share menu. Android: an intent that hands the whole post to the LinkedIn app's share screen (`com.linkedin.android`, `ACTION_SEND`), with LinkedIn's web composer as the fallback. iPhone / iPad: LinkedIn's composer link in the same tab, which iOS opens in the LinkedIn app when installed. Computers: the composer in a new tab. Every tap also copies the post, in case the app keeps the link but drops the text. Link building lives in `src/lib/wrapShare.ts` (`linkedInHref`, tested).
+
 ## 2027-01-01 — Share on LinkedIn with the whole post
 - **Share on LinkedIn** (T-063) now carries the whole pre-written post (emoji, highlights, invitation, link, hashtags). Phones: the system share sheet with the post as text, so picking LinkedIn opens the app with the post ready. Computers (or phones without the share sheet): LinkedIn's composer (`/feed/?shareActive=true&text=`) with the text filled in; LinkedIn builds the preview card from the link in the text. The text is copied to the clipboard as a safety net.
 
