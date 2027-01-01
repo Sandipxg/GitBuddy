@@ -38,7 +38,7 @@ import { authClient } from "../lib/authClient";
 import { formatNumber } from "../lib/format";
 import { absoluteUrl, navigate } from "../lib/router";
 import { WrapMusic, type Energy } from "../lib/wrapMusic";
-import { wrapShareTexts } from "../lib/wrapShare";
+import { linkedInHref, wrapShareTexts } from "../lib/wrapShare";
 import { defaultWrapYear, fetchWrap, MONTHS, WEEKDAYS, type ArchetypeId, type Wrap } from "../lib/wrap";
 import { useGithubToken } from "../stores/auth";
 
@@ -337,8 +337,7 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** LinkedIn's post composer with the text filled in; LinkedIn builds the link's preview card from the URL in the text. */
-const linkedInComposeUrl = (text: string) => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
+
 
 /** One story page at 540×675 without animation, for the page previews after the story. */
 function ExportPage({ w, slide, n, count }: { w: Wrap; slide: Slide; n: number; count: number }) {
@@ -406,33 +405,20 @@ function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; o
   const x = `https://twitter.com/intent/tweet?text=${encodeURIComponent(texts.short)}&url=${encodeURIComponent(url)}`;
 
   /**
-   * Share on LinkedIn with the whole post written in. Phones: the system share sheet (pick LinkedIn and
-   * the app opens with the post). Computers: LinkedIn's composer with the text filled in. The text is
-   * also copied, in case LinkedIn drops it.
+   * Share on LinkedIn: a real link, so a tap goes straight to LinkedIn (no share menu).
+   * Android: an intent that hands the post to the LinkedIn app, falling back to the web composer.
+   * iPhone / iPad and computers: LinkedIn's composer link with the text; iOS opens the app when installed.
+   * The post is copied as well, in case the app keeps the link but drops the text.
    */
-  const shareOnLinkedIn = async () => {
-    const mobile = window.matchMedia?.("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (mobile && typeof navigator.share === "function") {
-      try {
-        // The link stays inside the text: some apps drop the text when a separate url is passed.
-        await navigator.share({ text: texts.long });
-        setNote(
-          <>
-            <Check size={15} aria-hidden /> Shared. If you picked LinkedIn, your post is ready in the app: just post it.
-          </>,
-        );
-        return;
-      } catch (err) {
-        if ((err as Error)?.name === "AbortError") return;
-      }
-    }
-    window.open(linkedInComposeUrl(texts.long), "_blank", "noopener,noreferrer");
-    const copied = await copyText(texts.long);
-    setNote(
-      <>
-        <Check size={15} aria-hidden /> LinkedIn is opening with your post written in. Just click <b>Post</b>.
-        {copied ? " (It's on your clipboard too, in case the text doesn't appear.)" : ""}
-      </>,
+  const linkedIn = linkedInHref(texts.long);
+  const onLinkedInTap = () => {
+    void copyText(texts.long).then((copied) =>
+      setNote(
+        <>
+          <Check size={15} aria-hidden /> Opening LinkedIn with your post written in. Just tap <b>Post</b>.
+          {copied ? " If the text isn't there, paste it: it's copied." : ""}
+        </>,
+      ),
     );
   };
 
@@ -452,9 +438,15 @@ function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; o
         </div>
         <div className="wrap-done__share">
           <h3>Share your Wrap</h3>
-          <button type="button" className="btn btn--primary wrap-share wrap-share--in wrap-share--big" onClick={() => void shareOnLinkedIn()}>
+          <a
+            className="btn btn--primary wrap-share wrap-share--in wrap-share--big"
+            href={linkedIn.href}
+            target={linkedIn.newTab ? "_blank" : undefined}
+            rel="noopener noreferrer"
+            onClick={onLinkedInTap}
+          >
             <LinkedInLogo /> Share on LinkedIn
-          </button>
+          </a>
           <div className="wrap-done__buttons">
             <a className="btn wrap-share" href={x} target="_blank" rel="noopener noreferrer">
               <XLogo /> Post on X
