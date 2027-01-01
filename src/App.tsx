@@ -19,6 +19,7 @@ const CardView        = lazy(() => import("./pages/CardView"));
 const Dashboard       = lazy(() => import("./pages/Dashboard"));
 const ComparisonView  = lazy(() => import("./pages/ComparisonView"));
 const NotFound        = lazy(() => import("./pages/NotFound"));
+const Watchlist = lazy(() => import("./pages/Watchlist"));
 const RepoBuddy       = lazy(() => import("./pages/RepoBuddy"));
 const Programs        = lazy(() => import("./pages/Programs"));
 const Contributions   = lazy(() => import("./pages/Contributions"));
@@ -86,6 +87,7 @@ export default function App() {
                 {route.name === "card" && <CardView username={route.username} />}
                 {route.name === "analyze" && <Dashboard username={route.username} />}
                 {route.name === "compare" && <ComparisonView first={route.first} second={route.second} />}
+                {route.name === "watchlist" && <Watchlist />}
                 {route.name === "repo" && <RepoBuddy owner={route.owner} repo={route.repo} />}
                 {route.name === "repoCompare" && <RepoCompare first={route.first} second={route.second} />}
                 {route.name === "contributions" && <Contributions username={route.username} />}

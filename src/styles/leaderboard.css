@@ -88,6 +88,9 @@
   font: inherit;
   font-size: 1rem;
 }
+.lb-form__field input:focus-visible {
+  outline: 0;
+}
 .lb-notice {
   color: var(--text-muted);
   font-size: 0.85rem;
@@ -117,6 +120,27 @@
 }
 .lb-down {
   color: var(--red);
+}
+.lb-rank-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+.lb-movement {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.lb-movement--new {
+  color: var(--text);
+}
+.lb-movement--same {
+  color: var(--text-muted);
 }
 
 /* --------------------------------------------------------------- board */
@@ -1060,6 +1084,11 @@
   transform-box: fill-box;
   transform-origin: center;
 }
+.bp--paused .bp-spin,
+.bp--paused .bp-halo,
+.bp--paused .bp-twinkle {
+  animation-play-state: paused !important;
+}
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .bp--t4:hover .bp-spin {
     animation: bp-spin 2.4s linear infinite;
@@ -1190,7 +1219,7 @@
   font-weight: 500;
 }
 .lb-tier--pill {
-  color: var(--lg);
+  color: var(--lg-text, var(--lg));
   white-space: nowrap;
 }
 .lb-pulse__next {
@@ -1419,10 +1448,10 @@
   height: 2rem;
   border-radius: 10px;
   background: color-mix(in srgb, var(--lg) 16%, var(--surface));
-  color: var(--lg);
+  color: var(--lg-text, var(--lg));
 }
 .lb-guide__leagues strong {
-  color: var(--lg);
+  color: var(--lg-text, var(--lg));
 }
 .lb-guide__range {
   font-family: var(--font-display);
@@ -1457,13 +1486,13 @@
   font-weight: 700;
 }
 .lb-tiername--1 {
-  color: #b4622a;
+  color: #9a5220;
 }
 .lb-tiername--2 {
-  color: #6e7987;
+  color: #59636f;
 }
 .lb-tiername--3 {
-  color: #b98500;
+  color: #876100;
 }
 html[data-theme="dark"] .lb-tiername--1 {
   color: #e0904f;
@@ -1616,7 +1645,7 @@ html[data-theme="dark"] .lb-tiername--3 {
 /* ============================================ layout + performance (T-033) */
 /* Fixed columns so badges, league and score line up on every row. */
 .lb-row {
-  grid-template-columns: 2.5rem 2rem minmax(0, 1fr) 8.25rem 7.75rem 5.5rem 1rem;
+  grid-template-columns: 4rem 2rem minmax(0, 1fr) 8.25rem 7.75rem 5.5rem 1rem;
   min-height: 3.6rem;
 }
 .lb-row__badges {
@@ -1630,18 +1659,18 @@ html[data-theme="dark"] .lb-tiername--3 {
 }
 @media (max-width: 1280px) and (min-width: 901px) {
   .lb-row {
-    grid-template-columns: 2.25rem 2rem minmax(0, 1fr) 7.5rem 7rem 5rem 1rem;
+    grid-template-columns: 4rem 2rem minmax(0, 1fr) 7.5rem 7rem 5rem 1rem;
     gap: 0.6rem;
   }
 }
 @media (max-width: 900px) {
   .lb-row {
-    grid-template-columns: 2.5rem 2rem minmax(0, 1fr) 7.5rem 5.5rem 1rem;
+    grid-template-columns: 4rem 2rem minmax(0, 1fr) 7.5rem 5.5rem 1rem;
   }
 }
 @media (max-width: 640px) {
   .lb-row {
-    grid-template-columns: 1.75rem 2.25rem minmax(0, 1fr) auto;
+    grid-template-columns: 3.75rem 2.25rem minmax(0, 1fr) auto;
   }
 }
 /* Rows are independent boxes: the browser can skip work for rows that don't change. */

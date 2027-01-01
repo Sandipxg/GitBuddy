@@ -1,5 +1,5 @@
 import { median } from "./stats";
-import type { DiscoverRepo, RepoDetails, RepoInsights, RepoIssue, RepoPull } from "./types";
+import type { CommitWeek, DiscoverRepo, RepoDetails, RepoInsights, RepoIssue, RepoPull } from "./types";
 
 const DAY = 24 * 3600 * 1000;
 const daysBetween = (from: string | number, to: number) => (to - new Date(from).getTime()) / DAY;
@@ -7,6 +7,47 @@ const daysBetween = (from: string | number, to: number) => (to - new Date(from).
 /* ----------------------------------------------------------------------------
  * Activity
  * ------------------------------------------------------------------------- */
+
+/** Split weeks across UTC month boundaries, including the current month to date. */
+export function monthlyActivity(weeks: CommitWeek[], now = Date.now()) {
+  const today = new Date(now);
+  const year = today.getUTCFullYear();
+  const month = today.getUTCMonth();
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const start = new Date(Date.UTC(year, month - 11 + i, 1));
+    return {
+      start: start.getTime(),
+      label: start.toLocaleDateString(undefined, { month: "short", timeZone: "UTC" }),
+      commits: 0,
+    };
+  });
+  for (const { week, days } of weeks) {
+    days.forEach((count, offset) => {
+      const time = week * 1000 + offset * DAY;
+      if (time > now) return;
+      const date = new Date(time);
+      const index = 11 + (date.getUTCFullYear() - year) * 12 + date.getUTCMonth() - month;
+      if (months[index]) months[index].commits += count;
+    });
+  }
+  return months;
+}
+
+/** Twelve Sunday-starting UTC weeks, including the current partial week. */
+export function weeklyActivity(weeks: CommitWeek[], now = Date.now()) {
+  const today = new Date(now);
+  const sunday = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - today.getUTCDay());
+  const byWeek = new Map(weeks.map(({ week, days }) => [week * 1000, days]));
+  return Array.from({ length: 12 }, (_, i) => {
+    const start = sunday - (11 - i) * 7 * DAY;
+    const days = byWeek.get(start) ?? [];
+    return {
+      start,
+      label: new Date(start).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" }),
+      commits: days.reduce((sum, count, offset) => start + offset * DAY <= now ? sum + count : sum, 0),
+    };
+  });
+}
 
 export interface ActivityStats {
   /** Days since the most recent commit on the default branch (falls back to pushed_at). */

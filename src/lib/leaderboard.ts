@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 import type { CheckResult, RankedEntry } from "../server/leaderboard";
 import type { League, Period } from "../server/scoring";
+=======
+import type { BadgeAward, Board, CheckResult, RankedEntry, RankedEntryWithMovement } from "../server/leaderboard";
+import type { League } from "../server/scoring";
+>>>>>>> upstream/Contributors-branch
 import { authClient } from "./authClient";
 
 export {
@@ -22,8 +27,13 @@ export {
   tierStates,
 } from "../server/scoring";
 export type { TierState } from "../server/scoring";
+<<<<<<< HEAD
 export type { Badge, BadgeFamily, BadgeIcon, BadgeId, BadgeProgress, BadgeTier, League, Period, PulsePart } from "../server/scoring";
 export type { CheckResult, RankedEntry };
+=======
+export type { Badge, BadgeFamily, BadgeIcon, BadgeId, BadgeProgress, BadgeTier, League, PulsePart } from "../server/scoring";
+export type { BadgeAward, Board, CheckResult, RankedEntry, RankedEntryWithMovement };
+>>>>>>> upstream/Contributors-branch
 
 export const SITE_URL = "https://gitbuddy-project.vercel.app";
 
@@ -31,13 +41,6 @@ export const SITE_URL = "https://gitbuddy-project.vercel.app";
 export function readmeSnippet(login: string, theme: "dark" | "light" = "dark"): string {
   const q = `user=${encodeURIComponent(login)}${theme === "light" ? "&theme=light" : ""}`;
   return `[![GitBuddy rank](${SITE_URL}/api/card?${q})](${SITE_URL}/leaderboard)`;
-}
-
-export interface Board {
-  top: RankedEntry[];
-  total: number;
-  /** The requested user's entry, when `user` was passed (null: not ranked). */
-  me?: RankedEntry | null;
 }
 
 export class LeaderboardApiError extends Error {

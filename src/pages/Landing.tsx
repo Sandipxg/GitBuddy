@@ -15,6 +15,7 @@ import { buildPath } from "../lib/router";
 import { useDocumentTheme } from "../hooks/useDocumentTheme";
 import LogoLoop from "../components/reactbits/LogoLoop/LogoLoop";
 import SpotlightCard from "../components/reactbits/SpotlightCard/SpotlightCard";
+import TiltedCard from "../components/reactbits/TiltedCard/TiltedCard";
 
 
 const fade = {
@@ -22,7 +23,7 @@ const fade = {
   visible: (i = 0) => ({ opacity: 1, y: 0, transition: { duration: 0.5, delay: i * 0.07, ease: [0.2, 0.7, 0.2, 1] as const } }),
 };
 
-function RepoBuddySpotlight() {
+function RepoBuddySpotlight({ theme }: { theme: "light" | "dark" }) {
   const checks = [
     ["Active", "41 commits in the last 90 days", 25, 25],
     ["Responsive maintainers", "78% of PRs merged, median 2 days", 18, 20],
@@ -31,31 +32,51 @@ function RepoBuddySpotlight() {
     ["Healthy community", "214 contributors, 31% from outside", 13, 15],
   ] as const;
   return (
-    <div className="lp-buddy-card" aria-hidden>
-      <div className="lp-buddy-card__head">
-        <div className="lp-ring" style={{ "--p": 94 } as CSSProperties}>
-          <span>94</span>
-        </div>
-        <div>
-          <span className="eyebrow">Verdict</span>
-          <strong>Great first project</strong>
-          <span>excalidraw/excalidraw</span>
-        </div>
-      </div>
-      <ul>
-        {checks.map(([title, detail, pts, max]) => (
-          <li key={title}>
-            <Check size={14} />
-            <div>
-              <strong>{title}</strong>
-              <span>{detail}</span>
+    <div className="lp-buddy-tilt" aria-hidden>
+      <TiltedCard
+        containerHeight="auto"
+        imageWidth="100%"
+        imageHeight="auto"
+        rotateAmplitude={9}
+        scaleOnHover={1.03}
+        perspective={950}
+        smoothness={0.62}
+        parallax={1.4}
+        glare={theme === "dark" ? 0.28 : 0.16}
+        shadow={0.55}
+        radius={28}
+        trackWindow
+        intro={false}
+        showTooltip={false}
+        flipOnClick={false}
+      >
+        <div className="lp-buddy-card">
+          <div className="lp-buddy-card__head">
+            <div className="lp-ring" style={{ "--p": 94 } as CSSProperties}>
+              <span>94</span>
             </div>
-            <em>
-              {pts}/{max}
-            </em>
-          </li>
-        ))}
-      </ul>
+            <div>
+              <span className="eyebrow">Verdict</span>
+              <strong>Great first project</strong>
+              <span>excalidraw/excalidraw</span>
+            </div>
+          </div>
+          <ul>
+            {checks.map(([title, detail, pts, max]) => (
+              <li key={title}>
+                <Check size={14} />
+                <div>
+                  <strong>{title}</strong>
+                  <span>{detail}</span>
+                </div>
+                <em>
+                  {pts}/{max}
+                </em>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </TiltedCard>
     </div>
   );
 }
@@ -133,14 +154,38 @@ export default function Landing() {
               </motion.div>
             </div>
             <motion.div className="lp-hero__visual" variants={fade} initial="hidden" animate="visible" custom={3}>
-              <p className="lp-note lp-note--board" aria-hidden>
-                updated every 20 seconds
-              </p>
-              <span className="lp-sticker lp-sticker--tape" aria-hidden>
-                SEASON 7
-              </span>
-              <span className="lp-sticker lp-sticker--star" aria-hidden />
-              <HeroBoard />
+              <TiltedCard
+                containerHeight="auto"
+                imageWidth="100%"
+                imageHeight="auto"
+                rotateAmplitude={10}
+                scaleOnHover={1.03}
+                perspective={950}
+                smoothness={0.62}
+                parallax={1.4}
+                glare={theme === "dark" ? 0.28 : 0.16}
+                shadow={0.55}
+                radius={28}
+                trackWindow
+                intro={false}
+                showTooltip={false}
+                flipOnClick={false}
+                displayOverlayContent
+                overlayDepth={34}
+                overlayContent={
+                  <>
+                    <p className="lp-note lp-note--board" aria-hidden>
+                      updated every 20 seconds
+                    </p>
+                    <span className="lp-sticker lp-sticker--tape" aria-hidden>
+                      SEASON 7
+                    </span>
+                    <span className="lp-sticker lp-sticker--star" aria-hidden />
+                  </>
+                }
+              >
+                <HeroBoard />
+              </TiltedCard>
             </motion.div>
           </div>
         </section>
@@ -251,7 +296,7 @@ export default function Landing() {
                 Try Repo Buddy <ArrowRight size={15} aria-hidden />
               </a>
             </div>
-            <RepoBuddySpotlight />
+            <RepoBuddySpotlight theme={theme} />
           </div>
         </section>
 

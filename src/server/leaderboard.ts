@@ -16,6 +16,7 @@
  *    computed when the board is read, from the raw activity stored per user.
  */
 import type { CardPrefs } from "./cardPrefs.js";
+<<<<<<< HEAD
 import {
   pulseForPeriod,
   rankEntries,
@@ -33,6 +34,9 @@ export const PERIOD_MAX_AGE_MS: Record<"week" | "month", number> = {
   week: 7 * DAY_MS,
   month: 30 * DAY_MS,
 };
+=======
+import { rankEntries, tierStates, type ActivityStats, type Badge, type BadgeId, type BadgeTier, type League, type Scored } from "./scoring.js";
+>>>>>>> upstream/Contributors-branch
 
 // GitHub logins: 1–39 letters, digits or single hyphens, not starting or ending with a hyphen.
 // Kept here (not imported from src/lib) so the Vercel function's import graph stays small:
@@ -69,7 +73,42 @@ export interface Entry extends EntryInput {
   lastCheckedAt: string;
 }
 
+export interface RankSnapshot {
+  day: string;
+  login: string;
+  rank: number;
+  score: number;
+}
+
+export interface RankSnapshotInput {
+  login: string;
+  rank: number;
+  score: number;
+}
+
 export type RankedEntry = Entry & Scored;
+
+/** A badge tier a user has earned (D-029). `earnedAt` is null when they had it before history was kept. */
+export interface BadgeAward {
+  id: BadgeId;
+  tier: BadgeTier;
+  earnedAt: string | null;
+}
+
+export type RankedEntryWithMovement = RankedEntry & { movement: number | null };
+
+/** Adds movement relative to one common earlier snapshot of the board. */
+export function withRankMovement(entries: readonly RankedEntry[], previous: readonly RankSnapshot[]): RankedEntryWithMovement[] {
+  const previousRanks = new Map(previous.map((snapshot) => [snapshot.login.toLowerCase(), snapshot.rank]));
+  return entries.map((entry) => {
+    const previousRank = previousRanks.get(entry.login.toLowerCase());
+    return { ...entry, movement: previousRank === undefined ? null : previousRank - entry.rank };
+  });
+}
+
+export function utcDay(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
 
 export interface Store {
   /** Count one hit in a fixed window; returns the hits in the current window (including this one). */
@@ -87,6 +126,15 @@ export interface Store {
   getCardPrefs(login: string): Promise<CardPrefs | null>;
   /** Save it; only for someone on the board. */
   setCardPrefs(login: string, prefs: CardPrefs): Promise<void>;
+  awards(login: string): Promise<BadgeAward[]>;
+  /** Save tiers; one that is already saved keeps its first date. */
+  addAwards(login: string, awards: BadgeAward[]): Promise<void>;
+  /** Save the ranked board for one UTC day; repeated writes for the same day are safe. */
+  saveRankSnapshots(day: string, entries: readonly RankSnapshotInput[]): Promise<void>;
+  /** Return all entries from the latest snapshot strictly before the given UTC day. */
+  previousRankSnapshots(beforeDay: string): Promise<RankSnapshot[]>;
+  /** Delete snapshots strictly older than the given UTC day. */
+  deleteRankSnapshotsBefore(day: string): Promise<void>;
 }
 
 export interface FetchedProfile extends ActivityStats {
@@ -114,17 +162,60 @@ export class LeaderboardError extends Error {
   }
 }
 
+export interface Board {
+  top: RankedEntryWithMovement[];
+  total: number;
+  /** The requested user's entry, when `user` was passed (null: not ranked). */
+  me?: RankedEntryWithMovement | null;
+  awards?: BadgeAward[] | null;
+}
+
 export interface CheckResult {
   entry: RankedEntry;
   total: number;
   /** Rank before this check, or null for a first-time entry. */
   previousRank: number | null;
   checksLeft: number;
+  /** Badges first earned since the last check, highest tier of each. */
+  newBadges: Badge[];
+  /** Null when the history is unavailable. */
+  awards: BadgeAward[] | null;
 }
 
 function retryText(sec: number): string {
   const h = Math.ceil(sec / 3600);
   return h <= 1 ? "in about an hour" : `in about ${h} hours`;
+}
+
+type Tier = Pick<BadgeAward, "id" | "tier">;
+
+const earnedTiers = (e: RankedEntry): Tier[] =>
+  tierStates({ stats: e, rank: e.rank, joinOrder: e.joinOrder }).flatMap(({ family, tiers }) =>
+    tiers.filter((t) => t.earned).map((t) => ({ id: family.id, tier: t.tier })),
+  );
+
+const includesTier = (list: Tier[], t: Tier) => list.some((x) => x.id === t.id && x.tier === t.tier);
+
+async function recordAwards(
+  store: Store,
+  before: RankedEntry | undefined,
+  entry: RankedEntry,
+  now: Date,
+): Promise<Pick<CheckResult, "newBadges" | "awards">> {
+  const saved = await store.awards(entry.login);
+  // Without a history, nobody knows when the tiers held until now were earned: save them undated.
+  const undated = saved.length ? [] : earnedTiers(before ?? entry).map((t) => ({ ...t, earnedAt: null }));
+  const known = [...saved, ...undated];
+  const fresh = earnedTiers(entry)
+    .filter((t) => !includesTier(known, t))
+    .map((t) => ({ ...t, earnedAt: now.toISOString() }));
+  if (undated.length + fresh.length) await store.addAwards(entry.login, [...undated, ...fresh]);
+  return { newBadges: entry.badges.filter((b) => includesTier(fresh, b)), awards: [...known, ...fresh] };
+}
+
+function historyUnavailable(err: unknown): null {
+  console.error("Badge history is unavailable:", err);
+  return null;
 }
 
 /**
@@ -198,12 +289,15 @@ export async function checkRank(
   const ranked = rankAll(await store.all());
   const entry = ranked.find((e) => e.login === id);
   if (!entry) throw new Error("Entry missing after upsert");
+  const history = await recordAwards(store, before, entry, now).catch(historyUnavailable);
   if (store.cleanup && Math.random() < 0.05) await store.cleanup().catch(() => {});
   return {
     entry,
     total: ranked.length,
     previousRank: before?.rank ?? null,
     checksLeft: Math.max(0, LIMITS.perUserChecks - userHits),
+    newBadges: history?.newBadges ?? [],
+    awards: history?.awards ?? null,
   };
 }
 
@@ -225,6 +319,7 @@ export function rankAll(entries: Entry[], period: Period = "year", now: Date = n
  * Public view of the board; with `user`, also that user's entry (null if not ranked).
  * With `league`, `top` holds only that league. Ranks, `total` and `me` stay those of the whole board.
  */
+<<<<<<< HEAD
 export async function readBoard(
   store: Store,
   limit: number,
@@ -235,9 +330,23 @@ export async function readBoard(
 ): Promise<{ top: RankedEntry[]; total: number; me?: RankedEntry | null }> {
   const n = Math.min(50, Math.max(1, Math.floor(limit) || 10));
   const ranked = rankAll(await store.all(), period, now);
+=======
+export async function readBoard(store: Store, limit: number, user?: string, league?: League, today = utcDay()): Promise<Board> {
+  const n = Math.min(50, Math.max(1, Math.floor(limit) || 10));
+  const login = user?.toLowerCase();
+  const [entries, previous, awards] = await Promise.all([
+    store.all(),
+    store.previousRankSnapshots(today),
+    login ? store.awards(login).catch(historyUnavailable) : undefined,
+  ]);
+  const ranked = withRankMovement(rankAll(entries), previous);
+>>>>>>> upstream/Contributors-branch
   const shown = league ? ranked.filter((e) => e.league === league) : ranked;
-  const board: { top: RankedEntry[]; total: number; me?: RankedEntry | null } = { top: shown.slice(0, n), total: ranked.length };
-  if (user) board.me = ranked.find((e) => e.login === user.toLowerCase()) ?? null;
+  const board: Board = { top: shown.slice(0, n), total: ranked.length };
+  if (login) {
+    board.me = ranked.find((e) => e.login === login) ?? null;
+    board.awards = awards;
+  }
   return board;
 }
 

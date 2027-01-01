@@ -1,0 +1,23 @@
+.watchlist,
+.watchlist article {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.watchlist header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.watchlist a {
+  color: var(--brand);
+}
+
+.watchlist a:hover {
+  text-decoration: underline;
+}

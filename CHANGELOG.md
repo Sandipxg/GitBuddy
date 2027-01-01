@@ -6,6 +6,7 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 
 ### Added
 - Issue & pull request analytics on the profile page: merge and resolution rates, typical time to merge, reviews given, outside projects and a monthly trend. (#5)
+- Badge history: a rank check announces new badges, and My Profile shows when each badge was earned, including ones that have lapsed. (#209)
 
 ### Removed
 - Team dashboard (`/team`), the "Star on GitHub" sidebar link and the "API requests left" pill in the top bar.

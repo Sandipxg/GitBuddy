@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { checkRank, LeaderboardError, LIMITS, rankAll, readBoard, type FetchedProfile, type ProfileFetcher } from "./leaderboard";
+import { describe, expect, it, vi } from "vitest";
+import { checkRank, LeaderboardError, LIMITS, rankAll, readBoard, withRankMovement, type BadgeAward, type FetchedProfile, type ProfileFetcher } from "./leaderboard";
 import type { ActivityStats } from "./scoring";
 import { MemoryStore } from "./stores";
 
@@ -131,6 +131,95 @@ describe("checkRank", () => {
   });
 });
 
+describe("badge history", () => {
+  const DAY = 24 * HOUR;
+  const row = (login: string, n: number) => ({ login, displayLogin: login, name: null, avatarUrl: "x", ...activity(n) });
+  const streaks = (awards: BadgeAward[] | null) => (awards ?? []).filter((a) => a.id === "streak").map((a) => [a.tier, a.earnedAt]);
+
+  it("saves the badges of a first check without a date or an announcement", async () => {
+    const { check, store } = setup({ alice: 40 });
+    const r = await check("alice");
+    expect(r.newBadges).toEqual([]);
+    expect(streaks(r.awards)).toEqual([[1, null], [2, null]]);
+    expect(await store.awards("alice")).toEqual(r.awards);
+  });
+
+  it("dates the tiers earned since the last check and announces the highest", async () => {
+    const { check, advance, setLevel } = setup({ alice: 5 });
+    await check("alice");
+    advance(DAY);
+    setLevel("alice", 40);
+    const r = await check("alice");
+    const today = "2026-12-19T12:00:00.000Z";
+    expect(streaks(r.awards)).toEqual([[1, today], [2, today]]);
+    expect(r.newBadges.filter((b) => b.id === "streak")).toMatchObject([{ tier: 2, label: "30-day streak" }]);
+    advance(DAY);
+    expect((await check("alice")).newBadges).toEqual([]);
+  });
+
+  it("announces the first badge of someone who had none", async () => {
+    const { check, store, advance, setLevel } = setup({ late: 0 });
+    for (let i = 0; i < 100; i++) await store.upsert(row(`u${i}`, 60));
+    advance(HOUR);
+    expect(await check("late")).toMatchObject({ newBadges: [], awards: [] });
+    advance(DAY);
+    setLevel("late", 1);
+    expect((await check("late")).newBadges.map((b) => b.label)).toEqual(["First PR", "First review"]);
+  });
+
+  it("keeps the first date of a badge that lapses and is earned again", async () => {
+    const { check, advance, setLevel } = setup({ alice: 5 });
+    await check("alice");
+    const first = [];
+    for (const level of [10, 5, 10]) {
+      advance(DAY);
+      setLevel("alice", level);
+      const r = await check("alice");
+      first.push([streaks(r.awards), r.newBadges.some((b) => b.id === "streak")]);
+    }
+    const kept = [[1, "2026-12-19T12:00:00.000Z"]];
+    expect(first).toEqual([[kept, true], [kept, false], [kept, false]]);
+  });
+
+  it("starts the history of someone already on the board from their previous check", async () => {
+    const { check, store, advance } = setup({ alice: 40 });
+    await store.upsert({ ...row("alice", 10), reviews: 60 });
+    advance(DAY);
+    const r = await check("alice");
+    expect(streaks(r.awards)).toEqual([[1, null], [2, "2026-12-19T12:00:00.000Z"]]);
+    expect(r.awards).toContainEqual({ id: "reviews", tier: 3, earnedAt: null });
+    expect(r.entry.badges.find((b) => b.id === "reviews")?.tier).toBe(2);
+  });
+
+  it("still ranks and shows the board when the history can't be read", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { check, store } = setup({ alice: 10 });
+    store.awards = () => Promise.reject(new Error("no such table"));
+    expect(await check("alice")).toMatchObject({ entry: { rank: 1 }, newBadges: [], awards: null });
+    expect(await readBoard(store, 10, "alice")).toMatchObject({ me: { rank: 1 }, awards: null });
+    expect(log).toHaveBeenCalledTimes(2);
+    log.mockRestore();
+  });
+
+  it("finds the history in any letter case", async () => {
+    const { check, store } = setup({ alice: 10 });
+    const { awards } = await check("alice");
+    await store.addAwards("Alice", [{ id: "streak", tier: 1, earnedAt: "2027-01-01T00:00:00.000Z" }]);
+    expect(await store.awards("ALICE")).toEqual(awards);
+  });
+
+  it("reads the history of the requested user only", async () => {
+    const { check, store } = setup({ alice: 10, bob: 20 });
+    await check("alice");
+    await check("bob");
+    const read = vi.spyOn(store, "awards");
+    expect(await readBoard(store, 10)).not.toHaveProperty("awards");
+    expect(read).not.toHaveBeenCalled();
+    expect((await readBoard(store, 10, "Alice")).awards).toEqual(await store.awards("alice"));
+    expect(read.mock.calls).toEqual([["alice"], ["alice"]]);
+  });
+});
+
 describe("ranking", () => {
   it("orders by Pulse, then contributions, then who joined first", async () => {
     const { check, store, advance } = setup({ a: 5, b: 9, c: 5 });
@@ -217,5 +306,42 @@ describe("ranking", () => {
     const past30d = new Date(now + 30 * DAY + 1);
     expect((await readBoard(store, 10, "alice", undefined, "month", past30d)).top).toEqual([]);
     expect((await readBoard(store, 10, "alice", undefined, "year", past30d)).top.map((e) => e.login)).toEqual(["legacy", "alice"]);
+  });
+});
+
+describe("rank movement", () => {
+  it("compares current ranks with the common previous snapshot", async () => {
+    const { store } = setup();
+    await store.upsert({ login: "alice", displayLogin: "alice", name: null, avatarUrl: "x", ...activity(30) });
+    await store.upsert({ login: "bob", displayLogin: "bob", name: null, avatarUrl: "x", ...activity(10) });
+    await store.upsert({ login: "carol", displayLogin: "carol", name: null, avatarUrl: "x", ...activity(5) });
+
+    const current = rankAll(await store.all());
+    const withMovement = withRankMovement(current, [
+      { day: "2026-12-23", login: "alice", rank: 2, score: 50 },
+      { day: "2026-12-23", login: "bob", rank: 1, score: 60 },
+    ]);
+
+    expect(withMovement.find((entry) => entry.login === "alice")?.movement).toBe(1);
+    expect(withMovement.find((entry) => entry.login === "bob")?.movement).toBe(-1);
+    expect(withMovement.find((entry) => entry.login === "carol")?.movement).toBeNull();
+  });
+
+  it("includes movement in the board response", async () => {
+    const { store } = setup();
+    await store.upsert({ login: "alice", displayLogin: "alice", name: null, avatarUrl: "x", ...activity(30) });
+    await store.upsert({ login: "bob", displayLogin: "bob", name: null, avatarUrl: "x", ...activity(10) });
+    // The previous snapshot can be older than yesterday when a cron run was missed.
+    await store.saveRankSnapshots("2026-12-20", [
+      { login: "alice", rank: 2, score: 50 },
+      { login: "bob", rank: 1, score: 60 },
+    ]);
+
+    const board = await readBoard(store, 10, undefined, undefined, "2026-12-25");
+
+    expect(board.top.map((entry) => [entry.login, entry.movement])).toEqual([
+      ["alice", 1],
+      ["bob", -1],
+    ]);
   });
 });

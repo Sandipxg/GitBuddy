@@ -38,11 +38,11 @@ describe("fetchBoard", () => {
 
   it("adds and encodes the user query parameter", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ top: [], total: 0, me: null }), { status: 200 }),
+      new Response(JSON.stringify({ top: [], total: 0, me: null, awards: [] }), { status: 200 }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await fetchBoard(50, "octo cat/test");
+    await expect(fetchBoard(50, "octo cat/test")).resolves.toEqual({ top: [], total: 0, me: null, awards: [] });
     expect(fetchMock).toHaveBeenCalledWith("/api/leaderboard?limit=50&user=octo%20cat%2Ftest", { signal: undefined });
   });
 
@@ -51,6 +51,26 @@ describe("fetchBoard", () => {
     vi.stubGlobal("fetch", fetchMock);
     await fetchBoard(50, null, undefined, "comet");
     expect(fetchMock).toHaveBeenCalledWith("/api/leaderboard?limit=50&league=comet", { signal: undefined });
+  });
+
+  it("preserves movement values returned by the leaderboard API", async () => {
+    const board = {
+      top: [
+        { login: "alice", rank: 1, movement: 2 },
+        { login: "bob", rank: 2, movement: -1 },
+        { login: "carol", rank: 3, movement: null },
+      ],
+      total: 3,
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(board), { status: 200 })));
+
+    await expect(fetchBoard()).resolves.toMatchObject({
+      top: [
+        { login: "alice", movement: 2 },
+        { login: "bob", movement: -1 },
+        { login: "carol", movement: null },
+      ],
+    });
   });
 
   it("turns a non-OK JSON response into LeaderboardApiError", async () => {

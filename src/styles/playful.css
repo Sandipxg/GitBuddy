@@ -380,7 +380,64 @@ a:focus-visible {
   letter-spacing: 1px;
 }
 
-/* hero leaderboard card (P1) */
+/* 3D tilted landing cards (hero Top 3 + Repo Buddy spotlight) */
+.lp-hero__visual .tilted-card,
+.lp-buddy-tilt .tilted-card {
+  --tc-glare-color: var(--brand);
+  --tc-shadow-color: color-mix(in srgb, var(--overlay) 62%, transparent);
+  --tc-rim-color: color-mix(in srgb, var(--text) 8%, transparent);
+  --tc-rim-light: color-mix(in srgb, var(--surface) 65%, transparent);
+}
+html[data-theme="dark"] .lp-hero__visual .tilted-card,
+html[data-theme="dark"] .lp-buddy-tilt .tilted-card {
+  --tc-glare-color: var(--brand-contrast);
+  --tc-shadow-color: var(--overlay);
+  --tc-rim-color: color-mix(in srgb, var(--text) 9%, transparent);
+  --tc-rim-light: color-mix(in srgb, var(--text) 14%, transparent);
+}
+.lp-buddy-tilt .tilted-card__front {
+  position: relative;
+}
+.lp-hero__visual .tilted-card__body,
+.lp-buddy-tilt .tilted-card__body {
+  width: 100%;
+  border-radius: var(--radius-xl);
+}
+.lp-hero__visual .tilted-card__body {
+  box-shadow: 0 8px 0 var(--border-strong);
+}
+.lp-buddy-tilt .tilted-card__body {
+  box-shadow: 0 10px 0 var(--border-strong);
+}
+.lp-hero__visual .tilted-card__overlay {
+  pointer-events: none;
+}
+.lp-hero__visual .tilted-card__glare,
+.lp-buddy-tilt .tilted-card__glare {
+  opacity: var(--tc-glare, 0);
+  mix-blend-mode: normal;
+  background: radial-gradient(
+    farthest-corner circle at var(--tc-gx, 50%) var(--tc-gy, 50%),
+    color-mix(in srgb, var(--tc-glare-color) 34%, transparent) 0%,
+    color-mix(in srgb, var(--tc-glare-color) 20%, transparent) 24%,
+    color-mix(in srgb, var(--tc-glare-color) 6%, transparent) 44%,
+    transparent 62%
+  );
+}
+html[data-theme="dark"] .lp-hero__visual .tilted-card__glare,
+html[data-theme="dark"] .lp-buddy-tilt .tilted-card__glare {
+  mix-blend-mode: screen;
+}
+.lp-hero__visual .tilted-card__edge,
+.lp-buddy-tilt .tilted-card__edge {
+  opacity: var(--tc-glare, 0);
+  background: radial-gradient(
+    farthest-side circle at var(--tc-gx, 50%) var(--tc-gy, 50%),
+    color-mix(in srgb, var(--tc-glare-color) 85%, transparent) 0%,
+    color-mix(in srgb, var(--tc-glare-color) 43%, transparent) 36%,
+    transparent 80%
+  );
+}
 .hb {
   position: relative;
   z-index: 1;
@@ -388,6 +445,111 @@ a:focus-visible {
   border-radius: var(--radius-xl);
   background: var(--surface);
   box-shadow: 0 8px 0 var(--border-strong), 0 24px 40px rgba(20, 20, 40, 0.1);
+}
+.lp-hero__visual .hb,
+.lp-buddy-tilt .lp-buddy-card {
+  box-shadow: none;
+}
+.lp-hero__visual .hb-head h2,
+.lp-hero__visual .hb-live,
+.lp-hero__visual .hb-row,
+.lp-hero__visual .hb-row .hb-rank,
+.lp-hero__visual .hb-row .hb-avatar,
+.lp-hero__visual .hb-row .hb-who,
+.lp-hero__visual .hb-row .hb-score,
+.lp-hero__visual .hb-cta,
+.lp-hero__visual .hb-cta .hb-rank,
+.lp-hero__visual .hb-cta .hb-who,
+.lp-buddy-tilt .lp-ring,
+.lp-buddy-tilt .lp-ring span,
+.lp-buddy-tilt .lp-buddy-card__head > div:last-child .eyebrow,
+.lp-buddy-tilt .lp-buddy-card__head > div:last-child strong,
+.lp-buddy-tilt .lp-buddy-card__head > div:last-child > span:last-child,
+.lp-buddy-tilt .lp-buddy-card li > svg,
+.lp-buddy-tilt .lp-buddy-card li div,
+.lp-buddy-tilt .lp-buddy-card li em {
+  transform: translate3d(
+    calc(var(--tc-px, 0) * var(--hb-depth, 0) * 1px),
+    calc(var(--tc-py, 0) * var(--hb-depth, 0) * 1px),
+    0
+  );
+}
+.lp-hero__visual .hb-head h2 {
+  --hb-depth: 10;
+}
+.lp-hero__visual .hb-live {
+  --hb-depth: 18;
+}
+.lp-hero__visual .hb-list > .hb-row:nth-child(1) {
+  --hb-depth: 18;
+}
+.lp-hero__visual .hb-list > .hb-row:nth-child(2) {
+  --hb-depth: 12;
+}
+.lp-hero__visual .hb-list > .hb-row:nth-child(3) {
+  --hb-depth: 6;
+}
+.lp-hero__visual .hb-row .hb-rank,
+.lp-hero__visual .hb-cta .hb-rank {
+  --hb-depth: 12;
+}
+.lp-hero__visual .hb-row .hb-avatar {
+  --hb-depth: 8;
+}
+.lp-hero__visual .hb-row .hb-who,
+.lp-hero__visual .hb-cta .hb-who {
+  --hb-depth: 6;
+}
+.lp-hero__visual .hb-row .hb-score {
+  --hb-depth: 10;
+}
+.lp-hero__visual .hb-me .hb-cta,
+.lp-hero__visual .hb-me .hb-row {
+  --hb-depth: 12;
+}
+.lp-buddy-tilt .lp-ring {
+  --hb-depth: 22;
+}
+.lp-buddy-tilt .lp-ring span {
+  --hb-depth: 10;
+}
+.lp-buddy-tilt .lp-buddy-card__head > div:last-child .eyebrow {
+  --hb-depth: 18;
+}
+.lp-buddy-tilt .lp-buddy-card__head > div:last-child strong {
+  --hb-depth: 12;
+}
+.lp-buddy-tilt .lp-buddy-card__head > div:last-child > span:last-child {
+  --hb-depth: 6;
+}
+.lp-buddy-tilt .lp-buddy-card li > svg,
+.lp-buddy-tilt .lp-buddy-card li em {
+  --hb-depth: 14;
+}
+.lp-buddy-tilt .lp-buddy-card li div {
+  --hb-depth: 8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-hero__visual .hb-head h2,
+  .lp-hero__visual .hb-live,
+  .lp-hero__visual .hb-row,
+  .lp-hero__visual .hb-row .hb-rank,
+  .lp-hero__visual .hb-row .hb-avatar,
+  .lp-hero__visual .hb-row .hb-who,
+  .lp-hero__visual .hb-row .hb-score,
+  .lp-hero__visual .hb-cta,
+  .lp-hero__visual .hb-cta .hb-rank,
+  .lp-hero__visual .hb-cta .hb-who,
+  .lp-buddy-tilt .lp-ring,
+  .lp-buddy-tilt .lp-ring span,
+  .lp-buddy-tilt .lp-buddy-card__head > div:last-child .eyebrow,
+  .lp-buddy-tilt .lp-buddy-card__head > div:last-child strong,
+  .lp-buddy-tilt .lp-buddy-card__head > div:last-child > span:last-child,
+  .lp-buddy-tilt .lp-buddy-card li > svg,
+  .lp-buddy-tilt .lp-buddy-card li div,
+  .lp-buddy-tilt .lp-buddy-card li em {
+    transform: none;
+  }
 }
 .hb-head {
   display: flex;
@@ -409,7 +571,7 @@ a:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  color: var(--accent);
+  color: var(--brand-text);
   font-size: 0.88rem;
   font-weight: 800;
 }
@@ -1166,4 +1328,27 @@ html[data-theme="dark"] .lb-rank--3 {
   .comparison-view .compare-profile-stats span.compare-score-pts {
     display: none;
   }
+}
+
+/* White on the orange is 3.1:1. Ink keeps the brand colour and reads at 5.9:1. */
+.btn--primary,
+.btn--primary:hover:not(:disabled),
+.rail__link.is-active,
+.search-button,
+.search-button:hover:not(:disabled),
+.search-form > button,
+.search-form > button:hover:not(:disabled) {
+  color: #141418;
+}
+
+/* Green, amber, purple, pink and red that stay readable as small text. */
+:root,
+html[data-theme="light"] {
+  --green: #136c34;
+  --amber: #9a4608;
+}
+html[data-theme="dark"] {
+  --purple: #a78bfa;
+  --pink: #f472b6;
+  --red: #f87171;
 }
