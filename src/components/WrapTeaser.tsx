@@ -1,7 +1,6 @@
 import { ArrowRight, Gift, Sparkles } from "lucide-react";
 import Backdrop from "./wrap/Backdrop";
 import GithubIcon from "./GithubIcon";
-import Buddy from "./wrap/Buddy";
 import { FireIcon } from "./wrap/Fire";
 import { onNavClick } from "../lib/navClick";
 import { buildPath, type Route } from "../lib/router";
@@ -9,7 +8,7 @@ import { defaultWrapYear } from "../lib/wrap";
 
 const TO: Route = { name: "wrap", username: null };
 
-/** Three tilted mini slides, the real Paper look: starburst, fire and the developer type, with Bit waving. */
+/** Three tilted mini slides, the real Paper look: starburst, fire and the developer type, . */
 function WrapStack({ year }: { year: number }) {
   const progress = (on: number) => (
     <span className="wt-progress">
@@ -48,9 +47,6 @@ function WrapStack({ year }: { year: number }) {
           <em>Your developer type</em>
           <b className="wt-type">The ???</b>
         </span>
-      </span>
-      <span className="wt-bit">
-        <Buddy spot={{ pose: "wave", x: 0, y: 0, say: "Tap to play!" }} />
       </span>
     </div>
   );

@@ -9,7 +9,7 @@
 
 ## D-030 — Wrap music synthesised in the browser; our own mascot
 - **Date:** 2027-01-01
-- **Status:** Accepted
+- **Status:** Accepted for the music; the mascot part is withdrawn (removed in T-052, waiting for the owner's design)
 - **Context:** Wrap should feel alive: background music and a character that moves through the slides.
 - **Decision:** Music is an original loop generated with the Web Audio API at play time, so there are no audio files to license or download; it starts only after a tap ("Play my Wrap"), as browsers require. The character is Bit, an original GitBuddy mascot drawn in SVG and animated with CSS, not GitHub's Octocat (their trademark).
 - **Alternatives considered:** A licensed or royalty-free track (download weight, licence terms); the Octocat (not ours to use).

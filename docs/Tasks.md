@@ -13,7 +13,8 @@ _Last updated: 2027-01-01_
 
 ## ✅ Done (recent)
 - [x] T-051 GitBuddy logo on every Wrap card, no URLs; sign-in with GitHub made clear (2027-01-01)
-- [ ] T-052 New mascot (round 3 of proposals)
+- [x] T-052 Remove the Wrap mascot everywhere (2027-01-01)
+- [ ] T-053 Wrap mascot from the owner's own design (waiting for the design)
 - [x] T-050 Wrap link previews (og:image from saved snapshots) and livelier home-page teaser (2027-01-01)
 - [x] T-049 Wrap: Paper theme (chosen from four proposals) on every slide and the home-page feature (2027-01-01)
 - [x] T-048 Wrap: one theme matching the site across all slides (2027-01-01)

@@ -166,7 +166,7 @@
   cursor: pointer;
 }
 .wrap-story:not(.wrap-export):not(.wrap-story--summary) .wrap-stage {
-  padding: 3.5rem 0 5.5rem;
+  padding: 3rem 0 1.5rem;
 }
 .wrap-slide {
   width: 100%;
@@ -741,74 +741,6 @@
   cursor: pointer;
 }
 
-/* ---------- Bit, the mascot ---------- */
-.bit {
-  position: absolute;
-  z-index: 3;
-  width: 76px;
-  pointer-events: none;
-}
-.bit__svg {
-  display: block;
-  width: 76px;
-  height: auto;
-  overflow: visible;
-}
-.bit__svg * {
-  transform-box: fill-box;
-}
-.bit__zzz text { animation: bit-z 2.4s ease-out infinite; }
-.bit__zzz text:nth-child(2) { animation-delay: 1.2s; }
-.bit__body { animation: bit-bob 1.3s ease-in-out infinite alternate; }
-.bit__eyes { transform-origin: center; animation: bit-blink 4.2s infinite; }
-.bit__arm--l { transform-origin: 100% 50%; }
-.bit__arm--r { transform-origin: 0% 50%; }
-@keyframes bit-bob { to { transform: translateY(-4px); } }
-@keyframes bit-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
-@keyframes bit-z { from { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } to { opacity: 0; transform: translate(8px, -14px); } }
-.bit--wave .bit__arm--r { animation: bit-wave 0.5s ease-in-out infinite alternate; }
-@keyframes bit-wave { from { transform: rotate(-30deg); } to { transform: rotate(-80deg); } }
-.bit--cheer .bit__svg { animation: bit-jump 0.7s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
-.bit--cheer .bit__arm--l { transform: rotate(55deg); }
-.bit--cheer .bit__arm--r { transform: rotate(-55deg); }
-@keyframes bit-jump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-14px); } }
-.bit--dance .bit__body { animation: bit-sway 0.45s ease-in-out infinite alternate; transform-origin: 50% 100%; }
-.bit--dance .bit__leg--l { animation: bit-step 0.45s ease-in-out infinite alternate; }
-.bit--dance .bit__leg--r { animation: bit-step 0.45s ease-in-out infinite alternate-reverse; }
-.bit--dance .bit__arm--l { animation: bit-wave 0.45s ease-in-out infinite alternate-reverse; }
-@keyframes bit-sway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
-@keyframes bit-step { to { transform: translateY(-5px); } }
-.bit--think .bit__arm--r { transform: rotate(-115deg) translateX(-2px); }
-.bit--think .bit__pupil { transform: translate(-1.5px, -2.5px); }
-.bit--point .bit__arm--l { animation: bit-point 0.6s ease-in-out infinite alternate; }
-@keyframes bit-point { from { transform: rotate(-25deg); } to { transform: rotate(-40deg); } }
-.bit--sleep .bit__body { animation: bit-breathe 2.4s ease-in-out infinite alternate; transform-origin: 50% 100%; }
-@keyframes bit-breathe { to { transform: scale(1.04, 0.97); } }
-.bit--still *,
-.bit--still .bit__svg { animation: none !important; }
-.bit__say {
-  position: absolute;
-  top: 20%;
-  left: calc(100% + 6px);
-  padding: 0.35rem 0.65rem;
-  border: 2px solid var(--wx-ink);
-  border-radius: 12px;
-  background: #fff;
-  color: var(--wx-ink);
-  font-size: 0.8rem;
-  font-weight: 800;
-  white-space: nowrap;
-  box-shadow: 3px 3px 0 var(--wx-ink);
-}
-.bit__say--left {
-  left: auto;
-  right: calc(100% + 6px);
-}
-.wrap-story--summary .bit,
-.wrap-story--summary .bit__svg {
-  width: 56px;
-}
-
 /* ---------- summary card (also the downloaded image) ---------- */
 .wrap-stack--summary {
   cursor: default;
@@ -928,7 +860,7 @@
   box-shadow: none;
 }
 .wrap-export:not(.wrap-story--summary) .wrap-stage {
-  padding: 3.25rem 0 4.75rem;
+  padding: 2.5rem 0 1.25rem;
 }
 .wrap-export .wrap-stage {
   cursor: default;
@@ -972,10 +904,6 @@
     padding-inline: 1rem;
     box-shadow: 5px 5px 0 var(--wx-ink);
   }
-  .bit,
-  .bit__svg {
-    width: 60px;
-  }
   .wrap-card__stats strong {
     font-size: 1.25rem;
   }
@@ -989,7 +917,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .wp *,
-  .bit *,
   .fire-wall *,
   .fire-icon *,
   .wrap-avatar-ring,
@@ -1306,20 +1233,6 @@
   font-size: 1.25rem;
   text-shadow: 2px 2px 0 var(--wx-yellow);
 }
-.wt-bit {
-  position: absolute;
-  right: 4.5rem;
-  bottom: -0.6rem;
-  z-index: 3;
-  width: 64px;
-  height: 80px;
-}
-.wt-bit .bit {
-  width: 64px;
-}
-.wt-bit .bit__svg {
-  width: 64px;
-}
 .wrap-teaser .wrap-teaser__card {
   display: none;
 }
@@ -1331,9 +1244,6 @@
   .wt-card {
     width: 9.8rem;
     height: 14rem;
-  }
-  .wt-bit {
-    right: 1rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1366,8 +1276,6 @@
   .wt-type { font-size: 0.95rem; }
   .wt-badge { width: 2.7rem; height: 2.7rem; }
   .wt-body--top { padding-top: 1.6rem; }
-  .wt-bit { right: 0.2rem; bottom: -1.2rem; }
-  .wt-bit .bit__say { left: auto; right: calc(100% + 6px); }
 }
 
 /* GitBuddy branding on every card (T-051) */
