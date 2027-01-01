@@ -124,12 +124,32 @@ describe("activityStats", () => {
 describe("pullStats / issueStats", () => {
   it("measures merge rate, speed and outside contributions, ignoring bots", () => {
     const p = pullStats([
-      { number: 1, created_at: daysAgo(4), closed_at: daysAgo(2), merged_at: daysAgo(2), author: "a", association: "FIRST_TIME_CONTRIBUTOR" },
+      { number: 1, created_at: daysAgo(4), closed_at: daysAgo(2), merged_at: daysAgo(2), author: "a", association: "CONTRIBUTOR" },
       { number: 2, created_at: daysAgo(4), closed_at: daysAgo(3), merged_at: null, author: "b", association: "NONE" },
       { number: 3, created_at: daysAgo(4), closed_at: daysAgo(3), merged_at: daysAgo(3), author: "dependabot[bot]", association: "NONE" },
     ]);
-    expect(p).toMatchObject({ sample: 2, merged: 1, mergeRate: 0.5, medianMergeDays: 2, outsideMerged: 1, firstTimeMerged: 1 });
+    expect(p).toMatchObject({ sample: 2, merged: 1, mergeRate: 0.5, medianMergeDays: 2, outsideMerged: 1, outsideContributors: 1 });
     expect(pullStats(null).mergeRate).toBeNull();
+  });
+
+  it("counts each outside contributor once, however many PRs they had merged", () => {
+    const mk = (number: number, author: string | null, association: string, merged = true) => ({
+      number,
+      created_at: daysAgo(4),
+      closed_at: daysAgo(2),
+      merged_at: merged ? daysAgo(2) : null,
+      author,
+      association,
+    });
+    const p = pullStats([
+      mk(1, "ana", "CONTRIBUTOR"),
+      mk(2, "Ana", "CONTRIBUTOR"),
+      mk(3, "ben", "NONE"),
+      mk(4, "cy", "CONTRIBUTOR", false),
+      mk(5, "maintainer", "MEMBER"),
+      mk(6, null, "NONE"),
+    ]);
+    expect(p).toMatchObject({ outsideMerged: 4, outsideContributors: 2 });
   });
 
   it("finds beginner issues across label spellings", () => {

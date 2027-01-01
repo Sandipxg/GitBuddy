@@ -107,6 +107,23 @@ describe("ShareButton", () => {
     expect(document.querySelector("textarea")).toBeNull();
   });
 
+  it("removes the temporary textarea and offers manual copying when the older copy command throws", async () => {
+    const writeText = clipboard(async () => {
+      throw new Error("blocked");
+    });
+    const execCommand = vi.fn(() => {
+      throw new Error("copy unavailable");
+    });
+    define(document, "execCommand", execCommand);
+
+    await click();
+
+    expect(writeText).toHaveBeenCalledWith(URL);
+    expect(execCommand).toHaveBeenCalledWith("copy");
+    expect(document.querySelector("textarea")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Copy this link" })).toHaveValue(URL);
+  });
+
   it("shows the link, selected, to copy by hand when both ways fail", async () => {
     define(navigator, "clipboard", undefined);
     oldCopy(false);

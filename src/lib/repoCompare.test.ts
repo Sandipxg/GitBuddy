@@ -8,7 +8,7 @@ function side(score: number, beginnerOpen: number, extra: Partial<{ last: number
     checks: [{ id: "onboarding", label: "", status: "good", points: 14, max: 20, detail: "" }],
     warnings: [],
     activity: { daysSinceLastCommit: extra.last ?? 1, commits30d: 5, commits90d: 20, commits90dCapped: false, activeAuthors90d: 4, weekly: [] },
-    pulls: { sample: 10, merged: 6, mergeRate: extra.merge ?? 0.6, medianMergeDays: 2, outsideMerged: 2, firstTimeMerged: 1 },
+    pulls: { sample: 10, merged: 6, mergeRate: extra.merge ?? 0.6, medianMergeDays: 2, outsideMerged: 2, outsideContributors: 1 },
     issues: { sample: 10, beginner: [], beginnerOpen: Array.from({ length: beginnerOpen }), helpWanted: 0, unansweredRate: null },
   } as unknown as Assessment;
   return {
