@@ -7,8 +7,11 @@ import {
   filterSimilarRepos,
   issueStats,
   languageShares,
+  monthlyActivity,
+  weeklyActivity,
   pullStats,
   verdictFor,
+  STAR_RANGES,
 } from "./repoBuddy";
 import { parseRepoRef } from "./github";
 import type { DiscoverRepo, RepoInsights } from "./types";
@@ -201,6 +204,32 @@ describe("buildDiscoverQuery", () => {
     );
     expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, stars: "1; drop" }, NOW)).toContain("stars:>=10 ");
   });
+
+  it("uses the chosen minimum for the two counted labels", () => {
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, minIssues: 1 }, NOW)).toMatch(/^good-first-issues:>=1 /);
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, signal: "help-wanted-issues", minIssues: 10 }, NOW)).toMatch(/^help-wanted-issues:>=10 /);
+    // Anything odd falls back to 3.
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, minIssues: 0 }, NOW)).toMatch(/^good-first-issues:>=3 /);
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, minIssues: Number.NaN }, NOW)).toMatch(/^good-first-issues:>=3 /);
+  });
+
+  it("searches beginner topics without a label count, alongside the user's topic", () => {
+    const q = buildDiscoverQuery({ ...DEFAULT_DISCOVER, signal: "first-timers-only", topic: "react" }, NOW);
+    expect(q).toBe("topic:first-timers-only stars:100..5000 pushed:>=2026-05-02 archived:false is:public topic:react");
+    expect(q).not.toContain("issues:>=");
+  });
+
+  it("adds no beginner qualifier for Any, and falls back to good first issue for unknown signals", () => {
+    expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, signal: "any" }, NOW)).toBe(
+      "stars:100..5000 pushed:>=2026-05-02 archived:false is:public",
+    );
+    const unknown = { ...DEFAULT_DISCOVER, signal: "label:anything" as unknown as typeof DEFAULT_DISCOVER.signal };
+    expect(buildDiscoverQuery(unknown, NOW)).toMatch(/^good-first-issues:>=3 /);
+  });
+
+  it("accepts every star range offered in the form", () => {
+    for (const r of STAR_RANGES) expect(buildDiscoverQuery({ ...DEFAULT_DISCOVER, stars: r.value }, NOW)).toContain(`stars:${r.value} `);
+  });
 });
 
 describe("buildSimilarReposQuery / filterSimilarRepos", () => {
@@ -244,5 +273,41 @@ describe("buildSimilarReposQuery / filterSimilarRepos", () => {
     const filtered = filterSimilarRepos(list, "acme/proj");
     expect(filtered).toHaveLength(6);
     expect(filtered.map((r) => r.full_name)).toEqual(["org/one", "org/two", "org/three", "org/four", "org/five", "org/six"]);
+  });
+});
+
+describe("monthlyActivity", () => {
+  it("splits a week at New Year in UTC and ignores future days", () => {
+    const bars = monthlyActivity(
+      [{ week: Date.UTC(2025, 11, 28) / 1000, days: [1, 2, 3, 4, 5, 6, 7] }],
+      Date.UTC(2026, 0, 2, 12),
+    );
+    expect(bars.map((b) => b.commits)).toEqual([...Array(10).fill(0), 10, 11]);
+  });
+
+  it("counts leap day and ignores months outside the window", () => {
+    const bars = monthlyActivity([
+      { week: Date.UTC(2024, 1, 25) / 1000, days: [0, 0, 0, 0, 4, 2, 1] },
+      { week: Date.UTC(2024, 0, 7) / 1000, days: [8, 0, 0, 0, 0, 0, 0] },
+    ], Date.UTC(2025, 0, 1));
+    expect(bars.map((b) => b.commits)).toEqual([4, 3, ...Array(10).fill(0)]);
+  });
+
+  it("keeps zero months for empty repositories", () => {
+    expect(monthlyActivity([]).map((b) => b.commits)).toEqual(Array(12).fill(0));
+  });
+});
+
+describe("weeklyActivity", () => {
+  it("keeps the latest 12 UTC weeks and includes only elapsed days of this week", () => {
+    const sunday = Date.UTC(2026, 0, 4);
+    const week = (ago: number) => sunday / 1000 - ago * 7 * 86400;
+    const bars = weeklyActivity([
+      { week: week(12), days: [999, 0, 0, 0, 0, 0, 0] },
+      { week: week(11), days: [0, 0, 0, 0, 0, 0, 3] },
+      { week: week(0), days: [120, 4, 5, 0, 0, 0, 0] },
+      { week: week(1), days: [1, 2, 3, 4, 5, 6, 7] },
+    ], Date.UTC(2026, 0, 5, 12));
+    expect(bars.map((b) => b.commits)).toEqual([3, ...Array(9).fill(0), 28, 124]);
   });
 });

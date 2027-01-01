@@ -24,4 +24,19 @@ describe("captureElementToCanvas", () => {
     expect(duringCapture).toBe(true);
     expect(usePdfCapture.getState().capturing).toBe(false);
   });
+
+  it("lowers the scale only for pages too tall for one canvas", async () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    html2canvas.mockResolvedValue({ width: 10, height: 10, toDataURL: () => "data:image/png;base64," });
+    const scaleFor = async (height: number) => {
+      const page = document.createElement("div");
+      Object.defineProperty(page, "scrollHeight", { value: height });
+      await captureElementToCanvas(page);
+      return html2canvas.mock.lastCall?.[1].scale;
+    };
+
+    expect(await scaleFor(5_000)).toBe(2);
+    // The copy can be a pixel taller than the page, and 65,536 px is already too much.
+    expect((await scaleFor(43_672)) * 43_673).toBeLessThan(65_536);
+  });
 });

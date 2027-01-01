@@ -76,7 +76,7 @@ jobs:
       group: personal-os-claude-ci-${{ inputs.branch }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.branch }}
           fetch-depth: 0
@@ -142,7 +142,7 @@ jobs:
       group: personal-os-claude-lookout
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.branch }}
           fetch-depth: 0
@@ -230,7 +230,7 @@ jobs:
       group: personal-os-claude-pr-${{ inputs.branch }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           token: ${{ secrets.POS_USER_TOKEN || github.token }}

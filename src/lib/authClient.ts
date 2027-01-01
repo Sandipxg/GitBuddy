@@ -1,5 +1,6 @@
 import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
+import { clearValidatorCache } from "./validatorCache";
 
 /** Better Auth client for the /api/auth Vercel function (same origin). */
 export const authClient = createAuthClient({
@@ -23,6 +24,7 @@ export async function signOut() {
   await authClient.signOut();
   useAuthStore.getState().setToken(null);
   queryClient.clear();
+  clearValidatorCache();
   try {
     sessionStorage.removeItem("gpa-query-cache");
   } catch {

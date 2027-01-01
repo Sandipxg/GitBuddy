@@ -3,6 +3,7 @@ import { languageOverlap, radarAxes } from "../lib/insights";
 import { languageColor } from "../lib/languageColors";
 import type { GitHubProfile } from "../lib/types";
 import { chartTooltipStyle } from "./chartStyles";
+import ChartTable from "./ChartTable";
 
 interface Props {
   first: GitHubProfile;
@@ -36,6 +37,7 @@ export default function ComparisonInsights({ first, second }: Props) {
               <Tooltip contentStyle={chartTooltipStyle} />
             </RadarChart>
           </ResponsiveContainer>
+          <ChartTable caption="Skill shape, scored 0 to 100" columns={["Skill", nameA, nameB]} rows={axes.map((a) => [a.axis, a.first, a.second])} />
         </div>
       </section>
 

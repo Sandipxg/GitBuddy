@@ -7,6 +7,7 @@ import { useRateLimit } from "../stores/settings";
 import { authClient, signOut } from "../lib/authClient";
 import { formatRelative } from "../lib/format";
 import { navigate } from "../lib/router";
+import { clearValidatorCache } from "../lib/validatorCache";
 
 export default function SettingsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { data } = authClient.useSession();
@@ -77,6 +78,7 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
             className="btn"
             onClick={() => {
               queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "github-token" });
+              clearValidatorCache();
               setStatus("Cached results cleared.");
             }}
           >

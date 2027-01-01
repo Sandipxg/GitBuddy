@@ -8,6 +8,7 @@ A single-page app with one serverless function. The browser talks directly to th
 | UI | React 19 + Vite (rolldown-vite) | SPA, no SEO needs beyond the landing page |
 | Language | TypeScript (`strict`) | [D-001](./Decisions.md#d-001--adopt-typescript-incrementally) |
 | Server data | TanStack Query (+ sessionStorage persister) | [D-004](./Decisions.md#d-004--tanstack-query-for-server-data-zustand-for-client-state) |
+| Analytics | Vercel Web Analytics (`@vercel/analytics`, cookie-less) | [D-021](./Decisions.md#d-021--vercel-web-analytics) |
 | Auth | Better Auth (GitHub provider, cookie-only sessions) on a Vercel function | [D-013](./Decisions.md#d-013--compulsory-github-sign-in-with-better-auth-no-database) |
 | Client state | Zustand (persisted to localStorage) | [D-004](./Decisions.md#d-004--tanstack-query-for-server-data-zustand-for-client-state) |
 | Routing | ~60-line History-API router (`src/lib/router.ts`) | [D-007](./Decisions.md#d-007--tiny-in-house-router) |
@@ -21,7 +22,7 @@ A single-page app with one serverless function. The browser talks directly to th
 ## System overview
 ```mermaid
 flowchart LR
-  U[Browser] --> R[router.ts<br/>/ landing · /app · /analyze/:user · /compare/:a/:b · /repo/:owner/:name · /repo-compare/… · /programs/:id · /contributions/:user]
+  U[Browser] --> R[router.ts<br/>/ landing · /docs · /app · /me · /card/:user · /analyze/:user · /compare/:a/:b · /repo/:owner/:name · /repo-compare/… · /programs/:id · /contributions/:user]
   R --> P[Pages]
   P --> H[useGithubProfile<br/>useRepoInsights · useRepoSearch]
   H --> Q[(TanStack Query cache<br/>sessionStorage)]
@@ -42,19 +43,22 @@ api/
   auth.ts            # Vercel function: Better Auth handler for /api/auth/* (GitHub OAuth, cookie sessions); sessionLogin()
   leaderboard.ts     # Vercel function: GET board, POST rank check for the signed-in user
   card.ts            # Vercel function: SVG rank card for GitHub READMEs
+middleware.ts        # Vercel routing middleware: per-page link previews for preview bots (shareMeta.ts)
 db/
   migrations/        # idempotent SQL for Neon Postgres (leaderboard tables)
 src/
   App.tsx            # landing, /signin, or AuthGate + AppShell + route switch
   main.tsx           # providers (Query persister), theme bootstrap
-  server/            # imported by api/: relative imports need .js extensions (native ESM on Vercel); leaderboard rules (limits, blocks), Pulse scoring and badges, SVG card, GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
-  pages/             # Landing (/), SignIn (/signin), Leaderboard (/leaderboard), Home (/app), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
-  components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, HeroBoard (landing live top 3), charts, dialogs…)
+  server/            # imported by api/: relative imports need .js extensions (native ESM on Vercel); leaderboard rules (limits, blocks), Pulse scoring, titles and tiered badges, shared icon shapes (icons.ts), badge patch art (patch.ts), SVG card and its PNG (cardPng.ts, fonts/), GitHub GraphQL stats, stores (Neon, in-memory); used by api/ and tests
+  pages/             # Landing (/), SignIn (/signin), Leaderboard (/leaderboard), Docs (/docs), Home (/app), MyProfile (/me), Dashboard (analyze), ComparisonView, RepoBuddy, RepoCompare, Programs, Contributions, NotFound
+  components/        # UI pieces (AuthGate, UserMenu, AppShell top bar + icon rail, BrandMark, EmptyState, tools list, ProfileCard, HeroBoard (landing live top 3), MovingRibbon (scrolling curved ribbon), leaderboard/ (Medal, RankingGuide), charts, dialogs…)
     reactbits/       #   vendored React Bits sources (TS + CSS): Aurora, CountUp, LogoLoop, RotatingText, ShinyText, SpotlightCard, StarBorder, TiltedCard, GradientText
     repo/            #   Repo Buddy: RepoSearchBar, RepoReport, RepoDiscover, RepoResultCard
   hooks/             # useDocumentTheme (live <html> theme), useGithubProfile, useRepoInsights, useTheme, useDocumentTitle, useExportableAvatarSrc
   lib/               # framework-free, unit-tested logic
     github.ts        #   API client, pagination, typed errors, username parsing
+    validatorCache.ts #  GitHub responses by URL with their ETag, for conditional requests
+    githubScheduler.ts # request dedupe, concurrency cap, one retry on the burst limit
     analytics.ts     #   totals, score, tiers, persona, languages, timeline, audit
     compare.ts       #   comparison metrics + winners
     insights.ts      #   achievements, language overlap, radar axes
@@ -62,6 +66,8 @@ src/
     programs.ts      #   GSoC, GSSoC, CNCF… as GitHub search scopes; programsForRepo()
     repoCompare.ts   #   side-by-side rows, row winners, recommendation
     contributions.ts #   program credits per PR, summary, CV Markdown
+    stats.ts         #   shared maths (median)
+    collaboration.ts #   issue & PR outcomes, rates, median times, monthly trend
     issueFilters.ts  #   difficulty / age / comments / linked-PR filters → search qualifiers
     authClient.ts    #   Better Auth client, signInWithGithub(), signOut()
     router.ts        #   parse/build routes, navigate(), useRoute(), safeNextPath()
@@ -107,7 +113,7 @@ sequenceDiagram
   participant G as api.github.com
   B->>F: GET /api/leaderboard?limit=50 (every 20 s, CDN-cached 10 s)
   F->>DB: all entries (raw activity)
-  F->>F: Pulse, league, level, badges, rank (src/server/scoring.ts)
+  F->>F: Pulse, league, level + title, join order, tiered badges, rank (src/server/scoring.ts)
   B->>F: POST /api/leaderboard (session cookie + Bearer GitHub token)
   F->>A: sessionLogin(cookie) → login
   F->>DB: IP blocked? IP 10-min/24-h counters, then per-login 24-h counter
@@ -139,6 +145,10 @@ sequenceDiagram
 ```
 
 Errors are `GitHubApiError` with a `kind` (`not_found`, `rate_limited`, `unauthorized`, `network`, `invalid`, `unknown`). `not_found`, `rate_limited`, `unauthorized` and `invalid` are never retried; `ErrorState` renders a specific message (with reset time for rate limits).
+
+`request()` sends every GET through `lib/githubScheduler.ts`. Identical concurrent requests (same URL, token and ETag) share one network call, and it is cancelled only when every caller has aborted. At most 5 requests are in flight; the rest queue. A secondary (burst) limit that comes with `Retry-After` is retried once after at most 10 s, holding its slot so queued requests back off too. The primary limit is never retried, and React Query never retries `rate_limited`, so retries don't stack. The scheduler keeps nothing after a request settles.
+
+When a signed-in user asks for the same URL again, `request()` sends the ETag of the last response (`lib/validatorCache.ts`, in memory and sessionStorage). If GitHub answers 304, the remembered response is used and the request doesn't count against the rate limit.
 
 ### Repo Buddy
 ```mermaid
@@ -250,3 +260,6 @@ When changing external resources or browser integrations, review the CSP directi
 
 ### My contributions
 `/contributions/:user` calls `fetchContributions`: a search for `is:pr author:X -user:X is:merged` (latest 100), a count of open PRs, and one repository search with `repo:` qualifiers for metadata (stars, language, topics) of the top 20 repos. `lib/contributions.ts` credits each PR to programs ([D-011](./Decisions.md#d-011--infer-program-credits-from-labels-topics-and-organizations)) and builds the summary and Markdown export.
+
+### Issue & PR analytics
+The profile page's "Issues & pull requests" panel calls `fetchCollaboration`: one search for the PRs a user opened, one for their issues (latest 100 each) and one count of PRs they reviewed for others. If a page doesn't hold everything, two one-item searches per kind get exact open and merged/completed counts, so a profile costs 3 to 7 search requests. `lib/collaboration.ts` derives the rest: totals and rates are exact, while median times, outside projects and the monthly chart use the latest 100 items, and the panel says so. Months that sample doesn't fully cover are left out of the chart. Organizations are skipped because they can't open PRs or issues.
