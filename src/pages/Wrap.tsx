@@ -38,7 +38,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient } from "../lib/authClient";
 import { formatNumber } from "../lib/format";
 import { absoluteUrl, navigate } from "../lib/router";
-import { WrapMusic } from "../lib/wrapMusic";
+import { WrapMusic, type Energy } from "../lib/wrapMusic";
 import { wrapShareTexts } from "../lib/wrapShare";
 import { defaultWrapYear, fetchWrap, MONTHS, WEEKDAYS, type ArchetypeId, type Wrap } from "../lib/wrap";
 import { useGithubToken } from "../stores/auth";
@@ -550,6 +550,22 @@ function XLogo() {
 
 /* ---------------------------------------------------------------- story player */
 
+/** How full the music is on each slide: calm intro, building middle, full on the big moments. */
+const SLIDE_ENERGY: Record<string, Energy> = {
+  intro: 0,
+  quiet: 1,
+  total: 1,
+  calendar: 1,
+  streak: 3,
+  months: 2,
+  repos: 2,
+  languages: 2,
+  collab: 2,
+  badges: 3,
+  twin: 2,
+  archetype: 3,
+};
+
 /** How long each slide stays before moving on by itself, in ms. */
 const SLIDE_MS = 6500;
 const HOLD_MS = 180;
@@ -638,6 +654,19 @@ function Story({ w, extras, onDone }: { w: Wrap; extras: WrapExtras; onDone: () 
     else music.resume();
   }, [hidden, music]);
   useEffect(() => music.setMuted(muted), [muted, music]);
+
+  // The music follows the story: more layers on the big slides, a whoosh between slides, a reveal for the developer type.
+  const slideKey = slides[i]?.key;
+  const firstSlide = useRef(true);
+  useEffect(() => {
+    if (!slideKey) return;
+    music.setEnergy(SLIDE_ENERGY[slideKey] ?? 1);
+    if (firstSlide.current) {
+      firstSlide.current = false;
+      return;
+    }
+    music.cue(slideKey === "archetype" ? "reveal" : "whoosh");
+  }, [slideKey, music]);
 
   const slide = slides[i];
   const running = started && !paused && !held && !hidden;

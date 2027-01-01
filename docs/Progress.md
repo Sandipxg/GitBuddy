@@ -1,5 +1,9 @@
 # Progress
 
+## 2027-01-01 — Wrap music that follows the story
+- New music engine (T-060, `src/lib/wrapMusic.ts`): an original loop (C–Am–F–G, 120 bpm) with a melody hook, bouncy octave bass, detuned pads, claps, hats and shaker, a dotted-eighth echo and a compressor. Four energy levels follow the story: calm pad and arpeggio on the intro, the groove from the first numbers, the hook in the middle, and full energy with sparkle on the fire streak, the badges and the developer type. A soft whoosh plays between slides; the developer-type reveal gets a rising sweep, a crash and a bright chord.
+- `render()` renders the music offline, used to make listening previews.
+
 ## 2027-01-01 — Shorter share invitation
 - The pre-written LinkedIn / copy post now ends with "Curious what your year looks like? Get your own GitHub Wrap 👇" (no sign-in instructions), then the link and hashtags (T-059).
 
