@@ -1,5 +1,8 @@
 # Progress
 
+## 2027-01-01 — "Working with others" about people
+- The collaboration card (T-056) keeps its numbers but now looks like a community: you in the middle of a network, linked by moving dashed lines to the avatars of the people and organizations your pull requests landed in (friendly paper people fill the empty seats), a merge-rate sticker, the PR / review / issue counters, and a crowd of paper people cheering and waving along the bottom. Carousel pages keep the footer readable on a paper label.
+
 ## 2027-01-01 — Richer Wrap cards; GitBuddy rank, badges and "Your GitBuddy"
 - **Where your commits went** (T-055): the top 3 repositories with commit counts and a bar each, plus **Started this year**: the repositories created in the year with their stars (up to 3, then "+N more").
 - **Language of the year**: an animated donut of the language split with the top language's share in the middle, the language name large, and a legend.
