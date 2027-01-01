@@ -1,5 +1,10 @@
 # Progress
 
+## 2027-01-01 — Sharing after the story
+- The "Share it" slide is gone (T-057): the story ends on the developer type. When the last slide finishes (or you tap past it), the story closes and the page shows "That was your 2026 🎁": the Wrap card with **Watch again**, and **Post on LinkedIn**, **LinkedIn carousel (PDF)**, **Post on X**, **Copy link** and **Download image**, plus the pre-written post with **Copy text**.
+- Pre-written posts (`src/lib/wrapShare.ts`): the year's highlights (contributions and active days, longest streak, busiest month, top language, merged PRs, developer type), then "Curious what your year looks like? Open the link, sign in with GitHub and get your own GitHub Wrap in seconds 👇", the link and hashtags. A short version fits X's limit; someone else's wrap is written as "@login's". The shared link leaves out `?year=` for the default year.
+- The LinkedIn carousel still ends with the summary card page.
+
 ## 2027-01-01 — "Working with others" about people
 - The collaboration card (T-056) keeps its numbers but now looks like a community: you in the middle of a network, linked by moving dashed lines to the avatars of the people and organizations your pull requests landed in (friendly paper people fill the empty seats), a merge-rate sticker, the PR / review / issue counters, and a crowd of paper people cheering and waving along the bottom. Carousel pages keep the footer readable on a paper label.
 
