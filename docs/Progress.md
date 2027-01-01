@@ -1,5 +1,9 @@
 # Progress
 
+## 2027-01-01 — One LinkedIn button
+- The share section has a single **Share on LinkedIn** button (T-062): it opens LinkedIn's share window with the Wrap link (shown with its multi-page preview card) and copies the pre-written post to the clipboard, with a note to paste it above the link. LinkedIn doesn't accept pre-filled text from websites, so one paste is the shortest path.
+- The LinkedIn carousel (PDF) and Download PDF are removed, with the PDF-making code and the summary card it used. Post on X and Copy link stay.
+
 ## 2027-01-01 — LinkedIn sharing that works
 - **Post link on LinkedIn** (T-061) now opens LinkedIn's official share dialog (`/sharing/share-offsite/?url=`) with the Wrap link, whose preview is the multi-page image, and copies the post text to the clipboard at the same time. The old prefilled-text feed link was unreliable.
 - **LinkedIn carousel** is two steps: *Make LinkedIn carousel* builds the PDF, then *Share carousel to LinkedIn* opens the device share sheet with the PDF attached and the post text (phones and browsers that share files; pick LinkedIn). Elsewhere, *Open LinkedIn with the carousel* downloads the PDF, copies the text, opens LinkedIn and says how to add the PDF (More → Add a document). A Download PDF button appears once it's made. Two clicks because browsers only open share sheets and tabs right after a click.
