@@ -236,6 +236,19 @@ function shouldRetarget(pr, config) {
   return pr.base?.ref === pr.base?.repo?.default_branch && pr.base.ref !== target;
 }
 
+// SWoC scores a pull request by the labels on the PR itself, so a PR linked to a SWoC issue needs the
+// issue's SWoC label and difficulty labels. Returns the ones the PR is missing.
+const DIFFICULTY_LABEL = /^(Easy|Medium|Hard|difficulty: (easy|medium|hard))$/;
+function swocLabelsToCopy(prLabels, issueLabelSets, swocLabel) {
+  const have = new Set(prLabels);
+  const add = new Set();
+  for (const labels of issueLabelSets) {
+    if (!labels.includes(swocLabel)) continue;
+    for (const l of labels) if ((l === swocLabel || DIFFICULTY_LABEL.test(l)) && !have.has(l)) add.add(l);
+  }
+  return [...add];
+}
+
 function readJson(file) {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -274,5 +287,6 @@ module.exports = {
   shouldReply,
   contributionBranch,
   shouldRetarget,
+  swocLabelsToCopy,
   cleanPosted,
 };

@@ -28,6 +28,25 @@ module.exports = async ({ github, context, core }) => {
   const author = pr.user.login;
   if (pr.user.type === "Bot") return;
 
+  // SWoC counts a PR by its own labels: copy the linked issue's SWoC and difficulty labels onto it.
+  const swocLabel = config.swoc?.label;
+  if (swocLabel) {
+    const issueLabelSets = [];
+    for (const n of L.linkedIssues(pr.body)) {
+      try {
+        const { data: issue } = await github.rest.issues.get({ ...repo, issue_number: n });
+        if (!issue.pull_request) issueLabelSets.push(issue.labels.map((l) => (typeof l === "string" ? l : l.name)));
+      } catch {
+        /* missing issue: nothing to copy */
+      }
+    }
+    const add = L.swocLabelsToCopy(pr.labels.map((l) => l.name), issueLabelSets, swocLabel);
+    if (add.length) {
+      await github.rest.issues.addLabels({ ...repo, issue_number: pr.number, labels: add });
+      core.info(`#${pr.number}: copied ${add.join(", ")} from the linked issue`);
+    }
+  }
+
   // Welcome first-time contributors once.
   const existing = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: pr.number, per_page: 100 });
   const welcomed = existing.some((c) => L.isTrusted(c) && L.parseMarker(c.body, "welcome"));
