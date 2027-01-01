@@ -117,3 +117,13 @@ test("contributors' PRs against main move to the contribution branch; the owner'
   assert.equal(L.contributionBranch({}, "main"), "main");
   assert.equal(L.contributionBranch(config, "main"), "Contributors-branch");
 });
+
+test("copies a SWoC issue's SWoC and difficulty labels onto its PR", () => {
+  const issue = ["enhancement", "difficulty: hard", "SWoC27", "Hard", "area: infra"];
+  assert.deepEqual(L.swocLabelsToCopy(["SWoC27", "testing"], [issue], "SWoC27").sort(), ["Hard", "difficulty: hard"]);
+  assert.deepEqual(L.swocLabelsToCopy([], [issue], "SWoC27").sort(), ["Hard", "SWoC27", "difficulty: hard"]);
+  assert.deepEqual(L.swocLabelsToCopy(["SWoC27", "Hard", "difficulty: hard"], [issue], "SWoC27"), []);
+  // Only SWoC issues count, and nothing else is copied.
+  assert.deepEqual(L.swocLabelsToCopy([], [["difficulty: easy", "good first issue"]], "SWoC27"), []);
+  assert.deepEqual(L.swocLabelsToCopy([], [[]], "SWoC27"), []);
+});
