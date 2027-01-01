@@ -7,9 +7,7 @@ import {
   Bug,
   Calendar,
   Check,
-  Copy,
   Crown,
-  Download,
   Gift,
   Loader2,
   Moon,
@@ -368,15 +366,6 @@ function SummaryCard({ w, cardRef }: { w: Wrap; cardRef: RefObject<HTMLDivElemen
   );
 }
 
-async function downloadCard(el: HTMLElement | null, name: string) {
-  if (!el) throw new Error("nothing to save");
-  const { toPng } = await import("html-to-image");
-  const url = await toPng(el, { pixelRatio: 2, cacheBust: true });
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-}
 
 /* ---------------------------------------------------------------- LinkedIn carousel */
 
@@ -433,28 +422,56 @@ function CarouselExport({ w, extras, onDone }: { w: Wrap; extras: WrapExtras; on
   return createPortal(
     <div className="wrap-export-host" ref={host} aria-hidden>
       {slides.map((sl, n) => (
-        <div key={sl.key} className={`wrap-story wrap-story--${sl.key} wrap-export`}>
-          <div className="wrap-bgwrap">
-            <Backdrop kind={sl.deco} sticker={sl.sticker} salt={n + 1} />
-          </div>
-          <div className="wrap-progress">
-            {slides.map((x, m) => (
-              <span key={x.key} className={m <= n ? "is-done" : ""} />
-            ))}
-          </div>
-          <div className="wrap-stage">
-            <div className="wrap-slide">{sl.body}</div>
-          </div>
-          <div className="wrap-export__foot">
-            <WrapBrand />
-            <span>
-              @{w.login} · GitHub Wrap {w.year} · {n + 1}/{slides.length}
-            </span>
-          </div>
-        </div>
+        <ExportPage key={sl.key} w={w} slide={sl} n={n} count={slides.length} />
       ))}
     </div>,
     document.body,
+  );
+}
+
+/** One page of the LinkedIn carousel (540×675, no animation); also the page previews after the story. */
+function ExportPage({ w, slide, n, count }: { w: Wrap; slide: Slide; n: number; count: number }) {
+  return (
+    <div className={`wrap-story wrap-story--${slide.key} wrap-export`}>
+      <div className="wrap-bgwrap">
+        <Backdrop kind={slide.deco} sticker={slide.sticker} salt={n + 1} />
+      </div>
+      <div className="wrap-progress">
+        {Array.from({ length: count }, (_, m) => (
+          <span key={m} className={m <= n ? "is-done" : ""} />
+        ))}
+      </div>
+      <div className="wrap-stage">
+        <div className="wrap-slide">{slide.body}</div>
+      </div>
+      <div className="wrap-export__foot">
+        <WrapBrand />
+        <span>
+          @{w.login} · GitHub Wrap {w.year} · {n + 1}/{count}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** A fanned stack of real pages from the Wrap, so it's clear it is a story of many pages. */
+function PagesPreview({ w, extras }: { w: Wrap; extras: WrapExtras }) {
+  const slides = useMemo(() => buildSlides(w, extras, null, true), [w, extras]);
+  const pick = ["total", "streak", "months", "archetype"]
+    .map((k) => slides.findIndex((s) => s.key === k))
+    .filter((i) => i >= 0);
+  const pages = pick.length >= 3 ? pick : slides.slice(0, 4).map((_, i) => i);
+  return (
+    <div className="wrap-pages" aria-label={`Preview: ${pages.length} of ${slides.length} pages of the Wrap`} role="img">
+      {pages.map((idx, k) => (
+        <span key={slides[idx].key} className={`wrap-pages__page wrap-pages__page--${k}`}>
+          <ExportPage w={w} slide={slides[idx]} n={idx} count={slides.length} />
+        </span>
+      ))}
+      <span className="wrap-pages__count">
+        <b>{slides.length}</b> pages
+      </span>
+    </div>
   );
 }
 
@@ -468,10 +485,7 @@ function LinkedInLogo() {
 
 /** After the story: the Wrap card and every way to share it, on the page. */
 function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; own: boolean; onReplay: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [saving, setSaving] = useState<"idle" | "busy" | "done" | "failed">("idle");
   const [carousel, setCarousel] = useState<"idle" | "busy" | "ready" | "failed">("idle");
-  const [copied, setCopied] = useState(false);
   const onCarouselDone = useCallback((ok: boolean) => setCarousel(ok ? "ready" : "failed"), []);
   const url = absoluteUrl({ name: "wrap", username: w.login, year: w.year === defaultWrapYear() ? undefined : w.year });
   const texts = wrapShareTexts(w, url, own);
@@ -490,7 +504,7 @@ function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; o
       </div>
       <div className="wrap-done__grid">
         <div className="wrap-done__card">
-          <SummaryCard w={w} cardRef={ref} />
+          <PagesPreview w={w} extras={extras} />
           <button type="button" className="pdf-export-btn" onClick={onReplay}>
             <RotateCcw size={15} aria-hidden /> Watch again
           </button>
@@ -509,21 +523,6 @@ function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; o
               <XLogo /> Post on X
             </a>
             <ShareButton url={url} title={`@${w.login}'s ${w.year} GitHub Wrap`} label="Copy link" />
-            <button
-              type="button"
-              className="btn wrap-share"
-              disabled={saving === "busy"}
-              onClick={() => {
-                setSaving("busy");
-                downloadCard(ref.current, `github-wrap-${w.year}-${w.login}.png`).then(
-                  () => setSaving("done"),
-                  () => setSaving("failed"),
-                );
-              }}
-            >
-              {saving === "busy" ? <Loader2 className="spin" size={16} aria-hidden /> : saving === "done" ? <Check size={16} aria-hidden /> : <Download size={16} aria-hidden />}
-              {saving === "done" ? "Image saved" : "Download image"}
-            </button>
           </div>
           {carousel === "busy" && <CarouselExport w={w} extras={extras} onDone={onCarouselDone} />}
           {carousel === "ready" && (
@@ -531,29 +530,10 @@ function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; o
               <Check size={15} aria-hidden /> Carousel PDF downloaded. Click <b>Post on LinkedIn</b>, choose <b>Add a document</b> and pick the PDF.
             </p>
           )}
-          {carousel === "failed" && <p className="wrap-done__note">Couldn't make the carousel in this browser. Download the image instead.</p>}
-          {saving === "failed" && <p className="wrap-done__note">Couldn't save the image in this browser. Take a screenshot of the card instead.</p>}
-          <div className="wrap-done__post">
-            <div className="wrap-done__posthead">
-              <b>Your post</b>
-              <button
-                type="button"
-                className="pdf-export-btn"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(texts.long).then(
-                    () => {
-                      setCopied(true);
-                      window.setTimeout(() => setCopied(false), 2000);
-                    },
-                    () => undefined,
-                  );
-                }}
-              >
-                {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {copied ? "Copied" : "Copy text"}
-              </button>
-            </div>
-            <pre>{texts.long}</pre>
-          </div>
+          {carousel === "failed" && <p className="wrap-done__note">Couldn't make the carousel in this browser. Post the link instead.</p>}
+          <p className="wrap-done__hint">
+            The post is written for you: your highlights and an invitation for others to open the link, sign in with GitHub and get their own Wrap.
+          </p>
         </div>
       </div>
     </section>

@@ -2025,3 +2025,61 @@
   box-shadow: 0 4px 0 var(--wx-ink);
   font-weight: 800;
 }
+
+/* After the story: a fanned stack of real pages (T-058) */
+.wrap-pages {
+  --scale: 0.34;
+  --step: 56px;
+  position: relative;
+  width: calc(540px * var(--scale) + var(--step) * 3 + 20px);
+  max-width: 100%;
+  height: calc(675px * var(--scale) + 3.2rem);
+}
+.wrap-pages__page {
+  position: absolute;
+  top: 1.2rem;
+  left: 0;
+  width: 540px;
+  height: 675px;
+  transform-origin: 0 0;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.2);
+}
+.wrap-pages__page .wrap-export {
+  border: 3px solid #141418;
+  border-radius: 22px;
+  box-shadow: 10px 10px 0 #141418;
+}
+.wrap-pages__page--0 { transform: translate(0, 18px) rotate(-7deg) scale(var(--scale)); }
+.wrap-pages__page--1 { transform: translate(calc(var(--step) * 1), 4px) rotate(-2.5deg) scale(var(--scale)); }
+.wrap-pages__page--2 { transform: translate(calc(var(--step) * 2), 6px) rotate(2.5deg) scale(var(--scale)); }
+.wrap-pages__page--3 { transform: translate(calc(var(--step) * 3), 20px) rotate(7deg) scale(var(--scale)); }
+.wrap-pages:hover .wrap-pages__page--0 { transform: translate(-8px, 14px) rotate(-10deg) scale(var(--scale)); }
+.wrap-pages:hover .wrap-pages__page--3 { transform: translate(calc(var(--step) * 3 + 8px), 16px) rotate(10deg) scale(var(--scale)); }
+.wrap-pages__count {
+  position: absolute;
+  right: -0.4rem;
+  top: 0;
+  z-index: 5;
+  padding: 0.25rem 0.65rem;
+  border: 2.5px solid #141418;
+  border-radius: 999px;
+  background: #ffd84a;
+  box-shadow: 3px 3px 0 #141418;
+  font-weight: 800;
+  font-size: 0.85rem;
+  transform: rotate(6deg);
+}
+.wrap-pages__count b {
+  font-family: var(--font-display);
+}
+.wrap-done__hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #4a4a55;
+}
+@media (max-width: 480px) {
+  .wrap-pages {
+    --scale: 0.29;
+    --step: 44px;
+  }
+}
