@@ -118,10 +118,16 @@ export default function ExportPdfButton({
         body{margin:0;background:#eef1f6;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:16px;box-sizing:border-box}
         img{max-width:100%;height:auto;border-radius:10px;box-shadow:0 8px 40px rgba(15,23,42,.12);background:#fafbfc}
       </style></head><body>
-      <img src="${previewUrl}" alt="" onload="window.print()"/>
+      <img id="print-preview" alt=""/>
       </body></html>`
     );
     w.document.close();
+
+    const image = w.document.getElementById("print-preview") as HTMLImageElement | null;
+    if (image) {
+      image.addEventListener("load", () => w.print(), { once: true });
+      image.src = previewUrl;
+    }
   }
 
   const capturing = previewCapturing && !previewUrl;

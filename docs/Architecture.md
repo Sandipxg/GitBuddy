@@ -246,6 +246,18 @@ Average of four rates: original (not a fork), described, licensed, has a homepag
 - Secrets are server-only env vars; `.env` is git-ignored and `.env.example` holds names only.
 - Leaderboard: reading is public; a rank check needs a GitHub session and always ranks the signed-in account (`sessionLogin`), never a typed username. The server reads activity from GitHub with the user's own token (Bearer header, checked against the session, never stored) and computes the score itself. Limits: 3 checks per account per 24 h; more than 10 checks in 10 min or 30 in 24 h from one IP blocks it for 24 h (blocked IPs can still read). IPs are stored only as `sha256(LEADERBOARD_SALT + ip)`. Organizations can't join (GraphQL `user` doesn't resolve them). All SQL is parameterised.
 
+### HTTP security headers
+
+Vercel applies the following security headers to all routes through the `/(.*)` headers rule:
+- `Content-Security-Policy` restricts scripts to the same origin, permits inline styles required by the application's React components, and allows the external GitHub API, contribution API, and GitHub avatar hosts used by the application. It does not allow `unsafe-eval`.
+- `Strict-Transport-Security` enables HTTPS-only access with a one-year max age and `includeSubDomains`.
+- `X-Content-Type-Options: nosniff` prevents MIME-type sniffing.
+- `Referrer-Policy: strict-origin-when-cross-origin` limits referrer information sent to other origins.
+- `Permissions-Policy` disables camera, microphone, and geolocation access.
+- The CSP also restricts framing with `frame-ancestors 'none'`, limits form submissions to the same origin and GitHub, and blocks plugin content with `object-src 'none'`.
+
+When changing external resources or browser integrations, review the CSP directives and update the allowlist only for required origins. Keep `unsafe-eval` disallowed.
+
 ### My contributions
 `/contributions/:user` calls `fetchContributions`: a search for `is:pr author:X -user:X is:merged` (latest 100), a count of open PRs, and one repository search with `repo:` qualifiers for metadata (stars, language, topics) of the top 20 repos. `lib/contributions.ts` credits each PR to programs ([D-011](./Decisions.md#d-011--infer-program-credits-from-labels-topics-and-organizations)) and builds the summary and Markdown export.
 
