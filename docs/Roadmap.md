@@ -18,6 +18,11 @@ This roadmap outlines the planned enhancements and future directions for the **G
 * [x] Comparison skill-shape radar and language overlap.
 * [x] Design-system UI refresh with light/dark themes and mobile layouts.
 * [x] **Repo Buddy**: repository analytics, beginner-friendliness verdict, first-contribution guide and project discovery.
+* [x] **Live leaderboard**: ranks developers by GitBuddy Pulse, with leagues and badges.
+* [x] **My Profile**: your Pulse breakdown and badge progress, plus a shareable rank card you can customize.
+* [x] **Docs page**: how Pulse, leagues, titles and badges work.
+* [x] **Command palette**: press Ctrl/⌘ K to jump to tools and recent searches.
+* [x] **Profile issue & PR analytics**: merge and resolution rates, time to merge, reviews given and a monthly trend.
 
 ---
 
@@ -32,4 +37,4 @@ This roadmap outlines the planned enhancements and future directions for the **G
 ## Phase 3: Advanced Exporters & Team Features (Long-Term)
 
 * [ ] **PDF Template Customization**: Introduce a PDF settings builder allowing users to choose print layouts (one-page resume style vs. multi-page report style).
-* [ ] **Browser Extension**: Build a companion browser extension that adds a "GPA Dashboard" shortcut button directly to GitHub user profiles.
+* [ ] **Browser Extension**: Build a companion browser extension that adds a "GitBuddy" shortcut button directly to GitHub user profiles.

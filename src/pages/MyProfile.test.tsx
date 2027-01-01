@@ -17,13 +17,22 @@ const renderPage = () =>
   );
 
 describe("MyProfile", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it("shows the card, rank, Pulse and every badge", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-28T03:00:00Z"));
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [me], total: 140, me }))));
     renderPage();
     expect(await screen.findByRole("img", { name: /GitBuddy card for @Octocat: number 1/ })).toHaveAttribute("src", "/api/card?user=Octocat");
     expect(screen.getByText("of 140 on the board")).toBeInTheDocument();
+    const updated = screen.getByText("Updated");
+    const time = screen.getByText("3 hours ago");
+    expect(updated).toContainElement(time);
+    expect(time).toHaveAttribute("datetime", "2026-12-28T00:00:00.000Z");
+    expect(time).toHaveAttribute("title", new Date(me.lastCheckedAt).toLocaleString());
     expect(screen.getByRole("button", { name: /Download PNG/ })).toBeInTheDocument();
     // Shares point at the card page, whose link preview is the card.
     expect(screen.getByRole("link", { name: "Post on X" }).getAttribute("href")).toContain(encodeURIComponent("https://gitbuddy-project.vercel.app/card/Octocat"));
@@ -42,5 +51,6 @@ describe("MyProfile", () => {
     renderPage();
     expect(await screen.findByText("You're not on the board yet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Check my rank" })).toBeEnabled();
+    expect(screen.queryByText("Updated")).not.toBeInTheDocument();
   });
 });

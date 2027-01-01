@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, useId } from "react";
 import BadgeDetails from "./BadgeDetails";
 import { useBadgeDialog } from "./badgeDialog";
 import { ArrowDown, ArrowUp, Check } from "lucide-react";
@@ -88,6 +88,16 @@ export function AddToGitHubButton({ login, theme }: { login: string; theme: "dar
   );
 }
 
+function progressProps(label: string, percent: number) {
+  return {
+    role: "progressbar",
+    "aria-label": label,
+    "aria-valuemin": 0,
+    "aria-valuemax": 100,
+    "aria-valuenow": Math.max(0, Math.min(100, Math.round(percent))),
+  };
+}
+
 export function LevelBar({ entry }: { entry: RankedEntry }) {
   const from = contributionsForLevel(entry.level);
   const to = contributionsForLevel(entry.level + 1);
@@ -103,7 +113,7 @@ export function LevelBar({ entry }: { entry: RankedEntry }) {
           {formatNumber(Math.max(0, to - entry.contributions))} contributions to level {entry.level + 1}
         </span>
       </div>
-      <span className="lb-bar" role="presentation">
+      <span className="lb-bar" {...progressProps(`Level ${entry.level} progress`, pct)}>
         <i style={{ width: `${pct}%` }} />
       </span>
       {nextTitle && (
@@ -139,7 +149,7 @@ export function PulseCard({ entry }: { entry: RankedEntry }) {
           {LEAGUE_LABELS[entry.league]} league
         </span>
       </div>
-      <span className="lb-bar lb-bar--league" role="presentation" style={{ "--lg": color } as CSSProperties}>
+      <span className="lb-bar lb-bar--league" {...progressProps(next ? `Progress to ${LEAGUE_LABELS[next.league]} league` : "Top league progress", leaguePct)} style={{ "--lg": color } as CSSProperties}>
         <i style={{ width: `${Math.max(2, Math.min(100, leaguePct))}%` }} />
       </span>
       <small className="lb-pulse__next">
@@ -158,7 +168,7 @@ export function PulseCard({ entry }: { entry: RankedEntry }) {
               {p.label}
               <small>{partValue(p.label, p.value)}</small>
             </span>
-            <span className="lb-bar" role="presentation">
+            <span className="lb-bar" {...progressProps(`Pulse: ${p.label}`, p.points > 0 ? (p.earned / p.points) * 100 : 0)}>
               <i style={{ width: `${(p.earned / p.points) * 100}%` }} />
             </span>
             <span className="lb-parts__pts">
@@ -177,6 +187,7 @@ export function BadgeGrid({ entry, size = 46, className = "" }: { entry: RankedE
   const earned = progress?.filter((p) => p.earned).length ?? 0;
   const dialog = useBadgeDialog<BadgeId>();
   const shown = progress?.find((p) => p.family.id === dialog.target)?.earned ?? undefined;
+  const uid = useId();
   return (
     <div className={`lb-bgrid ${className}`.trim()}>
       <h3>
@@ -195,13 +206,14 @@ export function BadgeGrid({ entry, size = 46, className = "" }: { entry: RankedE
                 type="button"
                 data-trigger={`grid-${f.id}`}
                 aria-haspopup="dialog"
+                aria-describedby={p?.next ? `${uid}-${f.id}` : undefined}
                 aria-label={`${b ? tip : `${f.name}. ${progress ? tip : f.how}`}, details`}
                 onClick={(e) => dialog.open(f.id, e.currentTarget)}
               >
                 <Medal id={f.id} icon={f.icon} tier={b?.tier ?? 1} locked={!b} size={size} />
                 <span className="lb-bgrid__text">
                   <strong>{b ? b.label : f.name}</strong>
-                  <small>
+                  <small id={`${uid}-${f.id}`}>
                     {p?.next
                       ? f.lowerIsBetter
                         ? `Reach the top ${p.next.threshold} for ${TIER_NAMES[p.next.tier]}`
@@ -213,7 +225,7 @@ export function BadgeGrid({ entry, size = 46, className = "" }: { entry: RankedE
                           : `Bronze at ${f.label(f.thresholds[0])}`}
                   </small>
                   {p?.next && (
-                    <span className="lb-bar lb-bar--thin" role="presentation">
+                    <span className="lb-bar lb-bar--thin" {...progressProps(`${f.name} progress to ${TIER_NAMES[p.next.tier]}`, p.progress * 100)}>
                       <i style={{ width: `${p.progress * 100}%` }} />
                     </span>
                   )}

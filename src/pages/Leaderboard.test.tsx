@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { LevelBar } from "../components/leaderboard/RankParts";
 import { LEAGUE_LABELS, LEAGUES, TIER_NAMES, type RankedEntry } from "../lib/leaderboard";
 import LeaderboardPage from "./Leaderboard";
 
@@ -30,6 +31,15 @@ const entry = (over: Partial<RankedEntry>) => ({
   activeWeeks: 1,
   badges: [{ id: "on-fire", tier: 1, label: "On fire: 3 days", description: "", icon: "zap" }],
   ...over,
+});
+
+it("announces rounded level progress with its name and range", () => {
+  render(<LevelBar entry={entry({}) as RankedEntry} />);
+  const bar = screen.getByRole("progressbar", { name: "Level 12 progress" });
+  expect(bar.getAttribute("aria-valuemin")).toBe("0");
+  expect(bar.getAttribute("aria-valuemax")).toBe("100");
+  // Level 12 spans 1210 to 1440 contributions. 1300 is 39.13% through it.
+  expect(bar.getAttribute("aria-valuenow")).toBe("39");
 });
 
 describe("LeaderboardPage", () => {
