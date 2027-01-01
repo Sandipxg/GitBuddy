@@ -1,5 +1,10 @@
 # Progress
 
+## 2027-01-01 — LinkedIn sharing that works
+- **Post link on LinkedIn** (T-061) now opens LinkedIn's official share dialog (`/sharing/share-offsite/?url=`) with the Wrap link, whose preview is the multi-page image, and copies the post text to the clipboard at the same time. The old prefilled-text feed link was unreliable.
+- **LinkedIn carousel** is two steps: *Make LinkedIn carousel* builds the PDF, then *Share carousel to LinkedIn* opens the device share sheet with the PDF attached and the post text (phones and browsers that share files; pick LinkedIn). Elsewhere, *Open LinkedIn with the carousel* downloads the PDF, copies the text, opens LinkedIn and says how to add the PDF (More → Add a document). A Download PDF button appears once it's made. Two clicks because browsers only open share sheets and tabs right after a click.
+- LinkedIn offers websites no way to attach a file to a post directly (only its partner API), so the share sheet is the way to get the PDF attached (D-032).
+
 ## 2027-01-01 — Wrap music that follows the story
 - New music engine (T-060, `src/lib/wrapMusic.ts`): an original loop (C–Am–F–G, 120 bpm) with a melody hook, bouncy octave bass, detuned pads, claps, hats and shaker, a dotted-eighth echo and a compressor. Four energy levels follow the story: calm pad and arpeggio on the intro, the groove from the first numbers, the hook in the middle, and full energy with sparkle on the fire streak, the badges and the developer type. A soft whoosh plays between slides; the developer-type reveal gets a rising sweep, a crash and a bright chord.
 - `render()` renders the music offline, used to make listening previews.
