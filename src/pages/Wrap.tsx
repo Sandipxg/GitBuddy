@@ -15,15 +15,21 @@ import {
   GitMerge,
   Loader2,
   Moon,
+  Pause,
+  Play,
   Rocket,
   RotateCcw,
   Search,
   Telescope,
+  Volume2,
+  VolumeX,
   Wrench,
   Zap,
   type LucideIcon,
 } from "lucide-react";
 import AnimatedValue from "../components/AnimatedValue";
+import Backdrop, { type DecoKind } from "../components/wrap/Backdrop";
+import Buddy, { type BuddySpot } from "../components/wrap/Buddy";
 import ErrorState from "../components/ErrorState";
 import SearchBar from "../components/SearchBar";
 import ShareButton from "../components/ShareButton";
@@ -32,6 +38,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient } from "../lib/authClient";
 import { formatNumber } from "../lib/format";
 import { absoluteUrl, navigate } from "../lib/router";
+import { WrapMusic } from "../lib/wrapMusic";
 import { defaultWrapYear, fetchWrap, MONTHS, WEEKDAYS, type ArchetypeId, type Wrap } from "../lib/wrap";
 import { useGithubToken } from "../stores/auth";
 import { usePdfCapture } from "../stores/pdfCapture";
@@ -110,12 +117,49 @@ interface Slide {
   key: string;
   tone: "brand" | "blue" | "purple" | "green" | "pink" | "ink";
   body: ReactNode;
+  deco: DecoKind;
+  buddy: BuddySpot;
 }
 
-function buildSlides(w: Wrap, summary: ReactNode, forExport = false): Slide[] {
+type SlideDraft = Omit<Slide, "deco" | "buddy">;
+
+/** Where Bit stands, what it does and says, and the moving background, per slide. */
+function slideMeta(key: string, w: Wrap): Pick<Slide, "deco" | "buddy"> {
+  const lang = w.languages[0]?.name;
+  switch (key) {
+    case "intro":
+      return { deco: "squares", buddy: { pose: "wave", x: 74, y: 76, say: `Hey @${w.login}!` } };
+    case "quiet":
+      return { deco: "stars", buddy: { pose: "sleep", x: 72, y: 74, say: "Next year's ours." } };
+    case "total":
+      return { deco: "rays", buddy: { pose: "cheer", x: 72, y: 13, say: `Whoa, ${formatNumber(w.total)}!` } };
+    case "calendar":
+      return { deco: "squares", buddy: { pose: "think", x: 74, y: 70, say: w.activeDays >= w.daysInYear / 2 ? "You never stop!" : "Nice rhythm." } };
+    case "streak":
+      return { deco: "embers", buddy: { pose: "dance", x: 4, y: 13, say: `${w.longestStreak} in a row!` } };
+    case "months":
+      return { deco: "stars", buddy: { pose: "point", x: 72, y: 13, say: `${MONTHS[w.busiestMonth]} was wild!` } };
+    case "repos":
+      return { deco: "squares", buddy: { pose: "think", x: 74, y: 72, say: "Good taste." } };
+    case "languages":
+      return { deco: "orbits", buddy: { pose: "dance", x: 72, y: 13, say: lang ? `${lang} forever!` : "Polyglot!" } };
+    case "collab":
+      return { deco: "stars", buddy: { pose: "wave", x: 4, y: 72, say: w.externalPrs > 0 ? "Team player!" : "Go say hi!" } };
+    case "archetype":
+      return { deco: "confetti", buddy: { pose: "cheer", x: 72, y: 72, say: "That's so you!" } };
+    default:
+      return { deco: "confetti", buddy: { pose: "wave", x: 80, y: 9 } };
+  }
+}
+
+function buildSlides(w: Wrap, summary: ReactNode, forExport = false, onPlay?: () => void): Slide[] {
+  return draftSlides(w, summary, forExport, onPlay).map((d) => ({ ...d, ...slideMeta(d.key, w) }));
+}
+
+function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: () => void): SlideDraft[] {
   const year = w.year;
   const Arch = ARCHETYPE_ICONS[w.archetype.id];
-  const slides: Slide[] = [
+  const slides: SlideDraft[] = [
     {
       key: "intro",
       tone: "ink",
@@ -128,7 +172,21 @@ function buildSlides(w: Wrap, summary: ReactNode, forExport = false): Slide[] {
             <br />
             on GitHub
           </h2>
-          <p className="wrap-lead">{w.partial ? "The year so far, " : ""}{forExport ? "wrapped up. Swipe through →" : "wrapped up in a few slides. Tap or press → to start."}</p>
+          <p className="wrap-lead">{w.partial ? "The year so far, " : ""}{forExport ? "wrapped up. Swipe through →" : "wrapped up. Sound on for the full effect."}</p>
+          {onPlay && (
+            <button
+              type="button"
+              className="wrap-play"
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onPlay();
+              }}
+            >
+              <Play size={18} aria-hidden /> Play my Wrap
+            </button>
+          )}
         </div>
       ),
     },
@@ -436,7 +494,10 @@ function CarouselExport({ w, onDone }: { w: Wrap; onDone: (ok: boolean) => void 
   return createPortal(
     <div className="wrap-export-host" ref={host} aria-hidden>
       {slides.map((sl, n) => (
-        <div key={sl.key} className={`wrap-story wrap-story--${sl.tone} wrap-export`}>
+        <div key={sl.key} className={`wrap-story wrap-story--${sl.tone} wrap-story--${sl.key} wrap-export`}>
+          <div className="wrap-bgwrap">
+            <Backdrop kind={sl.deco} />
+          </div>
           <div className="wrap-progress">
             {slides.map((x, m) => (
               <span key={x.key} className={m <= n ? "is-done" : ""} />
@@ -445,6 +506,7 @@ function CarouselExport({ w, onDone }: { w: Wrap; onDone: (ok: boolean) => void 
           <div className="wrap-stage">
             <div className="wrap-slide">{sl.body}</div>
           </div>
+          <Buddy spot={sl.buddy} animate={false} />
           <div className="wrap-export__foot">
             <span>
               @{w.login} · GitHub Wrap {w.year}
@@ -531,11 +593,62 @@ function SummarySlide({ w, onReplay }: { w: Wrap; onReplay: () => void }) {
 
 /* ---------------------------------------------------------------- story player */
 
+/** How long each slide stays before moving on by itself, in ms. */
+const SLIDE_MS = 6500;
+const HOLD_MS = 180;
+
+function useSoundPref(): [boolean, (v: boolean) => void] {
+  const [muted, setMuted] = useState(() => {
+    try {
+      return localStorage.getItem("gitbuddy:wrap-muted") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const set = useCallback((v: boolean) => {
+    setMuted(v);
+    try {
+      localStorage.setItem("gitbuddy:wrap-muted", v ? "1" : "0");
+    } catch {
+      /* private mode */
+    }
+  }, []);
+  return [muted, set];
+}
+
 function Story({ w }: { w: Wrap }) {
   const [i, setI] = useState(0);
-  const slides = useMemo(() => buildSlides(w, <SummarySlide w={w} onReplay={() => setI(0)} />), [w]);
+  const [started, setStarted] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [muted, setMuted] = useSoundPref();
+  const [music] = useState(() => new WrapMusic());
+  const holdTimer = useRef<number | undefined>(undefined);
+  const wasHold = useRef(false);
+
+  const start = useCallback(() => {
+    setStarted(true);
+    setPaused(false);
+    music.setMuted(muted);
+    music.start();
+  }, [muted, music]);
+
+  const slides = useMemo(
+    () => buildSlides(w, <SummarySlide w={w} onReplay={() => setI(0)} />, false, () => {
+      start();
+      setI(1);
+    }),
+    [w, start],
+  );
   const last = slides.length - 1;
-  const go = useCallback((d: number) => setI((cur) => Math.min(last, Math.max(0, cur + d))), [last]);
+  const go = useCallback(
+    (d: number) => {
+      if (!started) start();
+      setI((cur) => Math.min(last, Math.max(0, cur + d)));
+    },
+    [last, started, start],
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -543,47 +656,123 @@ function Story({ w }: { w: Wrap }) {
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
       if (e.key === "ArrowRight") go(1);
       if (e.key === "ArrowLeft") go(-1);
+      if (e.key === " " && started) {
+        e.preventDefault();
+        setPaused((p) => !p);
+      }
     };
+    const onVis = () => setHidden(document.hidden);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [go]);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [go, started]);
+
+  useEffect(() => () => music.stop(), [music]);
+  useEffect(() => {
+    if (hidden) music.pause();
+    else music.resume();
+  }, [hidden, music]);
+  useEffect(() => music.setMuted(muted), [muted, music]);
 
   const slide = slides[i];
+  const running = started && !paused && !held && !hidden && i < last;
+
   return (
-    <section className={`wrap-story wrap-story--${slide.tone}`} aria-roledescription="story" aria-label={`${w.year} GitHub Wrap for @${w.login}`}>
-      <div className="wrap-progress" aria-hidden>
-        {slides.map((s, n) => (
-          <span key={s.key} className={n < i ? "is-done" : n === i ? "is-on" : ""} />
-        ))}
+    <section
+      className={`wrap-story wrap-story--${slide.tone} wrap-story--${slide.key}`}
+      aria-roledescription="story"
+      aria-label={`${w.year} GitHub Wrap for @${w.login}`}
+    >
+      <AnimatePresence initial={false}>
+        <motion.div key={slide.key} className="wrap-bgwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
+          <Backdrop kind={slide.deco} />
+        </motion.div>
+      </AnimatePresence>
+      <div className="wrap-top">
+        <div className="wrap-progress" aria-hidden>
+          {slides.map((s, n) => (
+            <span key={s.key} className={n < i ? "is-done" : n === i ? "is-on" : ""}>
+              {n === i && i < last && (
+                <i
+                  key={`${i}-${started}`}
+                  style={{ animationDuration: `${SLIDE_MS}ms`, animationPlayState: running ? "running" : "paused" }}
+                  onAnimationEnd={() => setI((cur) => (cur === n ? Math.min(last, cur + 1) : cur))}
+                />
+              )}
+            </span>
+          ))}
+        </div>
+        <div className="wrap-tools">
+          <span className="wrap-tools__who">
+            <img src={w.avatarUrl} alt="" width={22} height={22} /> @{w.login} · {w.year}
+          </span>
+          {started && i < last && (
+            <button type="button" className="wrap-tool" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play" : "Pause"}>
+              {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
+            </button>
+          )}
+          <button
+            type="button"
+            className="wrap-tool"
+            onClick={() => {
+              setMuted(!muted);
+              if (muted && !started) start();
+            }}
+            aria-label={muted ? "Turn music on" : "Mute music"}
+          >
+            {muted ? <VolumeX size={16} aria-hidden /> : <Volume2 size={16} aria-hidden />}
+          </button>
+        </div>
       </div>
       <div
         className="wrap-stage"
-        onClick={(e) => {
+        onPointerDown={() => {
+          wasHold.current = false;
+          window.clearTimeout(holdTimer.current);
+          holdTimer.current = window.setTimeout(() => {
+            wasHold.current = true;
+            setHeld(true);
+          }, HOLD_MS);
+        }}
+        onPointerUp={(e) => {
+          window.clearTimeout(holdTimer.current);
+          if (wasHold.current) {
+            setHeld(false);
+            return;
+          }
           if (i === last) return;
           const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
           go(e.clientX - box.left < box.width * 0.3 ? -1 : 1);
+        }}
+        onPointerLeave={() => {
+          window.clearTimeout(holdTimer.current);
+          if (wasHold.current) setHeld(false);
         }}
       >
         <AnimatePresence mode="wait">
           <motion.div
             key={slide.key}
             className="wrap-slide"
-            initial={{ opacity: 0, y: 18, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.28 }}
+            initial={{ opacity: 0, y: 24, scale: 0.96, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: -16, scale: 1.02, filter: "blur(4px)" }}
+            transition={{ duration: 0.35 }}
             aria-live="polite"
           >
             {slide.body}
           </motion.div>
         </AnimatePresence>
       </div>
+      <Buddy spot={slide.buddy} />
       <div className="wrap-nav">
         <button type="button" className="wrap-nav__btn" onClick={() => go(-1)} disabled={i === 0} aria-label="Previous slide">
           <ArrowLeft size={18} aria-hidden />
         </button>
         <span className="wrap-nav__count">
-          {i + 1} / {slides.length}
+          {held ? "Paused" : `${i + 1} / ${slides.length}`}
         </span>
         {i < last ? (
           <>

@@ -1,5 +1,11 @@
 # Progress
 
+## 2027-01-01 — GitHub Wrap, livelier
+- Wrap slides (T-046) now have moving backgrounds: drifting colour blobs, a slow dot grid, and one scene per slide (rising contribution squares, light rays, flame embers, twinkling stars, orbiting dots, confetti). Text pops in piece by piece; the calendar cells pop in; the busiest month glows.
+- **Bit**, GitBuddy's own mascot (a contribution square with a face, not GitHub's Octocat), walks to a new spot on every slide, changes pose (wave, cheer, dance, think, point, sleep) and comments on the numbers in a speech bubble. Bit is in the LinkedIn carousel pages too.
+- **Music:** an original loop (C–G–Am–F, 116 bpm) synthesised live with the Web Audio API (`src/lib/wrapMusic.ts`), no audio files. Starts with "Play my Wrap"; mute button remembered between visits; pauses when the tab is hidden.
+- **Autoplay:** each slide stays 6.5 s with the progress bar filling, then moves on; hold on the slide (or press Space, or the pause button) to pause. Stops at the summary.
+
 ## 2027-01-01 — GitHub Wrap
 - New **GitHub Wrap** (T-045) at `/wrap` and `/wrap/<username>` (`?year=` for other years; defaults to last year, or this year in December). A year on GitHub played back as a story: total contributions, active days with the year's calendar and biggest day, longest streak and favourite weekday, busiest month, top repositories (private ones are named "A private repository"), language of the year, pull requests, reviews and issues, and a developer type (Reviewer, Open Source Explorer, Machine, Weekend Warrior, Bug Hunter, Idea Machine, Builder, or Quiet Year).
 - Tap, click or use the arrow keys to move through it; "Skip to summary" jumps to the end card, which can be downloaded as an image, shared as a link or posted to X.
