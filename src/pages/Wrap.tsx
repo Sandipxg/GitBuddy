@@ -337,8 +337,8 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** LinkedIn's official share dialog: posts the Wrap link with its preview card. */
-const linkedInShareUrl = (url: string) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
+/** LinkedIn's post composer with the text filled in; LinkedIn builds the link's preview card from the URL in the text. */
+const linkedInComposeUrl = (text: string) => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
 
 /** One story page at 540×675 without animation, for the page previews after the story. */
 function ExportPage({ w, slide, n, count }: { w: Wrap; slide: Slide; n: number; count: number }) {
@@ -405,19 +405,34 @@ function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; o
   }, []);
   const x = `https://twitter.com/intent/tweet?text=${encodeURIComponent(texts.short)}&url=${encodeURIComponent(url)}`;
 
-  /** LinkedIn's share window with the Wrap link (its preview shows the pages), and the post text on the clipboard. */
-  const shareOnLinkedIn = () => {
-    window.open(linkedInShareUrl(url), "_blank", "noopener,noreferrer");
-    void copyText(texts.long).then((ok) =>
-      setNote(
-        ok ? (
+  /**
+   * Share on LinkedIn with the whole post written in. Phones: the system share sheet (pick LinkedIn and
+   * the app opens with the post). Computers: LinkedIn's composer with the text filled in. The text is
+   * also copied, in case LinkedIn drops it.
+   */
+  const shareOnLinkedIn = async () => {
+    const mobile = window.matchMedia?.("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (mobile && typeof navigator.share === "function") {
+      try {
+        // The link stays inside the text: some apps drop the text when a separate url is passed.
+        await navigator.share({ text: texts.long });
+        setNote(
           <>
-            <Check size={15} aria-hidden /> Post text copied. Paste it into the LinkedIn post, above the link, then post.
-          </>
-        ) : (
-          "LinkedIn is open with your Wrap link. Add a few words about your year and post."
-        ),
-      ),
+            <Check size={15} aria-hidden /> Shared. If you picked LinkedIn, your post is ready in the app: just post it.
+          </>,
+        );
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return;
+      }
+    }
+    window.open(linkedInComposeUrl(texts.long), "_blank", "noopener,noreferrer");
+    const copied = await copyText(texts.long);
+    setNote(
+      <>
+        <Check size={15} aria-hidden /> LinkedIn is opening with your post written in. Just click <b>Post</b>.
+        {copied ? " (It's on your clipboard too, in case the text doesn't appear.)" : ""}
+      </>,
     );
   };
 
@@ -437,7 +452,7 @@ function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; o
         </div>
         <div className="wrap-done__share">
           <h3>Share your Wrap</h3>
-          <button type="button" className="btn btn--primary wrap-share wrap-share--in wrap-share--big" onClick={shareOnLinkedIn}>
+          <button type="button" className="btn btn--primary wrap-share wrap-share--in wrap-share--big" onClick={() => void shareOnLinkedIn()}>
             <LinkedInLogo /> Share on LinkedIn
           </button>
           <div className="wrap-done__buttons">
@@ -451,7 +466,7 @@ function WrapDone({ w, extras, own, onReplay }: { w: Wrap; extras: WrapExtras; o
               {note}
             </p>
           )}
-          <p className="wrap-done__hint">Your post is written for you and copied when you click: your highlights, an invitation for others, and the link with a preview of your Wrap.</p>
+          <p className="wrap-done__hint">Your post is written for you: your highlights, an invitation for others, and the link with a preview of your Wrap. On a phone, pick LinkedIn in the share menu to open the app.</p>
         </div>
       </div>
     </section>
