@@ -174,22 +174,10 @@
   white-space: nowrap;
   width: auto;
   min-width: fit-content;
-  padding-inline: 0.5rem;
+  padding: 0 1rem;
 }
 
-@media (max-width: 768px) {
-  .comparison-inputs {
-    grid-template-columns: 1fr;
-  }
 
-  .comparison-inputs .swap-button {
-    justify-self: center;
-  }
-
-  .comparison-inputs .search-button {
-    width: 100%;
-  }
-}
 .input-group {
   display: grid;
   gap: 0.35rem;
@@ -265,7 +253,7 @@
   padding: 0;
 }
 
-@media (max-width: 620px) {
+@media (max-width: 768px) {
   .comparison-inputs {
     grid-template-columns: 1fr;
   }
@@ -275,6 +263,9 @@
   }
   .swap-button:hover {
     transform: rotate(270deg);
+  }
+  .comparison-inputs .search-button {
+    width: 100%;
   }
 }
 
