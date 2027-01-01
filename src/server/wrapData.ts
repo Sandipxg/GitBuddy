@@ -32,11 +32,11 @@ query GitBuddyWrap($login: String!, $from: DateTime!, $to: DateTime!) {
       }
       pullRequestContributions(first: 100) {
         totalCount
-        nodes { pullRequest { merged repository { owner { login } } } }
+        nodes { pullRequest { merged repository { owner { login avatarUrl } } } }
       }
     }
     repositories(first: 100, ownerAffiliations: OWNER, isFork: false, orderBy: { field: CREATED_AT, direction: DESC }) {
-      nodes { createdAt stargazerCount }
+      nodes { name createdAt stargazerCount primaryLanguage { name color } }
     }
   }
 }`;
@@ -64,10 +64,10 @@ export interface WrapUserData {
     }[];
     pullRequestContributions: {
       totalCount: number;
-      nodes: ({ pullRequest: { merged: boolean; repository: { owner: { login: string } } } | null } | null)[];
+      nodes: ({ pullRequest: { merged: boolean; repository: { owner: { login: string; avatarUrl?: string } } } | null } | null)[];
     };
   };
-  repositories: { nodes: ({ createdAt: string; stargazerCount: number } | null)[] };
+  repositories: { nodes: ({ name?: string; createdAt: string; stargazerCount: number; primaryLanguage?: { name: string; color: string | null } | null } | null)[] };
 }
 
 export type ArchetypeId = "quiet" | "reviewer" | "explorer" | "machine" | "weekend" | "hunter" | "starter" | "builder";
@@ -83,6 +83,20 @@ export interface WrapRepo {
   commits: number;
   language: string | null;
   color: string | null;
+}
+
+export interface WrapNewRepo {
+  name: string;
+  stars: number;
+  language: string | null;
+  color: string | null;
+}
+
+/** Someone else's account (person or organization) where the user's pull requests landed. */
+export interface WrapPrOwner {
+  login: string;
+  avatarUrl: string | null;
+  prs: number;
 }
 
 export interface WrapLanguage {
@@ -123,8 +137,14 @@ export interface Wrap {
   languages: WrapLanguage[];
   mergedPrs: number;
   externalPrs: number;
+  /** Pull requests looked at for merged / outside counts (GitHub returns up to 100). */
+  prsSampled: number;
+  /** Accounts other than the user's own that received their pull requests, most first. */
+  prOwners: WrapPrOwner[];
   newRepos: number;
   newRepoStars: number;
+  /** Repositories created this year, most stars first. */
+  newRepoList: WrapNewRepo[];
   archetype: Archetype;
 }
 
@@ -213,7 +233,20 @@ export function buildWrap(user: WrapUserData, year: number, now = new Date()): W
   const mergedPrs = prNodes.filter((p) => p.merged).length;
   const externalPrs = prNodes.filter((p) => p.repository.owner.login.toLowerCase() !== me).length;
 
+  const owners = new Map<string, WrapPrOwner>();
+  for (const p of prNodes) {
+    const o = p.repository.owner;
+    if (o.login.toLowerCase() === me) continue;
+    const cur = owners.get(o.login) ?? { login: o.login, avatarUrl: o.avatarUrl ?? null, prs: 0 };
+    cur.prs++;
+    owners.set(o.login, cur);
+  }
+  const prOwners = [...owners.values()].sort((a, b) => b.prs - a.prs);
+
   const created = user.repositories.nodes.flatMap((r) => (r && r.createdAt.startsWith(prefix) ? [r] : []));
+  const newRepoList = created
+    .map((r) => ({ name: r.name ?? "repository", stars: r.stargazerCount, language: r.primaryLanguage?.name ?? null, color: r.primaryLanguage?.color ?? null }))
+    .sort((a, b) => b.stars - a.stars);
   const streak = longestStreak(days);
   const weekendShare = sum ? (weekdays[0] + weekdays[6]) / sum : 0;
 
@@ -244,7 +277,10 @@ export function buildWrap(user: WrapUserData, year: number, now = new Date()): W
     languages,
     mergedPrs,
     externalPrs,
+    prsSampled: prNodes.length,
+    prOwners,
     newRepos: created.length,
+    newRepoList,
     newRepoStars: created.reduce((a, r) => a + r.stargazerCount, 0),
     archetype: pickArchetype({
       total,

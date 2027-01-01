@@ -13,6 +13,7 @@ _Last updated: 2027-01-01_
 
 ## ✅ Done (recent)
 - [x] T-051 GitBuddy logo on every Wrap card, no URLs; sign-in with GitHub made clear (2027-01-01)
+- [x] T-055 Wrap: richer repos / language / collaboration cards; new "My badges on GitBuddy" and "Your GitBuddy" cards (2027-01-01)
 - [x] T-054 Wrap: remove previous / next / counter / "Skip to summary" bar (2027-01-01)
 - [x] T-052 Remove the Wrap mascot everywhere (2027-01-01)
 - [ ] T-053 Wrap mascot from the owner's own design (waiting for the design)

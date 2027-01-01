@@ -29,14 +29,14 @@ function user(days: [string, number][], extra: Partial<WrapUserData["contributio
         totalCount: 6,
         nodes: [
           { pullRequest: { merged: true, repository: { owner: { login: "octocat" } } } },
-          { pullRequest: { merged: true, repository: { owner: { login: "vercel" } } } },
+          { pullRequest: { merged: true, repository: { owner: { login: "vercel", avatarUrl: "https://avatars.githubusercontent.com/u/14985020" } } } },
           { pullRequest: { merged: false, repository: { owner: { login: "facebook" } } } },
           null,
         ],
       },
       ...extra,
     },
-    repositories: { nodes: [{ createdAt: "2026-03-01T00:00:00Z", stargazerCount: 5 }, { createdAt: "2025-03-01T00:00:00Z", stargazerCount: 50 }] },
+    repositories: { nodes: [{ name: "new-one", createdAt: "2026-03-01T00:00:00Z", stargazerCount: 5, primaryLanguage: { name: "Go", color: "#00ADD8" } }, { name: "old", createdAt: "2025-03-01T00:00:00Z", stargazerCount: 50 }] },
   };
 }
 
@@ -76,6 +76,10 @@ describe("buildWrap", () => {
     expect(w.externalPrs).toBe(2);
     expect(w.newRepos).toBe(1);
     expect(w.newRepoStars).toBe(5);
+    expect(w.newRepoList).toEqual([{ name: "new-one", stars: 5, language: "Go", color: "#00ADD8" }]);
+    expect(w.prsSampled).toBe(3);
+    expect(w.prOwners.map((o) => [o.login, o.prs])).toEqual([["vercel", 1], ["facebook", 1]]);
+    expect(w.prOwners[0].avatarUrl).toContain("14985020");
   });
 
   it("marks the running year as partial", () => {

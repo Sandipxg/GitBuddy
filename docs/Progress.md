@@ -1,5 +1,13 @@
 # Progress
 
+## 2027-01-01 — Richer Wrap cards; GitBuddy rank, badges and "Your GitBuddy"
+- **Where your commits went** (T-055): the top 3 repositories with commit counts and a bar each, plus **Started this year**: the repositories created in the year with their stars (up to 3, then "+N more").
+- **Language of the year**: an animated donut of the language split with the top language's share in the middle, the language name large, and a legend.
+- **Working with others**: a merge-rate gauge, pull request / review / issue counters, and the avatars of the people and organizations where the pull requests landed.
+- New card **My badges on GitBuddy**: the user's rank (#11 of 213), league, Pulse, title and level, and their badges as patches (as many as fit, then "+N others"). Not ranked yet: an invitation to check their rank.
+- New card **Your GitBuddy**: the ranked developer whose year is closest (six measures on a log scale, `src/server/wrapMatch.ts`, `GET /api/wrap?match=1…`), with a % match and a you-vs-them table.
+- The Wrap query now also reads the year's new repositories (name, stars, language) and PR owners' avatars. Tests: `wrapMatch.test.ts`, more cases in `wrap.test.ts`.
+
 ## 2027-01-01 — Wrap without a mascot
 - Bit, the mascot, is removed everywhere (T-052): Wrap slides and their speech bubbles, the LinkedIn carousel pages, the landing / app-home Wrap feature and the link-preview image. Three rounds of replacement designs were proposed and none was chosen; the owner will supply a design later. Slides got back the space that was reserved for the mascot.
 - The bottom bar of the Wrap story is removed: previous / next buttons, the slide counter and "Skip to summary" (T-054). Moving through the story: tap the right or left side of the card, the arrow keys, or autoplay; holding on a card (or Space, or the header pause button) pauses.
