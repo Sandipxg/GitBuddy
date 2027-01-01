@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeWeeks,
   BADGE_FAMILIES,
   badgeProgress,
   badgesFor,
@@ -194,6 +195,32 @@ describe("streaks", () => {
     expect(currentStreak(days([["2026-12-16", 1], ["2026-12-17", 1], ["2026-12-18", 2]]), now)).toBe(3);
     expect(currentStreak(days([["2026-12-16", 1], ["2026-12-17", 1], ["2026-12-18", 0]]), now)).toBe(2);
     expect(currentStreak(days([["2026-12-15", 1], ["2026-12-16", 1]]), now)).toBe(0);
+  });
+});
+
+describe("activeWeeks", () => {
+  /** A year of GitHub's calendar: 366 days up to and including 18 December 2026. */
+  const year = (count: (daysAgo: number) => number) =>
+    Array.from({ length: 366 }, (_, i) => {
+      const daysAgo = 365 - i;
+      return { date: new Date(Date.UTC(2026, 11, 18 - daysAgo)).toISOString().slice(0, 10), count: count(daysAgo) };
+    });
+
+  it("never goes above 52, even when every day has a contribution", () => {
+    expect(activeWeeks(year(() => 1))).toBe(52);
+  });
+
+  it("drops below 52 when one week is missed", () => {
+    expect(activeWeeks(year((daysAgo) => (daysAgo >= 70 && daysAgo < 77 ? 0 : 1)))).toBe(51);
+  });
+
+  it("counts a week once, and ignores days before the last 52 weeks", () => {
+    expect(activeWeeks(year((daysAgo) => ([0, 6, 7, 363, 364, 365].includes(daysAgo) ? 1 : 0)))).toBe(3);
+  });
+
+  it("is 0 without contributions", () => {
+    expect(activeWeeks(year(() => 0))).toBe(0);
+    expect(activeWeeks([])).toBe(0);
   });
 });
 
