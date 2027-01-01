@@ -127,3 +127,23 @@ test("copies a SWoC issue's SWoC and difficulty labels onto its PR", () => {
   assert.deepEqual(L.swocLabelsToCopy([], [["difficulty: easy", "good first issue"]], "SWoC27"), []);
   assert.deepEqual(L.swocLabelsToCopy([], [[]], "SWoC27"), []);
 });
+
+test("assignBlocker blocks closed, guide, assigned, and not-ready issues", () => {
+  const config = L.loadConfig();
+  const base = { state: "open", assignees: [], labels: [] };
+  assert.equal(L.assignBlocker(base, config, "alice"), null);
+  assert.equal(L.assignBlocker({ ...base, state: "closed" }, config, "alice"), "closed");
+  assert.equal(L.assignBlocker({ ...base, labels: [{ name: "guide" }, { name: "SWoC27" }] }, config, "alice"), "guide");
+  assert.equal(L.assignBlocker({ ...base, labels: ["guide"] }, config), "guide");
+  // Closed still takes precedence; guide issues stay blocked even if someone was assigned to one.
+  assert.equal(L.assignBlocker({ ...base, state: "closed", labels: ["guide"] }, config, "alice"), "closed");
+  assert.equal(L.assignBlocker({ ...base, assignees: [{ login: "alice" }], labels: ["guide"] }, config, "alice"), "guide");
+  assert.equal(L.assignBlocker({ ...base, assignees: [{ login: "alice" }] }, config, "alice"), "already-assigned-to-user");
+  assert.equal(L.assignBlocker({ ...base, assignees: [{ login: "bob" }] }, config, "alice"), "assigned");
+  assert.equal(L.assignBlocker({ ...base, assignees: [{ login: "bob" }] }, config), "assigned");
+  for (const label of [config.labels.needsInfo, "question", "wontfix"]) {
+    assert.equal(L.assignBlocker({ ...base, labels: [{ name: label }] }, config, "alice"), "not-ready", label);
+  }
+  // Safe when labels.guide is absent from a custom config.
+  assert.equal(L.assignBlocker({ ...base, labels: ["guide"] }, { labels: { needsInfo: "needs info" } }, "alice"), null);
+});

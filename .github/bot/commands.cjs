@@ -17,16 +17,33 @@ async function openAssignmentsOf(github, repo, login) {
   return issues.filter((i) => !i.pull_request);
 }
 
+function labelQueryValue(name) {
+  return /\s/.test(name) ? `%22${encodeURIComponent(name)}%22` : encodeURIComponent(name);
+}
+
 async function selfAssign(github, core, repo, issue, login, config) {
-  const assignees = (issue.assignees || []).map((a) => a.login);
-  if (issue.state === "closed") return null;
-  if (assignees.includes(login)) return `@${login} this issue is already assigned to you. Go for it!`;
-  if (assignees.length) {
-    return `Thanks for your interest, @${login}! This issue is already assigned to @${assignees.join(", @")}. If there's no activity for ${config.assignment.unassignDays} days it will be freed up. Meanwhile, here are other [unassigned good first issues](https://github.com/${repo.owner}/${repo.repo}/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee).`;
-  }
-  const labels = issue.labels.map((l) => (typeof l === "string" ? l : l.name));
-  if (labels.includes(config.labels.needsInfo) || labels.includes("question") || labels.includes("wontfix")) {
-    return `@${login} this issue isn't ready to be worked on yet (it needs more details or a decision). A maintainer will follow up.`;
+  const blocker = L.assignBlocker(issue, config, login);
+  const assignees = (issue.assignees || []).map((a) => (typeof a === "string" ? a : a.login));
+  const issuesUrl = `https://github.com/${repo.owner}/${repo.repo}/issues?q=is%3Aissue+is%3Aopen`;
+  switch (blocker) {
+    case "closed":
+      return null;
+    case "guide": {
+      const excludeGuide = config?.labels?.guide ? `+-label%3A${labelQueryValue(config.labels.guide)}` : "";
+      const swocLabel = config?.swoc?.label;
+      const gfiLink = `[unassigned good first issues](${issuesUrl}+label%3A%22good+first+issue%22${excludeGuide}+no%3Aassignee)`;
+      const swocLink = swocLabel
+        ? `[unassigned \`${swocLabel}\` issues](${issuesUrl}+label%3A${labelQueryValue(swocLabel)}${excludeGuide}+no%3Aassignee)`
+        : null;
+      const pointer = swocLink ? `${swocLink} or ${gfiLink}` : gfiLink;
+      return `Thanks for stopping by, @${login}! This is a guide issue, not a task to assign. To pick something up, browse the ${pointer} and comment \`/assign\` on one that's free.`;
+    }
+    case "already-assigned-to-user":
+      return `@${login} this issue is already assigned to you. Go for it!`;
+    case "assigned":
+      return `Thanks for your interest, @${login}! This issue is already assigned to @${assignees.join(", @")}. If there's no activity for ${config.assignment.unassignDays} days it will be freed up. Meanwhile, here are other [unassigned good first issues](${issuesUrl}+label%3A%22good+first+issue%22+no%3Aassignee).`;
+    case "not-ready":
+      return `@${login} this issue isn't ready to be worked on yet (it needs more details or a decision). A maintainer will follow up.`;
   }
   const mine = await openAssignmentsOf(github, repo, login);
   if (mine.length >= config.assignment.maxOpenPerUser) {
@@ -134,3 +151,4 @@ module.exports = async ({ github, context, core }) => {
     }
   }
 };
+module.exports.selfAssign = selfAssign;

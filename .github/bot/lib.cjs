@@ -147,6 +147,23 @@ async function ensureLabel(github, repo, name, color = "ededed", description = "
   }
 }
 
+// Pure check for why /assign should not assign an issue (before checking the user's open-assignment limit).
+// Returns "closed" | "guide" | "already-assigned-to-user" | "assigned" | "not-ready", or null if assignable.
+function assignBlocker(issue, config, login) {
+  if (issue.state === "closed") return "closed";
+  const labels = (issue.labels || []).map((l) => (typeof l === "string" ? l : l.name));
+  const guideLabel = config?.labels?.guide;
+  if (guideLabel && labels.includes(guideLabel)) return "guide";
+  const assignees = (issue.assignees || []).map((a) => (typeof a === "string" ? a : a.login));
+  if (login && assignees.includes(login)) return "already-assigned-to-user";
+  if (assignees.length) return "assigned";
+  const needsInfo = config?.labels?.needsInfo;
+  if ((needsInfo && labels.includes(needsInfo)) || labels.includes("question") || labels.includes("wontfix")) {
+    return "not-ready";
+  }
+  return null;
+}
+
 async function ensureBotLabels(github, repo, config) {
   const L = config.labels;
   await ensureLabel(github, repo, L.lgtm, "0e8a16", "Reviewed: the latest commit has no blocking problems");
@@ -155,6 +172,7 @@ async function ensureBotLabels(github, repo, config) {
   await ensureLabel(github, repo, L.doNotMerge, "b60205", "Never auto-merge this pull request");
   await ensureLabel(github, repo, L.needsInfo, "fbca04", "Waiting for more information from the author");
   await ensureLabel(github, repo, L.botIssue, "c5def5", "Issue opened by the maintainer's assistant");
+  if (L.guide) await ensureLabel(github, repo, L.guide, "0075ca", "Pinned guide or reference issue, not a task to assign");
 }
 
 async function repoLabelNames(github, repo) {
@@ -276,6 +294,7 @@ module.exports = {
   titleSimilarity,
   shouldRunToday,
   difficultyForDate,
+  assignBlocker,
   ensureLabel,
   ensureBotLabels,
   repoLabelNames,

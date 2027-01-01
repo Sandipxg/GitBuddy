@@ -43,7 +43,7 @@ SWoC hasn't published official label names for Season 7. If it does, we'll renam
 
 1. **Register** for SWoC at [swoc.in](https://www.swoc.in/) with your GitHub username. We don't handle registration.
 2. **Pick an issue** with the [`SWoC27`](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3ASWoC27+no%3Aassignee) label and no assignee. Start with `Easy` if this is your first contribution here.
-3. **Comment `/assign`.** [GitBuddy Bot](Bot.md) assigns the issue to you if it's free: first come, first served. You can hold at most **2** open issues at a time.
+3. **Comment `/assign`.** [GitBuddy Bot](Bot.md) assigns the issue to you if it's free: first come, first served. You can hold at most **3** open issues at a time.
 4. **Open a pull request within 7 days** (a draft is fine). If you need longer, say so on the issue. After 7 quiet days the bot reminds you, and after 10 it unassigns you so someone else can take it.
 5. **Link the issue** in the pull request description with `Closes #123`. One issue per pull request.
 6. **Make the checks pass**: `npm run check` locally runs lint, type checks, tests and the build, the same as CI.

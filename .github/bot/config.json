@@ -9,7 +9,8 @@
     "readyToMerge": "ready to merge",
     "doNotMerge": "do-not-merge",
     "needsInfo": "needs info",
-    "botIssue": "bot: suggested"
+    "botIssue": "bot: suggested",
+    "guide": "guide"
   },
   "review": {
     "maxDiffBytes": 200000,
