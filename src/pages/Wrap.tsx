@@ -172,7 +172,7 @@ function slideMeta(key: string, w: Wrap): Pick<Slide, "deco" | "sticker"> {
     case "languages":
       return { deco: "plain", sticker: "Favourite" };
     case "collab":
-      return { deco: "plain", sticker: "Team player" };
+      return { deco: "crowd", sticker: "Team player" };
     case "badges":
       return { deco: "plain", sticker: "On the board" };
     case "twin":

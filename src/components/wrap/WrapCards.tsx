@@ -131,33 +131,63 @@ export function LanguageCard({ w }: { w: Wrap }) {
   );
 }
 
-/* ---------- Working with others: merge gauge, counters, where PRs landed ---------- */
+/* ---------- Working with others: you in the middle of a network of people ---------- */
+/** Seats around you in the network (percent of the hub box). */
+const SEATS: [number, number][] = [
+  [14, 22], [86, 20], [8, 70], [92, 68], [50, 4], [30, 92], [70, 92],
+];
+const PEOPLE = ["#ff5a1f", "#ffd84a", "#39d353", "#7c4ae6", "#4cc9f0", "#ff8aa0", "#ffb000"];
+
+function Person({ color, size = 40 }: { color: string; size?: number }) {
+  return (
+    <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden>
+      <circle cx="20" cy="20" r="18.5" fill={color} stroke="#141418" strokeWidth="2.5" />
+      <circle cx="20" cy="16" r="6.5" fill="#fff" stroke="#141418" strokeWidth="2.2" />
+      <path d="M8.5 32c2-6 6.5-9 11.5-9s9.5 3 11.5 9" fill="#fff" stroke="#141418" strokeWidth="2.2" />
+    </svg>
+  );
+}
+
 export function CollabCard({ w }: { w: Wrap }) {
   const rate = w.prsSampled ? Math.round((w.mergedPrs / w.prsSampled) * 100) : 0;
-  const arc = Math.PI * 70;
-  const owners = w.prOwners.slice(0, 5);
+  const owners = w.prOwners.slice(0, SEATS.length);
   return (
     <div className="wrap-stack wc-collab">
       <p className="wrap-kicker">Working with others</p>
-      <div className="wc-gauge" role="img" aria-label={`${rate}% of your pull requests were merged`}>
-        <svg viewBox="0 0 180 100">
-          <path d="M20 90a70 70 0 0 1 140 0" fill="none" stroke="#141418" strokeWidth="22" strokeLinecap="round" />
-          <path d="M20 90a70 70 0 0 1 140 0" fill="none" stroke="#fff" strokeWidth="16" strokeLinecap="round" />
-          <path
-            className="wc-gauge__fill"
-            d="M20 90a70 70 0 0 1 140 0"
-            fill="none"
-            stroke="#ff5a1f"
-            strokeWidth="16"
-            strokeLinecap="round"
-            strokeDasharray={`${(rate / 100) * arc} ${arc}`}
-            style={{ "--len": (rate / 100) * arc, "--c": arc } as CSSProperties}
-          />
+      <div className="wc-hub" role="img" aria-label={`You and ${w.prOwners.length} other accounts your pull requests landed in`}>
+        <svg className="wc-hub__lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+          {SEATS.map(([x, y], i) => (
+            <line key={i} x1="50" y1="50" x2={x} y2={y} stroke="#141418" strokeWidth="1.6" strokeDasharray="3 3" style={{ animationDelay: `${-i * 0.4}s` }} />
+          ))}
         </svg>
-        <span className="wc-gauge__mid">
-          <b>{w.prsSampled ? `${rate}%` : "—"}</b>
-          <small>merged</small>
+        {SEATS.map(([x, y], i) => {
+          const o = owners[i];
+          return (
+            <motion.span
+              key={i}
+              className={`wc-seat${o ? " wc-seat--real" : ""}`}
+              style={{ left: `${x}%`, top: `${y}%`, "--d": `${2.4 + (i % 3) * 0.5}s`, "--delay": `${-i * 0.35}s` } as CSSProperties}
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", delay: 0.25 + i * 0.07 }}
+              title={o ? `${o.login}: ${o.prs} pull request${o.prs === 1 ? "" : "s"}` : undefined}
+            >
+              {o?.avatarUrl ? (
+                <img src={`${o.avatarUrl}${o.avatarUrl.includes("?") ? "&" : "?"}s=80`} alt="" width={44} height={44} crossOrigin="anonymous" />
+              ) : (
+                <Person color={PEOPLE[i % PEOPLE.length]} size={44} />
+              )}
+            </motion.span>
+          );
+        })}
+        <span className="wc-hub__me">
+          <img src={w.avatarUrl} alt="" width={76} height={76} crossOrigin="anonymous" />
+          <em>you</em>
         </span>
+        <motion.span className="wc-hub__rate" initial={{ scale: 0.3, rotate: -25, opacity: 0 }} animate={{ scale: 1, rotate: 8, opacity: 1 }} transition={{ type: "spring", delay: 0.6 }}>
+          {w.prsSampled ? `${rate}%` : "—"}
+          <small>merged</small>
+        </motion.span>
       </div>
       <div className="wc-counters">
         <span>
@@ -176,24 +206,16 @@ export function CollabCard({ w }: { w: Wrap }) {
           <small>issues</small>
         </span>
       </div>
-      {owners.length > 0 ? (
-        <div className="wc-landed">
-          <small>Your pull requests landed in</small>
-          <div className="wc-landed__row">
-            {owners.map((o, i) => (
-              <span key={o.login} className="wc-org" style={{ zIndex: 10 - i } as CSSProperties} title={`${o.login}: ${o.prs}`}>
-                {o.avatarUrl ? <img src={`${o.avatarUrl}${o.avatarUrl.includes("?") ? "&" : "?"}s=64`} alt="" width={40} height={40} crossOrigin="anonymous" /> : <i>{o.login[0]}</i>}
-              </span>
-            ))}
-            <span className="wc-landed__names">
-              {owners.slice(0, 2).map((o) => o.login).join(", ")}
-              {w.prOwners.length > 2 ? ` +${w.prOwners.length - 2}` : ""}
-            </span>
-          </div>
-        </div>
-      ) : (
-        <p className="wc-muted">Next year: a pull request to someone else's project. Repo Buddy can find you a good first one.</p>
-      )}
+      <p className="wrap-lead wc-landed-line">
+        {w.prOwners.length > 0 ? (
+          <>
+            Your pull requests landed in <b>{w.prOwners.slice(0, 2).map((o) => o.login).join(", ")}</b>
+            {w.prOwners.length > 2 ? ` and ${w.prOwners.length - 2} more` : ""}.
+          </>
+        ) : (
+          "Next year: a pull request to someone else's project. Repo Buddy can find you a good first one."
+        )}
+      </p>
     </div>
   );
 }
