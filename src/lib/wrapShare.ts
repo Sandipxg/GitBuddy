@@ -35,21 +35,3 @@ export function wrapShareTexts(w: Wrap, url: string, own: boolean): ShareTexts {
 
 /** LinkedIn's post composer with the text filled in; LinkedIn builds the link's preview card from the URL in the text. */
 export const linkedInComposeUrl = (text: string) => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
-
-/**
- * Where "Share on LinkedIn" goes. Android: an intent that opens LinkedIn's composer link in the
- * LinkedIn app (the web composer when the app isn't there). Elsewhere: the composer link, which iOS
- * hands to the LinkedIn app when it's installed.
- */
-export function linkedInHref(text: string, ua = typeof navigator === "undefined" ? "" : navigator.userAgent): { href: string; newTab: boolean } {
-  const web = linkedInComposeUrl(text);
-  if (/Android/i.test(ua)) {
-    // Open LinkedIn's own composer link in the LinkedIn app (a web link the app accepts, so Chrome and
-    // Brave allow it); without the app, the browser opens the composer on the web.
-    const path = web.replace(/^https:\/\//, "");
-    const intent = `intent://${path}#Intent;scheme=https;package=com.linkedin.android;S.browser_fallback_url=${encodeURIComponent(web)};end`;
-    return { href: intent, newTab: false };
-  }
-  const ios = /iPhone|iPad|iPod/i.test(ua);
-  return { href: web, newTab: !ios };
-}

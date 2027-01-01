@@ -1,5 +1,8 @@
 # Progress
 
+## 2027-01-01 — LinkedIn on phones: share menu with the post written in
+- Opening the LinkedIn app directly lands on its home feed: the app ignores any text sent along, and LinkedIn offers websites no deep link to a pre-filled post. On phones, **Share on LinkedIn** therefore opens the system share menu with the whole post; picking LinkedIn opens the app on a new post with everything written in (T-066, owner's choice). The share menu opens straight from the tap (Safari requires it); the post is also copied. Computers keep LinkedIn's composer with the text filled in. The Android app-link intent is removed.
+
 ## 2027-01-01 — Returning to a Wrap; LinkedIn app from Brave
 - Once a wrap has been watched to the end, opening it again in the same browser (same account and year) goes straight to the share section, with Watch again (T-065). Stored in `localStorage` (`gitbuddy:wrap-seen:<login>:<year>`).
 - Android: **Share on LinkedIn** now asks Android to open LinkedIn's own composer link in the LinkedIn app (`intent://www.linkedin.com/feed/?shareActive=true&text=…#Intent;scheme=https;package=com.linkedin.android;…`). The previous link asked for the app's share screen directly, which browsers such as Brave refuse to open from a web page, so they fell back to the website. The web composer stays the fallback; the post is still copied on every tap.

@@ -1,4 +1,4 @@
-import { linkedInHref, wrapShareTexts } from "./wrapShare";
+import { linkedInComposeUrl, wrapShareTexts } from "./wrapShare";
 import type { Wrap } from "./wrap";
 
 const w = {
@@ -37,18 +37,9 @@ describe("wrapShareTexts", () => {
   });
 });
 
-describe("linkedInHref", () => {
-  const text = "My 2026 on GitHub 🎁\nhttps://example.com/wrap/octocat";
-  it("opens LinkedIn's composer link in the LinkedIn app on Android, with the web composer as fallback", () => {
-    const { href, newTab } = linkedInHref(text, "Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131 Mobile");
-    const web = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
-    expect(href).toBe(`intent://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}#Intent;scheme=https;package=com.linkedin.android;S.browser_fallback_url=${encodeURIComponent(web)};end`);
-    expect(newTab).toBe(false);
-  });
-  it("uses the composer link on iPhone (same tab, so iOS can open the app) and on computers (new tab)", () => {
-    const ios = linkedInHref(text, "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");
-    expect(ios.href).toBe(`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`);
-    expect(ios.newTab).toBe(false);
-    expect(linkedInHref(text, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131").newTab).toBe(true);
+describe("linkedInComposeUrl", () => {
+  it("opens LinkedIn's composer with the whole post, emoji and link included", () => {
+    const text = "My 2026 on GitHub 🎁\nhttps://example.com/wrap/octocat";
+    expect(linkedInComposeUrl(text)).toBe(`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`);
   });
 });
