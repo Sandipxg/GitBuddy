@@ -3,11 +3,7 @@
 Neon Postgres (project `gitbuddy`, region `aws-us-east-1`, Postgres 17), used only by the live leaderboard ([D-017](./Decisions.md#d-017--live-leaderboard-on-neon-postgres)). Sign-in still needs no database (D-013).
 
 - **Connection:** `DATABASE_URL` (pooled connection string) on Vercel → Production. Accessed over HTTP with `@neondatabase/serverless`.
-<<<<<<< HEAD
-- **Migrations:** plain SQL files in [`db/migrations/`](../db/migrations), applied in order. Every statement is idempotent (`create … if not exists`). Applied so far: `001_leaderboard.sql`, `002_leaderboard_activity.sql`, `003_leaderboard_pulse.sql`, `004_card_prefs.sql`, `005_leaderboard_periods.sql`.
-=======
-- **Migrations:** plain SQL files in [`db/migrations/`](../db/migrations), applied in order. Every statement is idempotent (`create … if not exists`). The repository migrations include `001_leaderboard.sql`, `002_leaderboard_activity.sql`, `003_leaderboard_pulse.sql`, `004_card_prefs.sql`, `005_rank_snapshots.sql`, and `006_badge_awards.sql`.
->>>>>>> upstream/Contributors-branch
+- **Migrations:** plain SQL files in [`db/migrations/`](../db/migrations), applied in order. Every statement is idempotent (`create … if not exists`). The repository migrations include `001_leaderboard.sql`, `002_leaderboard_activity.sql`, `003_leaderboard_pulse.sql`, `004_card_prefs.sql`, `005_rank_snapshots.sql`, `006_badge_awards.sql`, and `007_leaderboard_periods.sql`.
 
 ## Schema
 
@@ -26,22 +22,22 @@ erDiagram
     int prs "last 12 months"
     int reviews "last 12 months"
     int repos "committed to, last 12 months"
-    real week_score "nullable, 7-day Pulse (005)"
-    int week_active_days "nullable, 0..7 (005)"
-    int week_longest_streak "nullable, 7d (005)"
-    int week_contributions "nullable, 7d (005)"
-    int week_commits "nullable, 7d (005)"
-    int week_prs "nullable, 7d (005)"
-    int week_reviews "nullable, 7d (005)"
-    int week_repos "nullable, 7d (005)"
-    real month_score "nullable, 30-day Pulse (005)"
-    int month_active_days "nullable, 0..30 (005)"
-    int month_longest_streak "nullable, 30d (005)"
-    int month_contributions "nullable, 30d (005)"
-    int month_commits "nullable, 30d (005)"
-    int month_prs "nullable, 30d (005)"
-    int month_reviews "nullable, 30d (005)"
-    int month_repos "nullable, 30d (005)"
+    real week_score "nullable, 7-day Pulse (007)"
+    int week_active_days "nullable, 0..7 (007)"
+    int week_longest_streak "nullable, 7d (007)"
+    int week_contributions "nullable, 7d (007)"
+    int week_commits "nullable, 7d (007)"
+    int week_prs "nullable, 7d (007)"
+    int week_reviews "nullable, 7d (007)"
+    int week_repos "nullable, 7d (007)"
+    real month_score "nullable, 30-day Pulse (007)"
+    int month_active_days "nullable, 0..30 (007)"
+    int month_longest_streak "nullable, 30d (007)"
+    int month_contributions "nullable, 30d (007)"
+    int month_commits "nullable, 30d (007)"
+    int month_prs "nullable, 30d (007)"
+    int month_reviews "nullable, 30d (007)"
+    int month_repos "nullable, 30d (007)"
     int checks "times this account checked its rank"
     timestamptz first_checked_at "tie-breaker"
     timestamptz last_checked_at
@@ -82,7 +78,7 @@ erDiagram
 
 ## Ranking: GitBuddy Pulse
 
-In `src/server/scoring.ts` ([D-018](./Decisions.md#d-018--gitbuddy-pulse-leagues-and-badges), [D-029](./Decisions.md#d-029--weekly-and-monthly-leaderboard-boards)). Boards exist for `year` (last 12 months, default), `month` (last 30 days) and `week` (last 7 days). On every read the server loads all entries, filters out stale rows for shorter boards (`last_checked_at` older than 7 days for `week`, 30 days for `month`), and computes:
+In `src/server/scoring.ts` ([D-018](./Decisions.md#d-018--gitbuddy-pulse-leagues-and-badges), [D-030](./Decisions.md#d-030--weekly-and-monthly-leaderboard-boards)). Boards exist for `year` (last 12 months, default), `month` (last 30 days) and `week` (last 7 days). On every read the server loads all entries, filters out stale rows for shorter boards (`last_checked_at` older than 7 days for `week`, 30 days for `month`), and computes:
 
 1. **Pulse (0–100):** six parts, each worth `points × value / (value + half)`.
 
@@ -119,7 +115,7 @@ Thresholds were set from the real board on 2026-12-28 (median: 17 PRs, 334 commi
 
 Reading all rows is fine for thousands of entries; past that, cache the ranked board or precompute it on a schedule.
 
-Migrations 002 and 003 each cleared the board, because the stored activity changed meaning; migration 005 is **additive** and keeps all existing rows valid for `year` (with `week_*` / `month_*` nullable until a user re-checks).
+Migrations 002 and 003 each cleared the board, because the stored activity changed meaning; migration 007 is **additive** and keeps all existing rows valid for `year` (with `week_*` / `month_*` nullable until a user re-checks).
 
 
 ## `card_prefs` (D-028)

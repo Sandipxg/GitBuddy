@@ -1,7 +1,6 @@
 # Decisions
 
-<<<<<<< HEAD
-## D-029 — Weekly and monthly leaderboard boards
+## D-030 — Weekly and monthly leaderboard boards
 - **Date:** 2026-12-28
 - **Status:** Accepted
 - **Context:** The live leaderboard (D-018) ranked developers only over the last 12 months. Active contributors who just had a big week or month had to compete against a full year of accumulated history, and newcomers had no fast feedback loop.
@@ -9,11 +8,11 @@
   - **Three periods (`week`, `month`, `year`):** `GET /api/leaderboard` accepts an optional `period` query parameter (default `year`, `400 invalid_period` on invalid values), composable with `league`. `year` stays unchanged.
   - **One GraphQL request:** `src/server/githubStats.ts` uses aliased `contributionsCollection` fields (`year`, `month`, `week`) in the existing single GraphQL request. `year` keeps `contributionCalendar.weeks`, from which 7-day and 30-day `activeDays` and `longestStreak` are sliced; `month` and `week` fetch only the aggregate totals (`commits`, `prs`, `reviews`, `repos`, `totalContributions`).
   - **Period Pulse (`src/server/scoring.ts`):** Same 6 parts, weights summing to 100, and `value / (value + half)` curve, with scaled `half` targets per period and `activeDays` for Regularity on `week`/`month`. `level`, `title`, `joinOrder`, and the 9 non-rank badge families (D-022, D-023) stay based on 12-month / global stats; the `rank` badge family ("Top of the board") reflects the rank on the active tab.
-  - **Additive migration (`db/migrations/005_leaderboard_periods.sql`):** Adds flat nullable `week_*` and `month_*` stat and score columns plus partial rank indexes `(week_score desc, first_checked_at asc)` and `(month_score desc, first_checked_at asc)`. Unlike 002 and 003, migration 005 does **not** wipe `leaderboard_entries` because existing rows already hold valid 12-month Pulse data; they remain ranked on `year` immediately and join `week`/`month` on their next rank check.
+  - **Additive migration (`db/migrations/007_leaderboard_periods.sql`):** Adds flat nullable `week_*` and `month_*` stat and score columns plus partial rank indexes `(week_score desc, first_checked_at asc)` and `(month_score desc, first_checked_at asc)`. Unlike 002 and 003, migration 007 does **not** wipe `leaderboard_entries` because existing rows already hold valid 12-month Pulse data; they remain ranked on `year` immediately and join `week`/`month` on their next rank check.
   - **Staleness window on read:** `week` only includes entries refreshed within the last 7 days; `month` only includes entries refreshed within the last 30 days, so old snapshots do not linger at the top of shorter boards.
 - **Alternatives considered:** slicing only `contributionCalendar` daily counts (loses PRs, commits, reviews, and repos, weakening D-018's anti-farming balance); storing `jsonb` blobs (less consistent with migrations 001–003 and harder to index cleanly); wiping `leaderboard_entries` on migration (unnecessary data loss for existing yearly entries).
 - **Consequences:** Existing `year` rows and `/api/card` stay fully compatible with zero downtime; users see their `week`/`month` rank as soon as they refresh.
-=======
+
 ## D-029 — Badge history: each tier stored once, with its first date
 - **Date:** 2026-12-28
 - **Status:** Accepted
@@ -21,7 +20,6 @@
 - **Decision:** A `badge_awards` table keeps every tier a user has earned, with the date of the rank check that first saw it. `checkRank` compares the earned tiers with the saved ones, saves the rest and returns the new ones. Without a saved history, the tiers from the previous check (or all of them on a first check) are saved without a date and not announced, because nobody knows when they were earned. Lapsed tiers stay on My Profile in colour, without a tile.
 - **Alternatives considered:** dating existing badges on the first check after launch (wrong dates, and everyone would see all their badges announced); treating every user without saved badges as a first check (someone's first badge would never be announced).
 - **Consequences:** Dates are those of rank checks, not of the activity itself. `GET /api/leaderboard` makes one extra query when `user` is passed, none per row. If the table is missing or fails, checks and the board still work with `awards: null`, and My Profile keeps the history it already shows.
->>>>>>> upstream/Contributors-branch
 
 ## D-028 — Card customization stored on the server
 - **Date:** 2026-12-28

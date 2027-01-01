@@ -9,12 +9,9 @@ import {
   tierStates,
   titleFor,
   currentStreak,
-<<<<<<< HEAD
   isPeriod,
-=======
   LEAGUES,
   LEAGUE_TEXT_COLORS,
->>>>>>> upstream/Contributors-branch
   leagueFor,
   levelFor,
   longestStreak,

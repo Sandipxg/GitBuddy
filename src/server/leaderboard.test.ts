@@ -289,23 +289,23 @@ describe("ranking", () => {
 
     // At exact 7-day boundary: included on week and month.
     const at7d = new Date(now + 7 * DAY);
-    expect((await readBoard(store, 10, "alice", undefined, "week", at7d)).top.map((e) => e.login)).toEqual(["alice"]);
-    expect((await readBoard(store, 10, "alice", undefined, "week", at7d)).me?.login).toBe("alice");
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "week", at7d)).top.map((e) => e.login)).toEqual(["alice"]);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "week", at7d)).me?.login).toBe("alice");
 
     // 1 ms past 7 days: excluded from week, still included on month and year.
     const past7d = new Date(now + 7 * DAY + 1);
-    expect((await readBoard(store, 10, "alice", undefined, "week", past7d)).top).toEqual([]);
-    expect((await readBoard(store, 10, "alice", undefined, "week", past7d)).me).toBeNull();
-    expect((await readBoard(store, 10, "alice", undefined, "month", past7d)).top.map((e) => e.login)).toEqual(["alice"]);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "week", past7d)).top).toEqual([]);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "week", past7d)).me).toBeNull();
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "month", past7d)).top.map((e) => e.login)).toEqual(["alice"]);
 
     // At exact 30-day boundary: included on month.
     const at30d = new Date(now + 30 * DAY);
-    expect((await readBoard(store, 10, "alice", undefined, "month", at30d)).top.map((e) => e.login)).toEqual(["alice"]);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "month", at30d)).top.map((e) => e.login)).toEqual(["alice"]);
 
     // 1 ms past 30 days: excluded from month, still on year alongside legacy.
     const past30d = new Date(now + 30 * DAY + 1);
-    expect((await readBoard(store, 10, "alice", undefined, "month", past30d)).top).toEqual([]);
-    expect((await readBoard(store, 10, "alice", undefined, "year", past30d)).top.map((e) => e.login)).toEqual(["legacy", "alice"]);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "month", past30d)).top).toEqual([]);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "year", past30d)).top.map((e) => e.login)).toEqual(["legacy", "alice"]);
   });
 });
 

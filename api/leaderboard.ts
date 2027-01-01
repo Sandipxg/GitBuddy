@@ -82,7 +82,7 @@ export async function GET(req: Request): Promise<Response> {
   }
   const period: Period = rawPeriod ? (rawPeriod as Period) : "year";
   try {
-    const board = await readBoard(s, limit, user || undefined, league ?? undefined, period);
+    const board = await readBoard(s, limit, user || undefined, league ?? undefined, undefined, period);
     return json(200, board, { "Cache-Control": "public, max-age=0, s-maxage=10, stale-while-revalidate=30" });
   } catch {
     return json(500, { error: "server_error", message: "Couldn't load the leaderboard." });

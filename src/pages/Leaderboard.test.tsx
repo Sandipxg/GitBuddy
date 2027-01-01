@@ -171,7 +171,6 @@ describe("LeaderboardPage", () => {
     }
   });
 
-<<<<<<< HEAD
   it("switches periods and composes period with league filter in the URL", async () => {
     const weekTop = entry({ login: "maya-dev", displayLogin: "maya-dev", name: "Maya Lin", rank: 1, score: 66.6, league: "nova" });
     const fetchMock = vi.fn(async (url: string) => {
@@ -185,19 +184,11 @@ describe("LeaderboardPage", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     window.history.replaceState(null, "", "/leaderboard");
-=======
-  it("loads the rows after Try again", async () => {
-    // Three failures: the page retries twice before showing the error.
-    const fail = async () => new Response("{}", { status: 500 });
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [entry({})], total: 1 })))
-      .mockImplementationOnce(fail).mockImplementationOnce(fail).mockImplementationOnce(fail));
->>>>>>> upstream/Contributors-branch
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LeaderboardPage />
       </QueryClientProvider>,
     );
-<<<<<<< HEAD
 
     const tabs = within(screen.getByRole("tablist", { name: "Leaderboard timeframe" }));
     expect(tabs.getByRole("tab", { name: "Year" })).toHaveAttribute("aria-selected", "true");
@@ -214,9 +205,18 @@ describe("LeaderboardPage", () => {
     expect(window.location.search).toBe("?league=spark&period=week");
     expect(await screen.findByText("No one is in the Spark league on this week's board right now.")).toBeInTheDocument();
   });
-=======
+
+  it("loads the rows after Try again", async () => {
+    // Three failures: the page retries twice before showing the error.
+    const fail = async () => new Response("{}", { status: 500 });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [entry({})], total: 1 })))
+      .mockImplementationOnce(fail).mockImplementationOnce(fail).mockImplementationOnce(fail));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LeaderboardPage />
+      </QueryClientProvider>,
+    );
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }, { timeout: 5000 }));
     expect(await screen.findByRole("link", { name: /^Rank 3: / })).toBeInTheDocument();
   }, 10_000);
->>>>>>> upstream/Contributors-branch
 });

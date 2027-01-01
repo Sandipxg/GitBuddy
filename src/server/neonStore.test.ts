@@ -54,7 +54,16 @@ const input: EntryInput = {
   repos: 11,
 };
 
-const entry: Entry = { ...input, checks: 2, firstCheckedAt: ISO, lastCheckedAt: "2026-12-19T10:30:00.000Z" };
+const entry: Entry = {
+  ...input,
+  week: null,
+  month: null,
+  weekScore: null,
+  monthScore: null,
+  checks: 2,
+  firstCheckedAt: ISO,
+  lastCheckedAt: "2026-12-19T10:30:00.000Z",
+};
 
 describe("NeonStore.all", () => {
   it("maps a row with number columns to an entry", async () => {
@@ -127,7 +136,36 @@ describe("NeonStore query parameters", () => {
     [
       "upsert",
       (s) => s.upsert({ ...input, name: NASTY }),
-      ["octo", "Octo", NASTY, "https://avatars.example/octo", 40, 8, 31, 900, 700, 60, 10, 11],
+      [
+        "octo",
+        "Octo",
+        NASTY,
+        "https://avatars.example/octo",
+        40,
+        8,
+        31,
+        900,
+        700,
+        60,
+        10,
+        11,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+      ],
     ],
     ["getCardPrefs", (s) => s.getCardPrefs(NASTY), [NASTY]],
     ["setCardPrefs", (s) => s.setCardPrefs(NASTY.toUpperCase(), prefs), [NASTY, JSON.stringify(prefs)]],

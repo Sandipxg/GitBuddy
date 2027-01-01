@@ -1,10 +1,6 @@
 import { neon } from "@neondatabase/serverless";
-<<<<<<< HEAD
-import type { Entry, EntryInput, Store } from "./leaderboard.js";
-import type { PeriodActivity } from "./scoring.js";
-=======
 import type { BadgeAward, Entry, EntryInput, RankSnapshot, RankSnapshotInput, Store } from "./leaderboard.js";
->>>>>>> upstream/Contributors-branch
+import type { PeriodActivity } from "./scoring.js";
 import { parseCardPrefs, type CardPrefs } from "./cardPrefs.js";
 
 /* ----------------------------------------------------------------------------
@@ -154,22 +150,22 @@ interface Row {
 const iso = (v: string | Date) => (v instanceof Date ? v.toISOString() : new Date(v).toISOString());
 
 function toPeriodActivity(
-  activeDays: number | null,
-  longestStreak: number | null,
-  contributions: number | null,
-  commits: number | null,
-  prs: number | null,
-  reviews: number | null,
-  repos: number | null,
+  activeDays: number | null | undefined,
+  longestStreak: number | null | undefined,
+  contributions: number | null | undefined,
+  commits: number | null | undefined,
+  prs: number | null | undefined,
+  reviews: number | null | undefined,
+  repos: number | null | undefined,
 ): PeriodActivity | null {
   if (
-    activeDays === null ||
-    longestStreak === null ||
-    contributions === null ||
-    commits === null ||
-    prs === null ||
-    reviews === null ||
-    repos === null
+    activeDays == null ||
+    longestStreak == null ||
+    contributions == null ||
+    commits == null ||
+    prs == null ||
+    reviews == null ||
+    repos == null
   ) {
     return null;
   }
@@ -216,8 +212,8 @@ function toEntry(r: Row): Entry {
       r.month_reviews,
       r.month_repos,
     ),
-    weekScore: r.week_score === null ? null : Number(r.week_score),
-    monthScore: r.month_score === null ? null : Number(r.month_score),
+    weekScore: r.week_score == null ? null : Number(r.week_score),
+    monthScore: r.month_score == null ? null : Number(r.month_score),
     checks: Number(r.checks),
     firstCheckedAt: iso(r.first_checked_at),
     lastCheckedAt: iso(r.last_checked_at),

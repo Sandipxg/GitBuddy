@@ -5,21 +5,13 @@ Three Vercel functions under `api/`. Everything else is the SPA calling the GitH
 ## `/api/auth/*` (Better Auth)
 GitHub sign-in, session and access token. See [Architecture → Sign-in](./Architecture.md#sign-in).
 
-<<<<<<< HEAD
 ## `GET /api/leaderboard?limit=10[&user=login][&league=comet][&period=week|month|year]`
-Public. Returns the top entries and the total number of ranked accounts for the requested period. With `user`, also that account's entry as `me` (`null` if it isn't ranked on that board).
+Public. Returns the top entries and the total number of ranked accounts for the requested period. With `user`, also that account's entry as `me` (`null` if it isn't ranked on that board) and its badge history as `awards` (D-029).
 
 - `limit`: 1–50 (default 10).
 - `league`: `spark`, `flame`, `blaze`, `comet`, `nova` or `supernova`. `top` then holds only that league. `rank`, `total` and `me` stay those of the whole board for the active period. Any other value answers `400 invalid_league`.
 - `period`: `week` (last 7 days), `month` (last 30 days), or `year` (last 12 months, default). Any other value answers `400 invalid_period`. For `week` and `month`, only entries refreshed within the last 7 or 30 days are included.
-=======
-## `GET /api/leaderboard?limit=10[&user=login][&league=comet]`
-Public. Returns the top entries and the total number of ranked accounts. With `user`, also that account's entry as `me` (`null` if it isn't ranked) and its badge history as `awards` (D-029).
-
-- `limit`: 1–50 (default 10).
-- `league`: `spark`, `flame`, `blaze`, `comet`, `nova` or `supernova`. `top` then holds only that league. `rank`, `total` and `me` stay those of the whole board. Any other value answers `400 invalid_league`.
-- Each entry includes `movement`: the previous snapshot rank minus the current rank. Positive values mean the contributor moved up; negative values mean they moved down; `0` means unchanged; `null` means there is no earlier snapshot and the UI displays `New`.
->>>>>>> upstream/Contributors-branch
+- Each entry includes `movement`: the previous snapshot rank minus the current rank on the yearly board (and `null` on `week`/`month` or when no earlier snapshot exists). Positive values mean the contributor moved up; negative values mean they moved down; `0` means unchanged; `null` displays `New`.
 - Cached at the CDN for 10 s (`s-maxage=10, stale-while-revalidate=30`).
 
 ```json

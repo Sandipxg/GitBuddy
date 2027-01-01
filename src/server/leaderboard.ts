@@ -16,11 +16,14 @@
  *    computed when the board is read, from the raw activity stored per user.
  */
 import type { CardPrefs } from "./cardPrefs.js";
-<<<<<<< HEAD
 import {
   pulseForPeriod,
   rankEntries,
+  tierStates,
   type ActivityStats,
+  type Badge,
+  type BadgeId,
+  type BadgeTier,
   type League,
   type Period,
   type PeriodActivity,
@@ -29,14 +32,11 @@ import {
 
 const DAY_MS = 86_400_000;
 
-/** Maximum age of `lastCheckedAt` for an entry to appear on a shorter board (D-029). */
+/** Maximum age of `lastCheckedAt` for an entry to appear on a shorter board (D-030). */
 export const PERIOD_MAX_AGE_MS: Record<"week" | "month", number> = {
   week: 7 * DAY_MS,
   month: 30 * DAY_MS,
 };
-=======
-import { rankEntries, tierStates, type ActivityStats, type Badge, type BadgeId, type BadgeTier, type League, type Scored } from "./scoring.js";
->>>>>>> upstream/Contributors-branch
 
 // GitHub logins: 1–39 letters, digits or single hyphens, not starting or ending with a hyphen.
 // Kept here (not imported from src/lib) so the Vercel function's import graph stays small:
@@ -319,28 +319,23 @@ export function rankAll(entries: Entry[], period: Period = "year", now: Date = n
  * Public view of the board; with `user`, also that user's entry (null if not ranked).
  * With `league`, `top` holds only that league. Ranks, `total` and `me` stay those of the whole board.
  */
-<<<<<<< HEAD
 export async function readBoard(
   store: Store,
   limit: number,
   user?: string,
   league?: League,
+  today = utcDay(),
   period: Period = "year",
   now: Date = new Date(),
-): Promise<{ top: RankedEntry[]; total: number; me?: RankedEntry | null }> {
-  const n = Math.min(50, Math.max(1, Math.floor(limit) || 10));
-  const ranked = rankAll(await store.all(), period, now);
-=======
-export async function readBoard(store: Store, limit: number, user?: string, league?: League, today = utcDay()): Promise<Board> {
+): Promise<Board> {
   const n = Math.min(50, Math.max(1, Math.floor(limit) || 10));
   const login = user?.toLowerCase();
   const [entries, previous, awards] = await Promise.all([
     store.all(),
-    store.previousRankSnapshots(today),
+    period === "year" ? store.previousRankSnapshots(today) : Promise.resolve([]),
     login ? store.awards(login).catch(historyUnavailable) : undefined,
   ]);
-  const ranked = withRankMovement(rankAll(entries), previous);
->>>>>>> upstream/Contributors-branch
+  const ranked = withRankMovement(rankAll(entries, period, now), previous);
   const shown = league ? ranked.filter((e) => e.league === league) : ranked;
   const board: Board = { top: shown.slice(0, n), total: ranked.length };
   if (login) {

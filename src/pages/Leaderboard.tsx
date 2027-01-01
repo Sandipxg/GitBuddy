@@ -476,53 +476,25 @@ export default function LeaderboardPage() {
           </div>
           <LeagueFilter league={league} period={period} />
 
-<<<<<<< HEAD
           <div id="lb-board-panel" role="tabpanel" aria-labelledby={`lb-tab-${period}`}>
             {board.isPending ? (
               <ol className="lb-list" aria-busy="true">
                 {Array.from({ length: 6 }, (_, i) => (
                   <li key={i}>
                     <span className="lb-skel lb-skel--row" />
-=======
-          {board.isPending ? (
-            <ol className="lb-list" aria-busy="true">
-              {Array.from({ length: 6 }, (_, i) => (
-                <li key={i}>
-                  <span className="lb-skel lb-skel--row" />
-                </li>
-              ))}
-            </ol>
-          ) : notConfigured ? (
-            <p className="lb-empty">The leaderboard isn't set up on this deployment yet.</p>
-          ) : board.isError ? (
-            <div className="lb-empty">
-              <p>Couldn't load the leaderboard. It'll retry in a few seconds.</p>
-              <button type="button" className="btn btn--sm" disabled={board.isFetching} onClick={() => void board.refetch()}>
-                {board.isFetching && <Loader2 className="spin" size={14} aria-hidden />}
-                Try again
-              </button>
-            </div>
-          ) : top.length === 0 && league ? (
-            <p className="lb-empty">No one is in the {LEAGUE_LABELS[league]} league right now.</p>
-          ) : top.length === 0 ? (
-            <p className="lb-empty">No one is on the board yet. Check your rank and be the first.</p>
-          ) : (
-            <ol className="lb-list">
-              {top.map((e) => (
-                <Row key={e.login} entry={e} me={e.login === me} />
-              ))}
-              {showMine && (
-                <>
-                  <li className="lb-gap" aria-hidden>
-                    ···
->>>>>>> upstream/Contributors-branch
                   </li>
                 ))}
               </ol>
             ) : notConfigured ? (
               <p className="lb-empty">The leaderboard isn't set up on this deployment yet.</p>
             ) : board.isError ? (
-              <p className="lb-empty">Couldn't load the leaderboard. It'll retry in a few seconds.</p>
+              <div className="lb-empty">
+                <p>Couldn't load the leaderboard. It'll retry in a few seconds.</p>
+                <button type="button" className="btn btn--sm" disabled={board.isFetching} onClick={() => void board.refetch()}>
+                  {board.isFetching && <Loader2 className="spin" size={14} aria-hidden />}
+                  Try again
+                </button>
+              </div>
             ) : top.length === 0 && league ? (
               <p className="lb-empty">
                 No one is in the {LEAGUE_LABELS[league]} league{period !== "year" ? ` on ${PERIOD_META[period].rankBoard}` : ""} right now.
