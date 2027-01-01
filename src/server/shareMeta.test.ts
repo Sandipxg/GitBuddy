@@ -17,6 +17,19 @@ describe("shareMeta", () => {
     expect(html).toContain('<meta property="og:image" content="https://gitbuddy-project.vercel.app/api/card?user=Sandipxg&amp;format=png"');
   });
 
+  it("previews a shared GitHub Wrap with its own wide image and year", () => {
+    const m = shareMeta("/wrap/Sandipxg", "?year=2025");
+    expect(m).toMatchObject({
+      title: "@Sandipxg's 2025 GitHub Wrap",
+      image: "https://gitbuddy-project.vercel.app/api/wrap?user=Sandipxg&year=2025",
+      url: "https://gitbuddy-project.vercel.app/wrap/Sandipxg?year=2025",
+      large: true,
+    });
+    expect(shareMeta("/wrap/Sandipxg")?.image).toMatch(/\/api\/wrap\?user=Sandipxg&year=\d{4}$/);
+    expect(shareMeta("/wrap")).toBeNull();
+    expect(shareMeta("/wrap/bad name")).toBeNull();
+  });
+
   it("ignores other pages and invalid names", () => {
     expect(shareMeta("/")).toBeNull();
     expect(shareMeta("/leaderboard")).toBeNull();

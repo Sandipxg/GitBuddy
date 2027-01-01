@@ -12,6 +12,9 @@
   "functions": {
     "api/card.ts": {
       "includeFiles": "src/server/fonts/**"
+    },
+    "api/wrap.ts": {
+      "includeFiles": "src/server/fonts/**"
     }
   }
 }

@@ -1,5 +1,11 @@
 # Progress
 
+## 2027-01-01 — Wrap link previews; livelier Wrap feature
+- Shared `/wrap/<login>` links now show a real preview on LinkedIn, X, WhatsApp and Slack (T-050): a 1200×627 Paper-theme image with the person's contributions, active days, longest streak, PRs, reviews, busiest month, top language and developer type, plus Bit, and the title "@login's 2026 GitHub Wrap". Before someone saves their wrap, the image is a "???" teaser with their name.
+- Opening your own wrap saves that summary automatically (`POST /api/wrap`): the server fetches the year from GitHub with your token and checks it's really you, so nobody can save numbers for someone else. New table `wrap_snapshots` (migration 005, applied).
+- The Wrap logic that both sides need moved to `src/server/wrapData.ts`; `src/lib/wrap.ts` wraps it for the browser.
+- The Wrap feature on the landing page and app home now shows three real mini slides in the Paper look (spinning starburst, burning streak, developer-type badge with confetti, each with a mini progress bar), with Bit waving "Tap to play!"; the fan spreads on hover.
+
 ## 2027-01-01 — GitHub Wrap: Paper theme
 - Theme chosen from four proposals (T-049): **Paper**, the same look as the rest of GitBuddy. Every Wrap slide is now cream paper with the site's dot grid, black outlines and chunky offset shadows, the hand-lettered orange eyebrow, a yellow sticker per slide ("Big number", "On fire", "Top 3"…), and outlined contribution squares drifting at the edges. The earlier dark scenes (space, city, synthwave and so on) are gone.
 - Special moments in the same style: a spinning yellow starburst behind the total, cartoon flames with black outlines burning up from the bottom of the streak slide (the number flickers orange to yellow), and paper confetti on the developer type and summary. Lists, tiles, month bars and the calendar are outlined paper cards; Bit now has black outlines.

@@ -1,28 +1,55 @@
-import { ArrowRight, CalendarDays, Flame, Gift, Sparkles } from "lucide-react";
+import { ArrowRight, Gift, Sparkles } from "lucide-react";
+import Backdrop from "./wrap/Backdrop";
+import Buddy from "./wrap/Buddy";
+import { FireIcon } from "./wrap/Fire";
 import { onNavClick } from "../lib/navClick";
 import { buildPath, type Route } from "../lib/router";
 import { defaultWrapYear } from "../lib/wrap";
 
 const TO: Route = { name: "wrap", username: null };
 
-/** Three tilted story cards: the shape of a wrap, without anyone's numbers. */
+/** Three tilted mini slides, the real Paper look: starburst, fire and the developer type, with Bit waving. */
 function WrapStack({ year }: { year: number }) {
+  const progress = (on: number) => (
+    <span className="wt-progress">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <i key={i} className={i < on ? "is-on" : ""} />
+      ))}
+    </span>
+  );
   return (
     <div className="wrap-teaser__stack" aria-hidden>
-      <span className="wrap-teaser__card wrap-teaser__card--1">
-        <CalendarDays size={22} />
-        <b>Your biggest day</b>
-        <i className="wrap-teaser__heat" />
+      <span className="wt-card wt-card--1">
+        <Backdrop kind="burst" sticker="Big number" salt={2} />
+        {progress(2)}
+        <span className="wt-body">
+          <em>In {year} you made</em>
+          <b className="wt-big">???</b>
+          <small>contributions</small>
+        </span>
       </span>
-      <span className="wrap-teaser__card wrap-teaser__card--2">
-        <Flame size={22} />
-        <b>Longest streak</b>
-        <em>?? days</em>
+      <span className="wt-card wt-card--2">
+        <Backdrop kind="fire" sticker="On fire" salt={4} />
+        {progress(3)}
+        <span className="wt-body wt-body--top">
+          <FireIcon size={52} />
+          <b className="wt-big wt-big--fire">??</b>
+          <small>days in a row</small>
+        </span>
       </span>
-      <span className="wrap-teaser__card wrap-teaser__card--3">
-        <Sparkles size={22} />
-        <b>Your {year}, wrapped</b>
-        <em>Your developer type</em>
+      <span className="wt-card wt-card--3">
+        <Backdrop kind="confetti" sticker="This is you" salt={6} />
+        {progress(5)}
+        <span className="wt-body">
+          <span className="wt-badge">
+            <Sparkles size={26} />
+          </span>
+          <em>Your developer type</em>
+          <b className="wt-type">The ???</b>
+        </span>
+      </span>
+      <span className="wt-bit">
+        <Buddy spot={{ pose: "wave", x: 0, y: 0, say: "Tap to play!" }} />
       </span>
     </div>
   );

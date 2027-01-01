@@ -95,3 +95,15 @@ Migrations 002 and 003 each cleared the board, because the stored activity chang
 | updated_at | timestamptz | |
 
 Migration: `db/migrations/004_card_prefs.sql`.
+
+## `wrap_snapshots` (T-050)
+A small summary of someone's GitHub Wrap for one year, saved when they open their own wrap, so `/wrap/<login>` links can show their numbers in link previews.
+
+| Column | Type | Notes |
+|---|---|---|
+| `login` | text | lower-case GitHub login; part of the primary key |
+| `year` | int | calendar year; part of the primary key |
+| `data` | jsonb | totals, active days, longest streak, PRs, reviews, repos, busiest month, top language, developer type, avatar URL (checked on read by `parseSnapshot`) |
+| `updated_at` | timestamptz | last save |
+
+Migration: `db/migrations/005_wrap_snapshots.sql` (applied to Neon 2027-01-01).

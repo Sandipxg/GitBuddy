@@ -46,7 +46,7 @@ function svg(status: number, body: string, maxAge: number, png = false): Respons
 }
 
 /** Avatar as a data: URI (GitHub's image proxy won't load images nested in an SVG). */
-async function avatarData(url: string): Promise<string | null> {
+export async function avatarData(url: string): Promise<string | null> {
   try {
     const u = new URL(url);
     if (u.hostname !== "avatars.githubusercontent.com") return null;
