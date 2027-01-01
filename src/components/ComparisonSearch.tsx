@@ -95,6 +95,13 @@ export default function ComparisonSearch({
             spellCheck={false}
           />
         </div>
+
+        <button type="submit" className="search-button" disabled={!username1.trim() || !username2.trim()}>
+          <span>{submitLabel}</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
       </div>
 
       {error && (
@@ -102,13 +109,6 @@ export default function ComparisonSearch({
           {error}
         </p>
       )}
-
-      <button type="submit" className="search-button" disabled={!username1.trim() || !username2.trim()}>
-        <span>{submitLabel}</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
-      </button>
     </form>
   );
 }
