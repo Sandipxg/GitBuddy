@@ -117,3 +117,20 @@ test("contributors' PRs against main move to the contribution branch; the owner'
   assert.equal(L.contributionBranch({}, "main"), "main");
   assert.equal(L.contributionBranch(config, "main"), "Contributors-branch");
 });
+
+test("assignBlocker rejects closed, assigned, guide and non-ready issues", () => {
+  const config = { labels: { needsInfo: "needs info", guide: "guide" } };
+  const base = { state: "open", assignees: [], labels: [] };
+
+  assert.equal(L.assignBlocker(base, config, "alice"), null);
+  assert.equal(L.assignBlocker({ ...base, state: "closed" }, config, "alice"), "closed");
+  assert.equal(L.assignBlocker({ ...base, assignees: [{ login: "alice" }] }, config, "alice"), "self");
+  assert.equal(L.assignBlocker({ ...base, assignees: [{ login: "bob" }] }, config, "alice"), "other");
+  assert.equal(L.assignBlocker({ ...base, labels: [{ name: "guide" }] }, config, "alice"), "guide");
+  assert.equal(L.assignBlocker({ ...base, labels: ["guide"] }, config, "alice"), "guide");
+  assert.equal(L.assignBlocker({ ...base, labels: [{ name: "guide" }, { name: "question" }] }, config, "alice"), "guide");
+  assert.equal(L.assignBlocker({ ...base, labels: [{ name: "needs info" }] }, config, "alice"), "not_ready");
+  assert.equal(L.assignBlocker({ ...base, labels: [{ name: "question" }] }, config, "alice"), "not_ready");
+  assert.equal(L.assignBlocker({ ...base, labels: [{ name: "wontfix" }] }, config, "alice"), "not_ready");
+  assert.equal(L.assignBlocker({ ...base, labels: [{ name: "guide" }] }, { labels: {} }, "alice"), null);
+});

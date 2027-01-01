@@ -19,13 +19,19 @@ async function openAssignmentsOf(github, repo, login) {
 
 async function selfAssign(github, core, repo, issue, login, config) {
   const assignees = (issue.assignees || []).map((a) => a.login);
-  if (issue.state === "closed") return null;
-  if (assignees.includes(login)) return `@${login} this issue is already assigned to you. Go for it!`;
-  if (assignees.length) {
+  const blocker = L.assignBlocker(issue, config, login);
+  if (blocker === "closed") return null;
+  if (blocker === "self") return `@${login} this issue is already assigned to you. Go for it!`;
+  if (blocker === "other") {
     return `Thanks for your interest, @${login}! This issue is already assigned to @${assignees.join(", @")}. If there's no activity for ${config.assignment.unassignDays} days it will be freed up. Meanwhile, here are other [unassigned good first issues](https://github.com/${repo.owner}/${repo.repo}/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee).`;
   }
-  const labels = issue.labels.map((l) => (typeof l === "string" ? l : l.name));
-  if (labels.includes(config.labels.needsInfo) || labels.includes("question") || labels.includes("wontfix")) {
+  if (blocker === "guide") {
+    const swocLabel = config.swoc?.label || "SWoC27";
+    const labelFilter = `+label%3A${encodeURIComponent(swocLabel)}`;
+    const openUrl = `https://github.com/${repo.owner}/${repo.repo}/issues?q=is%3Aissue+is%3Aopen${labelFilter}+no%3Aassignee`;
+    return `Thanks for your interest, @${login}! This is a guide issue rather than a task to implement, so I can't assign it. Pick an open task from the [unassigned \`${swocLabel}\` issues](${openUrl}) and comment \`/assign\` there.`;
+  }
+  if (blocker === "not_ready") {
     return `@${login} this issue isn't ready to be worked on yet (it needs more details or a decision). A maintainer will follow up.`;
   }
   const mine = await openAssignmentsOf(github, repo, login);
@@ -45,7 +51,7 @@ async function selfAssign(github, core, repo, issue, login, config) {
   ].join("\n");
 }
 
-module.exports = async ({ github, context, core }) => {
+const handler = async ({ github, context, core }) => {
   const config = L.loadConfig();
   const repo = context.repo;
   const { comment, issue } = context.payload;
@@ -134,3 +140,6 @@ module.exports = async ({ github, context, core }) => {
     }
   }
 };
+
+handler.selfAssign = selfAssign;
+module.exports = handler;

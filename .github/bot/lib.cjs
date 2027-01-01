@@ -67,6 +67,26 @@ function isAssignRequest(body) {
   return ASSIGN_REQUEST.test(body || "");
 }
 
+function issueLabelNames(issue) {
+  return (issue?.labels || []).map((l) => (typeof l === "string" ? l : l.name));
+}
+
+// Return why an issue can't be self-assigned by `login`, or null if it's eligible (before checking their open count).
+function assignBlocker(issue, config, login) {
+  if (!issue || issue.state === "closed") return "closed";
+  const assignees = (issue.assignees || []).map((a) => a.login);
+  if (login && assignees.includes(login)) return "self";
+  if (assignees.length) return "other";
+  const labels = issueLabelNames(issue);
+  const guideLabel = config?.labels?.guide;
+  if (guideLabel && labels.includes(guideLabel)) return "guide";
+  const needsInfo = config?.labels?.needsInfo;
+  if ((needsInfo && labels.includes(needsInfo)) || labels.includes("question") || labels.includes("wontfix")) {
+    return "not_ready";
+  }
+  return null;
+}
+
 // Parse a maintainer slash command at the start of a line: "/label bug, ui/ux" -> { name, args }
 function parseCommand(body) {
   const m = /^\s*\/(merge|review|close|reopen|label|unlabel|assign|unassign|lgtm|hold|unhold)\b[ \t]*(.*)$/im.exec(body || "");
@@ -155,6 +175,7 @@ async function ensureBotLabels(github, repo, config) {
   await ensureLabel(github, repo, L.doNotMerge, "b60205", "Never auto-merge this pull request");
   await ensureLabel(github, repo, L.needsInfo, "fbca04", "Waiting for more information from the author");
   await ensureLabel(github, repo, L.botIssue, "c5def5", "Issue opened by the maintainer's assistant");
+  if (L.guide) await ensureLabel(github, repo, L.guide, "0075ca", "Pinned guide or reference issue (not assignable)");
 }
 
 async function repoLabelNames(github, repo) {
@@ -255,6 +276,7 @@ module.exports = {
   linkedIssues,
   mentionsIssue,
   isAssignRequest,
+  assignBlocker,
   parseCommand,
   splitList,
   touchedProtected,
