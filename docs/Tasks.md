@@ -13,6 +13,7 @@ _Last updated: 2027-01-01_
 
 ## ✅ Done (recent)
 - [x] T-051 GitBuddy logo on every Wrap card, no URLs; sign-in with GitHub made clear (2027-01-01)
+- [x] T-060 Wrap music: richer loop that follows the story, whoosh between slides, reveal sound (2027-01-01)
 - [x] T-059 Wrap: shorter share invitation, no sign-in line (2027-01-01)
 - [x] T-058 Wrap: multi-page previews on the share section and in link previews; no post box or single image (2027-01-01)
 - [x] T-057 Wrap: share from the page after the story; better pre-written posts with an invitation (2027-01-01)
