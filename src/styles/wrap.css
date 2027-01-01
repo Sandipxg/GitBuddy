@@ -2083,3 +2083,41 @@
     --step: 44px;
   }
 }
+
+/* LinkedIn carousel: two steps, make then share (T-061) */
+.wrap-done__carousel {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border: 2.5px solid var(--wx-ink);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--wx-ink);
+}
+.wrap-done__carousel > b {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+.wrap-done__carousel > small {
+  color: var(--wx-muted);
+  font-size: 0.85rem;
+}
+.wrap-done__carousel .wrap-share {
+  justify-content: center;
+  min-height: 2.9rem;
+  margin-top: 0.25rem;
+}
+.wrap-done__step {
+  font-weight: 700;
+  color: #1a7f37 !important;
+}
+.wrap-done__note {
+  display: block;
+  line-height: 1.5;
+}
+.wrap-done__note svg {
+  display: inline-block;
+  margin-right: 0.3rem;
+  vertical-align: -2px;
+  color: #1a7f37;
+}
