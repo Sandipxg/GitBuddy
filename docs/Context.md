@@ -56,6 +56,6 @@ Charts use `SERIES_COLORS` (`components/chartStyles.ts`), starting orange, blue.
 
 
 ## GitHub Wrap theme
-- One theme for every slide: ink `#141418` with orange (`#ff5a1f`) and purple (`#7c4ae6`) corner glows, yellow `#ffd84a` and cream `#fff6e8` for highlights.
-- Small headings use the hand-lettered eyebrow font (`--font-hand`) in light orange; buttons are the site's chunky orange buttons.
-- Each slide has its own animated scene (space, pop art, city, fire, synthwave, code rain, planets, network, stage, aurora) drawn in that palette; Bit the mascot appears on every slide.
+- **Paper** (chosen 2027-01-01 from four proposals): cream `#fbf6ee` with the site's dot grid (`#d9cfc2`), ink `#141418` outlines (2.5–3px) and offset shadows, GitBuddy orange `#ff5a1f`, yellow `#ffd84a`, green `#39d353`, purple `#7c4ae6`.
+- Small headings in the hand-lettered font (`--font-hand`) in `#c2380a`; big numbers in the display font with an orange offset shadow; a yellow sticker per slide; chunky orange buttons.
+- Effects stay in the same style: starburst (total), cartoon flames (streak), confetti (developer type, summary), drifting outlined squares; Bit the mascot on every slide.

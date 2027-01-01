@@ -1,10 +1,8 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { FireWall } from "./Fire";
-import { AuroraScene, CityScene, CodeScene, NetworkScene, PlanetsScene, PopScene, SpaceScene, StageScene, SynthScene } from "./Scenes";
 
-export type DecoKind =
-  | "squares" | "rays" | "embers" | "confetti" | "orbits" | "stars" | "fire"
-  | "space" | "pop" | "city" | "synth" | "code" | "planets" | "network" | "stage" | "aurora";
+/** What happens behind a slide on the paper theme. */
+export type DecoKind = "plain" | "burst" | "fire" | "confetti";
 
 /** Deterministic 0..1 values, so the same slide always looks the same. */
 const r = (i: number, salt: number) => {
@@ -12,113 +10,65 @@ const r = (i: number, salt: number) => {
   return x - Math.floor(x);
 };
 
-const CONFETTI = ["#ffd166", "#ff5b1f", "#4cc9f0", "#8ac926", "#f72585", "#ffffff"];
+const SQUARE_COLORS = ["#ff5a1f", "#ffd84a", "#39d353", "#7c4ae6", "#4cc9f0"];
+const CONFETTI = ["#ff5a1f", "#ffd84a", "#39d353", "#7c4ae6", "#141418"];
 
-function pieces(kind: DecoKind, levels?: number[]): ReactNode {
-  switch (kind) {
-    case "space":
-      return <SpaceScene />;
-    case "pop":
-      return (
-        <>
-          <PopScene />
-          <span className="wd-rays" />
-          <span className="wd-shock" />
-          <span className="wd-shock wd-shock--2" />
-        </>
-      );
-    case "city":
-      return <CityScene levels={levels} />;
-    case "synth":
-      return <SynthScene />;
-    case "code":
-      return <CodeScene />;
-    case "planets":
-      return <PlanetsScene />;
-    case "network":
-      return <NetworkScene />;
-    case "stage":
-      return (
-        <>
-          <StageScene />
-          {pieces("confetti")}
-        </>
-      );
-    case "aurora":
-      return (
-        <>
-          <AuroraScene />
-          {pieces("confetti")}
-        </>
-      );
-    case "squares":
-      return Array.from({ length: 16 }, (_, i) => (
+/** Outlined contribution squares drifting around the edges of the card. */
+function Squares({ salt }: { salt: number }) {
+  // Corners and edges only, so they never sit on the text.
+  const spots: [number, number][] = [
+    [62, 16], [88, 19], [-2, 38], [96, 48], [-1, 66], [30, 90], [64, 92], [95, 80],
+  ];
+  return (
+    <>
+      {spots.map(([x, y], i) => (
         <i
           key={i}
-          className="wd-square"
-          style={{ left: `${r(i, 1) * 96}%`, "--s": `${8 + r(i, 2) * 16}px`, "--d": `${7 + r(i, 3) * 7}s`, "--delay": `${-r(i, 4) * 12}s`, "--o": 0.15 + r(i, 5) * 0.45 } as CSSProperties}
+          className="wp-square"
+          style={{
+            left: `${x + (r(i, salt) - 0.5) * 3}%`,
+            top: `${y + (r(i, salt + 1) - 0.5) * 3}%`,
+            background: SQUARE_COLORS[(i + salt) % SQUARE_COLORS.length],
+            "--s": `${12 + r(i, salt + 2) * 12}px`,
+            "--rot": `${(r(i, salt + 3) - 0.5) * 40}deg`,
+            "--d": `${3 + r(i, salt + 4) * 3}s`,
+            "--delay": `${-r(i, salt + 5) * 4}s`,
+          } as CSSProperties}
         />
-      ));
-    case "fire":
-      return (
-        <>
-          <FireWall />
-          {Array.from({ length: 40 }, (_, i) => (
-            <i
-              key={i}
-              className="wd-ember wd-ember--hot"
-              style={{ left: `${r(i, 1) * 100}%`, "--s": `${3 + r(i, 2) * 7}px`, "--d": `${2 + r(i, 3) * 3}s`, "--delay": `${-r(i, 4) * 5}s`, "--dx": `${(r(i, 5) - 0.5) * 120}px` } as CSSProperties}
-            />
-          ))}
-        </>
-      );
-    case "embers":
-      return Array.from({ length: 22 }, (_, i) => (
-        <i
-          key={i}
-          className="wd-ember"
-          style={{ left: `${10 + r(i, 1) * 80}%`, "--s": `${3 + r(i, 2) * 6}px`, "--d": `${3 + r(i, 3) * 4}s`, "--delay": `${-r(i, 4) * 6}s`, "--dx": `${(r(i, 5) - 0.5) * 80}px` } as CSSProperties}
-        />
-      ));
-    case "confetti":
-      return Array.from({ length: 34 }, (_, i) => (
-        <i
-          key={i}
-          className="wd-confetti"
-          style={{ left: `${r(i, 1) * 100}%`, background: CONFETTI[i % CONFETTI.length], "--d": `${3.5 + r(i, 3) * 4}s`, "--delay": `${-r(i, 4) * 7}s`, "--rot": `${r(i, 5) * 720}deg`, "--w": `${6 + r(i, 2) * 6}px` } as CSSProperties}
-        />
-      ));
-    case "stars":
-      return Array.from({ length: 28 }, (_, i) => (
-        <i key={i} className="wd-star" style={{ left: `${r(i, 1) * 100}%`, top: `${r(i, 2) * 100}%`, "--d": `${1.6 + r(i, 3) * 2.6}s`, "--delay": `${-r(i, 4) * 4}s`, "--s": `${2 + r(i, 5) * 4}px` } as CSSProperties} />
-      ));
-    case "orbits":
-      return [0, 1, 2, 3].map((i) => (
-        <span key={i} className="wd-orbit" style={{ "--size": `${14 + i * 9}rem`, "--d": `${10 + i * 6}s`, "--dir": i % 2 ? "reverse" : "normal" } as CSSProperties}>
-          <i />
-        </span>
-      ));
-    case "rays":
-      return (
-        <>
-          <span className="wd-rays" />
-          <span className="wd-rays wd-rays--back" />
-          <span className="wd-shock" />
-          <span className="wd-shock wd-shock--2" />
-        </>
-      );
-  }
+      ))}
+    </>
+  );
 }
 
-/** Moving background for a slide: drifting colour blobs, a slow dot grid, and one kind of decoration. */
-export default function Backdrop({ kind, levels }: { kind: DecoKind; levels?: number[] }) {
+/** Paper background: the site's dot grid, drifting squares, a sticker, and a slide's special effect. */
+export default function Backdrop({ kind, sticker, salt = 1 }: { kind: DecoKind; sticker?: string; salt?: number }) {
   return (
-    <div className={`wd wd--${kind}`} aria-hidden>
-      <span className="wd-blob wd-blob--a" />
-      <span className="wd-blob wd-blob--b" />
-      <span className="wd-blob wd-blob--c" />
-      <span className="wd-dots" />
-      {pieces(kind, levels)}
+    <div className={`wp wp--${kind}`} aria-hidden>
+      <span className="wp-dots" />
+      {kind === "burst" && <span className="wp-burst" />}
+      {kind !== "fire" && <Squares salt={salt} />}
+      {kind === "fire" && <FireWall />}
+      {kind === "confetti" &&
+        Array.from({ length: 30 }, (_, i) => (
+          <i
+            key={i}
+            className="wp-confetti"
+            style={{
+              left: `${r(i, 1) * 100}%`,
+              background: CONFETTI[i % CONFETTI.length],
+              "--d": `${3.5 + r(i, 3) * 4}s`,
+              "--delay": `${-r(i, 4) * 7}s`,
+              "--rot": `${r(i, 5) * 720}deg`,
+              "--w": `${7 + r(i, 2) * 6}px`,
+              "--y": `${r(i, 6) * 92}%`,
+            } as CSSProperties}
+          />
+        ))}
+      {sticker && (
+        <span className="wp-sticker" style={{ "--tilt": `${(r(salt, 9) - 0.5) * 14}deg` } as CSSProperties}>
+          {sticker}
+        </span>
+      )}
     </div>
   );
 }

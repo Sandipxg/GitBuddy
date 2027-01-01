@@ -1,5 +1,12 @@
 # Decisions
 
+## D-031 — GitHub Wrap uses the Paper theme
+- **Date:** 2027-01-01
+- **Status:** Accepted (replaces the per-slide dark scenes of T-047/T-048)
+- **Context:** The dark scenes made every slide look different from the next and from the site.
+- **Decision:** Four one-card proposals were compared (Paper, glowing contribution grid, orange poster, calm ink); Paper was chosen because it is the site's own look.
+- **Consequences:** One stylesheet for all slides; the export and the home-page feature share the look.
+
 ## D-030 — Wrap music synthesised in the browser; our own mascot
 - **Date:** 2027-01-01
 - **Status:** Accepted
