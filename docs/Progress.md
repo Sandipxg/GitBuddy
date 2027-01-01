@@ -1,5 +1,10 @@
 # Progress
 
+## 2027-01-01 — Share text matches the Wrap and the link
+- The shared post now says what the link really does (T-067): the link opens the sharer's Wrap as a story, so the invite reads *Watch my whole year as a story, then tap "Get your Wrap" to see yours 👇*. Someone else's shared wrap gets *Watch the whole year…*.
+- The pull-request line uses the same numbers as the "Working with others" page: all pull requests of the year and the merged share (*271 pull requests, 88% merged*). Before, it counted merged PRs in GitHub's sample of 100 only.
+- Visitors opening someone else's wrap now get a **Get your Wrap** button in the page header and on the end screen, which says *That was @login's year*, *Share this Wrap*. The intro page names the owner (*Sandip's 2026 on GitHub*, *Play the Wrap*) instead of *Your 2026*.
+
 ## 2027-01-01 — LinkedIn on phones: share menu with the post written in
 - Opening the LinkedIn app directly lands on its home feed: the app ignores any text sent along, and LinkedIn offers websites no deep link to a pre-filled post. On phones, **Share on LinkedIn** therefore opens the system share menu with the whole post; picking LinkedIn opens the app on a new post with everything written in (T-066, owner's choice). The share menu opens straight from the tap (Safari requires it); the post is also copied. Computers keep LinkedIn's composer with the text filled in. The Android app-link intent is removed.
 

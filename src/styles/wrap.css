@@ -1975,3 +1975,21 @@
   min-height: 3.2rem;
   font-size: 1.05rem;
 }
+
+/* Someone else's wrap: the way to your own comes first. */
+.wrap-done__mine {
+  margin-top: 0.4rem;
+  text-decoration: none;
+  background: var(--wx-orange);
+  color: #fff;
+}
+.wrap-done__mine:hover {
+  background: var(--wx-orange-dark);
+  color: #fff;
+}
+.wrap-get-own {
+  justify-self: start;
+  width: fit-content;
+  margin: 0.25rem 0 0.6rem;
+  text-decoration: none;
+}

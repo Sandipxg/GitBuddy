@@ -36,7 +36,7 @@ import Skeleton from "../components/Skeleton";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient } from "../lib/authClient";
 import { formatNumber } from "../lib/format";
-import { absoluteUrl, navigate } from "../lib/router";
+import { absoluteUrl, buildPath, navigate } from "../lib/router";
 import { WrapMusic, type Energy } from "../lib/wrapMusic";
 import { linkedInComposeUrl, wrapShareTexts } from "../lib/wrapShare";
 import { defaultWrapYear, fetchWrap, MONTHS, WEEKDAYS, type ArchetypeId, type Wrap } from "../lib/wrap";
@@ -182,12 +182,14 @@ function slideMeta(key: string, w: Wrap): Pick<Slide, "deco" | "sticker"> {
   }
 }
 
-function buildSlides(w: Wrap, extras: WrapExtras, summary: ReactNode | null, forExport = false, onPlay?: () => void): Slide[] {
-  return draftSlides(w, extras, summary, forExport, onPlay).map((d) => ({ ...d, ...slideMeta(d.key, w) }));
+function buildSlides(w: Wrap, extras: WrapExtras, summary: ReactNode | null, forExport = false, onPlay?: () => void, own = true): Slide[] {
+  return draftSlides(w, extras, summary, forExport, onPlay, own).map((d) => ({ ...d, ...slideMeta(d.key, w) }));
 }
 
-function draftSlides(w: Wrap, extras: WrapExtras, summary: ReactNode | null, forExport: boolean, onPlay?: () => void): SlideDraft[] {
+function draftSlides(w: Wrap, extras: WrapExtras, summary: ReactNode | null, forExport: boolean, onPlay?: () => void, own = true): SlideDraft[] {
   const year = w.year;
+  // Someone else's wrap is introduced with their name, not "Your".
+  const whose = own ? "Your" : `${w.name?.trim().split(/\s+/)[0] || `@${w.login}`}'s`;
   const Arch = ARCHETYPE_ICONS[w.archetype.id];
   const slides: SlideDraft[] = [
     {
@@ -199,7 +201,7 @@ function draftSlides(w: Wrap, extras: WrapExtras, summary: ReactNode | null, for
           </span>
           <p className="wrap-kicker">@{w.login}</p>
           <h2 className="wrap-title">
-            Your {year}
+            {whose} {year}
             <br />
             on GitHub
           </h2>
@@ -215,7 +217,7 @@ function draftSlides(w: Wrap, extras: WrapExtras, summary: ReactNode | null, for
                 onPlay();
               }}
             >
-              <Play size={18} aria-hidden /> Play my Wrap
+              <Play size={18} aria-hidden /> {own ? "Play my Wrap" : "Play the Wrap"}
             </button>
           )}
         </div>
@@ -448,7 +450,19 @@ function WrapDone({ w, extras, own, scrollIntoView, onReplay }: { w: Wrap; extra
       <div className="wrap-done__head">
         <span className="wrap-done__tag">That's a wrap</span>
         <h2 id="wrap-done-title">That was {own ? "your" : `@${w.login}'s`} {w.partial ? `${w.year} so far` : w.year} 🎁</h2>
-        <p>Share it with the people who were there, and invite them to see their own year.</p>
+        <p>{own ? "Share it with the people who were there, and invite them to see their own year." : "Now watch yours: your own year on GitHub, wrapped the same way."}</p>
+        {!own && (
+          <a
+            className="btn btn--primary wrap-share wrap-share--big wrap-done__mine"
+            href={buildPath({ name: "wrap", username: null })}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate({ name: "wrap", username: null });
+            }}
+          >
+            <Gift size={18} aria-hidden /> Get your Wrap
+          </a>
+        )}
       </div>
       <div className="wrap-done__grid">
         <div className="wrap-done__card">
@@ -458,7 +472,7 @@ function WrapDone({ w, extras, own, scrollIntoView, onReplay }: { w: Wrap; extra
           </button>
         </div>
         <div className="wrap-done__share">
-          <h3>Share your Wrap</h3>
+          <h3>{own ? "Share your Wrap" : "Share this Wrap"}</h3>
           <button type="button" className="btn btn--primary wrap-share wrap-share--in wrap-share--big" onClick={() => void shareOnLinkedIn()}>
             <LinkedInLogo /> Share on LinkedIn
           </button>
@@ -529,7 +543,7 @@ function useSoundPref(): [boolean, (v: boolean) => void] {
   return [muted, set];
 }
 
-function Story({ w, extras, onDone }: { w: Wrap; extras: WrapExtras; onDone: () => void }) {
+function Story({ w, extras, own, onDone }: { w: Wrap; extras: WrapExtras; own: boolean; onDone: () => void }) {
   const [i, setI] = useState(0);
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -548,11 +562,19 @@ function Story({ w, extras, onDone }: { w: Wrap; extras: WrapExtras; onDone: () 
   }, [muted, music]);
 
   const slides = useMemo(
-    () => buildSlides(w, extras, null, false, () => {
-      start();
-      setI(1);
-    }),
-    [w, extras, start],
+    () =>
+      buildSlides(
+        w,
+        extras,
+        null,
+        false,
+        () => {
+          start();
+          setI(1);
+        },
+        own,
+      ),
+    [w, extras, start, own],
   );
   const last = slides.length - 1;
   const go = useCallback(
@@ -803,6 +825,7 @@ export default function WrapPage({ username, year: yearParam }: { username: stri
     }).catch(() => undefined);
   }, [q.data, token, me]);
 
+  const own = !!me && !!q.data && q.data.login.toLowerCase() === me.toLowerCase();
   const thisYear = new Date().getUTCFullYear();
   const years = [thisYear, thisYear - 1, thisYear - 2].filter((y) => y >= 2008);
 
@@ -814,6 +837,18 @@ export default function WrapPage({ username, year: yearParam }: { username: stri
         </span>
         <h1>{login ? `@${login}'s ${year}, wrapped` : `Your ${year}, wrapped`}</h1>
         <p>Your year on GitHub as a story: biggest day, longest streak, top repos and languages, and your developer type.</p>
+        {username && me && username.toLowerCase() !== me.toLowerCase() && (
+          <a
+            className="btn btn--primary wrap-get-own"
+            href={buildPath({ name: "wrap", username: null })}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate({ name: "wrap", username: null });
+            }}
+          >
+            <Gift size={16} aria-hidden /> Get your Wrap
+          </a>
+        )}
         <div className="wrap-controls">
           <SearchBar key={username ?? ""} initialValue={username ?? ""} onSearch={(u) => navigate({ name: "wrap", username: u, year: yearParam })} />
           <div className="wrap-years" role="group" aria-label="Year">
@@ -850,7 +885,7 @@ export default function WrapPage({ username, year: yearParam }: { username: stri
           <WrapDone
             w={q.data}
             extras={extras}
-            own={!!me && q.data.login.toLowerCase() === me.toLowerCase()}
+            own={own}
             scrollIntoView={justFinished}
             onReplay={() => {
               setDone(false);
@@ -862,6 +897,7 @@ export default function WrapPage({ username, year: yearParam }: { username: stri
             key={`${q.data.login}-${q.data.year}-${plays}`}
             w={q.data}
             extras={extras}
+            own={own}
             onDone={() => {
               markWrapSeen(q.data.login, q.data.year);
               setJustFinished(true);

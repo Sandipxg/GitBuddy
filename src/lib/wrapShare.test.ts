@@ -10,7 +10,9 @@ const w = {
   longestStreak: 16,
   busiestMonth: 9,
   languages: [{ name: "TypeScript", color: "#3178c6", commits: 10, share: 0.6 }],
+  prs: 64,
   mergedPrs: 51,
+  prsSampled: 60,
   archetype: { id: "explorer", title: "The Open Source Explorer", line: "" },
 } as unknown as Wrap;
 const URL = "https://gitbuddy-project.vercel.app/wrap/octocat";
@@ -19,7 +21,7 @@ describe("wrapShareTexts", () => {
   it("writes a full post with highlights, an invitation and the link", () => {
     const { long } = wrapShareTexts(w, URL, true);
     expect(long.startsWith("My 2026 on GitHub, wrapped 🎁")).toBe(true);
-    for (const t of ["1,184 contributions across 252 active days", "16 days in a row", "Busiest month: October", "Mostly TypeScript", "51 pull requests merged", "The Open Source Explorer", "Curious what your year looks like? Get your own GitHub Wrap 👇", URL, "#GitHubWrap"]) {
+    for (const t of ["1,184 contributions across 252 active days", "16 days in a row", "Busiest month: October", "Mostly TypeScript", "64 pull requests, 85% merged", "The Open Source Explorer", 'Watch my whole year as a story, then tap "Get your Wrap" to see yours 👇', URL, "#GitHubWrap"]) {
       expect(long).toContain(t);
     }
   });
@@ -32,7 +34,8 @@ describe("wrapShareTexts", () => {
     const { short } = wrapShareTexts({ ...w, archetype: { ...w.archetype, title: "x".repeat(300) } } as Wrap, URL, false);
     expect(short.length + 24).toBeLessThanOrEqual(280);
     expect(short).toContain("@octocat's 2026 on GitHub");
-    expect(wrapShareTexts(w, URL, true).short).toContain("Get your own GitHub Wrap");
+    expect(wrapShareTexts(w, URL, true).short).toContain("get your own GitHub Wrap");
+    expect(wrapShareTexts(w, URL, false).long).toContain("Watch the whole year as a story");
     expect(wrapShareTexts({ ...w, partial: true } as Wrap, URL, true).long).toContain("2026 so far");
   });
 });
