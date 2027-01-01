@@ -17,10 +17,25 @@ export const CARD_COLORS = {
 
 export type CardColor = keyof typeof CARD_COLORS;
 
+export const CARD_THEMES = ["dark", "light", "transparent", "high-contrast"] as const;
+export type CardTheme = (typeof CARD_THEMES)[number];
+
+export const CARD_THEME_LABELS: Record<CardTheme, string> = {
+  dark: "Dark",
+  light: "Light",
+  transparent: "Transparent",
+  "high-contrast": "High contrast",
+};
+
+/** Parse a card theme name from user input; returns null for unknown values. */
+export function parseCardTheme(raw: unknown): CardTheme | null {
+  return typeof raw === "string" && (CARD_THEMES as readonly string[]).includes(raw) ? (raw as CardTheme) : null;
+}
+
 export interface CardPrefs {
   color: CardColor;
   /** Theme used when the link doesn't ask for one (`?theme=`). */
-  theme: "dark" | "light";
+  theme: CardTheme;
   /** Badges to show, in order; null shows every earned badge. */
   badges: BadgeId[] | null;
   /** The four stat tiles (PRs, commits, reviews, best streak). */
@@ -35,7 +50,7 @@ const BADGE_IDS = new Set<string>(BADGE_FAMILIES.map((f) => f.id));
 export function parseCardPrefs(raw: unknown): CardPrefs {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const color = typeof o.color === "string" && o.color in CARD_COLORS ? (o.color as CardColor) : DEFAULT_CARD_PREFS.color;
-  const theme = o.theme === "light" ? "light" : "dark";
+  const theme = parseCardTheme(o.theme) ?? DEFAULT_CARD_PREFS.theme;
   const badges = Array.isArray(o.badges)
     ? [...new Set(o.badges.filter((b): b is BadgeId => typeof b === "string" && BADGE_IDS.has(b)))].slice(0, 10)
     : null;

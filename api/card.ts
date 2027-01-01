@@ -2,8 +2,8 @@
 /**
  * GitBuddy rank card for GitHub profile READMEs (D-018).
  *
- *   GET /api/card?user=<login>[&theme=dark|light]               -> image/svg+xml
- *   GET /api/card?user=<login>[&theme=dark|light]&format=png    -> image/png (link previews)
+ *   GET /api/card?user=<login>[&theme=dark|light|transparent|high-contrast]               -> image/svg+xml
+ *   GET /api/card?user=<login>[&theme=dark|light|transparent|high-contrast]&format=png    -> image/png (link previews)
  *   GET /api/card?user=<login>&format=prefs                     -> the user's card settings (JSON)
  *   POST /api/card  { prefs }                                    -> save your own settings (signed in, D-028)
  *
@@ -11,7 +11,7 @@
  * an "isn't on the board yet" card. Cached at the CDN for 30 minutes.
  */
 import { readEntry } from "../src/server/leaderboard.js";
-import { renderCard, type CardTheme } from "../src/server/card.js";
+import { parseCardTheme, renderCard, type CardTheme } from "../src/server/card.js";
 import { cardPng } from "../src/server/cardPng.js";
 import { getStore } from "./leaderboard.js";
 import { sessionLogin } from "./auth.js";
@@ -66,7 +66,7 @@ export async function GET(req: Request): Promise<Response> {
   const login = (params.get("user") ?? "").trim().replace(/^@/, "");
   const asked = params.get("theme");
   const png = params.get("format") === "png";
-  let theme: CardTheme = asked === "light" ? "light" : "dark";
+  let theme: CardTheme = parseCardTheme(asked) ?? "dark";
   if (!LOGIN_RE.test(login)) {
     return svg(400, renderCard(null, { login: login.slice(0, 39) || "unknown", avatar: null, theme }), 60, png);
   }

@@ -20,6 +20,15 @@ describe("readmeSnippet", () => {
     );
   });
 
+  it("adds transparent and high-contrast theme query parameters", () => {
+    expect(readmeSnippet("octocat", "transparent")).toBe(
+      "[![GitBuddy rank](https://gitbuddy-project.vercel.app/api/card?user=octocat&theme=transparent)](https://gitbuddy-project.vercel.app/leaderboard)",
+    );
+    expect(readmeSnippet("octocat", "high-contrast")).toBe(
+      "[![GitBuddy rank](https://gitbuddy-project.vercel.app/api/card?user=octocat&theme=high-contrast)](https://gitbuddy-project.vercel.app/leaderboard)",
+    );
+  });
+
   it("URL-encodes unusual logins", () => {
     expect(readmeSnippet("octo cat/test")).toContain("user=octo%20cat%2Ftest");
   });

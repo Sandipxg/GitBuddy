@@ -12,6 +12,8 @@ describe("parseCardPrefs", () => {
       stats: false,
     });
     expect(parseCardPrefs({ color: "rainbow", theme: "x", badges: "all", stats: "yes" })).toEqual(DEFAULT_CARD_PREFS);
+    expect(parseCardPrefs({ theme: "transparent" }).theme).toBe("transparent");
+    expect(parseCardPrefs({ theme: "high-contrast" }).theme).toBe("high-contrast");
     expect(parseCardPrefs({ badges: Array(20).fill(0).map((_, i) => ["rank", "streak", "commits", "reviews", "repos", "regular", "pull-requests", "contributions", "on-fire", "founder", "rank"][i % 11]) }).badges).toHaveLength(10);
   });
 });

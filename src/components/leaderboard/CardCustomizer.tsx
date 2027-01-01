@@ -3,7 +3,14 @@ import { Check, Loader2, RotateCcw } from "lucide-react";
 import Modal from "../Modal";
 import { Medal } from "./Medal";
 import { renderCard } from "../../server/card";
-import { CARD_COLORS, DEFAULT_CARD_PREFS, type CardColor, type CardPrefs } from "../../server/cardPrefs";
+import {
+  CARD_COLORS,
+  CARD_THEMES,
+  CARD_THEME_LABELS,
+  DEFAULT_CARD_PREFS,
+  type CardColor,
+  type CardPrefs,
+} from "../../server/cardPrefs";
 import { saveCardPrefs } from "../../lib/cardPrefsApi";
 import { BADGE_FAMILIES, LEAGUE_COLORS, TIER_NAMES, type RankedEntry } from "../../lib/leaderboard";
 
@@ -113,9 +120,9 @@ export default function CardCustomizer({
           <fieldset className="cz__group">
             <legend>Theme</legend>
             <div className="lb-embed__theme" role="group" aria-label="Card theme">
-              {(["dark", "light"] as const).map((t) => (
+              {CARD_THEMES.map((t) => (
                 <button key={t} type="button" className={prefs.theme === t ? "is-on" : ""} aria-pressed={prefs.theme === t} onClick={() => set({ theme: t })}>
-                  {t === "dark" ? "Dark" : "Light"}
+                  {CARD_THEME_LABELS[t]}
                 </button>
               ))}
             </div>

@@ -48,6 +48,30 @@ describe("README rank card API", () => {
     expect(body).toContain('<rect width="480" height="144" fill="#ffffff"/>');
   });
 
+  it("renders the transparent theme without a background fill", async () => {
+    const response = await GET(get("user=octocat&theme=transparent"));
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).not.toContain('<rect width="480" height="144" fill=');
+  });
+
+  it("renders the high-contrast theme with a black background", async () => {
+    const response = await GET(get("user=octocat&theme=high-contrast"));
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain('<rect width="480" height="144" fill="#000000"/>');
+  });
+
+  it("falls back to dark for an unknown theme", async () => {
+    const response = await GET(get("user=octocat&theme=neon"));
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain('<rect width="480" height="144" fill="#141418"/>');
+  });
+
   it("sets the SVG content type and security header on a successful response", async () => {
     const response = await GET(get("user=octocat"));
 

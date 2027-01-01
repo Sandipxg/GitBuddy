@@ -10,20 +10,47 @@ import { iconMarkup } from "./icons.js";
 import { patchSvg } from "./patch.js";
 import { LEAGUE_COLORS, LEAGUE_ICONS, LEAGUE_LABELS, LEAGUE_MIN, LEAGUE_TEXT_COLORS, nextLeague, type Badge } from "./scoring.js";
 import type { RankedEntry } from "./leaderboard.js";
-import { CARD_COLORS, DEFAULT_CARD_PREFS, type CardPrefs } from "./cardPrefs.js";
+import {
+  CARD_COLORS,
+  CARD_THEMES,
+  CARD_THEME_LABELS,
+  DEFAULT_CARD_PREFS,
+  parseCardTheme,
+  type CardPrefs,
+  type CardTheme,
+} from "./cardPrefs.js";
 
-export type CardTheme = "dark" | "light";
+export { CARD_THEMES, CARD_THEME_LABELS, parseCardTheme, type CardTheme };
 
-const THEMES = {
-  dark: { bg: "#141418", panel: "#1e1e25", border: "#2c2c36", text: "#f3f2f7", muted: "#a3a3b2", track: "#2c2c36" },
-  light: { bg: "#ffffff", panel: "#f5f4f8", border: "#e3e2ea", text: "#141418", muted: "#62626f", track: "#e3e2ea" },
-} as const;
+const ORANGE = "#ff5a1f";
+
+const THEMES: Record<CardTheme, { bg: string; panel: string; border: string; text: string; muted: string; track: string; link: string }> = {
+  dark: { bg: "#141418", panel: "#1e1e25", border: "#2c2c36", text: "#f3f2f7", muted: "#a3a3b2", track: "#2c2c36", link: ORANGE },
+  light: { bg: "#ffffff", panel: "#f5f4f8", border: "#e3e2ea", text: "#141418", muted: "#62626f", track: "#e3e2ea", link: ORANGE },
+  transparent: {
+    bg: "none",
+    panel: "rgba(128,128,128,0.12)",
+    border: "rgba(128,128,128,0.35)",
+    text: "#797979",
+    muted: "#7c7c85",
+    track: "rgba(128,128,128,0.28)",
+    link: "#d94a12",
+  },
+  "high-contrast": {
+    bg: "#000000",
+    panel: "#0a0a0a",
+    border: "#ffffff",
+    text: "#ffffff",
+    muted: "#d4d4d8",
+    track: "#52525b",
+    link: "#ff8a5c",
+  },
+};
 
 const W = 480;
 const PAD = 24;
 const BAND = 124;
 const FONT = "Onest, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
-const ORANGE = "#ff5a1f";
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
@@ -48,8 +75,7 @@ function frame(height: number, t: (typeof THEMES)[CardTheme], title: string, def
 ${defs}
 </defs>
 <g clip-path="url(#c)">
-<rect width="${W}" height="${height}" fill="${t.bg}"/>
-<g font-family="${FONT}">${body}</g>
+${t.bg === "none" ? "" : `<rect width="${W}" height="${height}" fill="${t.bg}"/>\n`}<g font-family="${FONT}">${body}</g>
 </g>
 <rect x="0.5" y="0.5" width="${W - 1}" height="${height - 1}" rx="18" fill="none" stroke="${t.border}"/>
 </svg>`;
@@ -61,7 +87,7 @@ const band = (from: string, to = ORANGE) =>
 
 const footer = (t: (typeof THEMES)[CardTheme], height: number) => `
 <line x1="${PAD}" y1="${height - 30}" x2="${W - PAD}" y2="${height - 30}" stroke="${t.border}"/>
-<text x="${PAD}" y="${height - 12}" font-size="10" font-weight="700" fill="${ORANGE}">gitbuddy-project.vercel.app</text>
+<text x="${PAD}" y="${height - 12}" font-size="10" font-weight="700" fill="${t.link}">gitbuddy-project.vercel.app</text>
 <text x="${W - PAD}" y="${height - 12}" font-size="10" text-anchor="end" fill="${t.muted}">Last 12 months · updated on each check</text>`;
 
 export function renderCard(

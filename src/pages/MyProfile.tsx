@@ -2,7 +2,14 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Download, Loader2, Palette, RefreshCw, Trophy } from "lucide-react";
 import CardCustomizer from "../components/leaderboard/CardCustomizer";
-import { DEFAULT_CARD_PREFS, parseCardPrefs, type CardPrefs } from "../server/cardPrefs";
+import {
+  CARD_THEMES,
+  CARD_THEME_LABELS,
+  DEFAULT_CARD_PREFS,
+  parseCardPrefs,
+  type CardPrefs,
+  type CardTheme,
+} from "../server/cardPrefs";
 import ErrorState from "../components/ErrorState";
 import Skeleton from "../components/Skeleton";
 import ShareButton from "../components/ShareButton";
@@ -14,13 +21,11 @@ import { formatNumber } from "../lib/format";
 import { checkMyRank, fetchBoard, LEAGUE_LABELS, LeaderboardApiError, SITE_URL, type Board, type CheckResult } from "../lib/leaderboard";
 import { onNavClick } from "../lib/navClick";
 
-type Theme = "dark" | "light";
-
-const cardUrl = (login: string, theme: Theme, bust = 0) =>
-  `/api/card?user=${encodeURIComponent(login)}${theme === "light" ? "&theme=light" : ""}${bust ? `&v=${bust}` : ""}`;
+const cardUrl = (login: string, theme: CardTheme, bust = 0) =>
+  `/api/card?user=${encodeURIComponent(login)}${theme !== "dark" ? `&theme=${theme}` : ""}${bust ? `&v=${bust}` : ""}`;
 
 /** Draws the SVG card onto a canvas at 2× and downloads it as a PNG (for LinkedIn, X, slides). */
-async function downloadPng(login: string, theme: Theme) {
+async function downloadPng(login: string, theme: CardTheme) {
   const svg = await (await fetch(cardUrl(login, theme, Date.now()))).text();
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   try {
@@ -69,7 +74,7 @@ export default function MyProfile() {
   const qc = useQueryClient();
   const { data: session } = authClient.useSession();
   const login = ((session?.user as { login?: string | null } | undefined)?.login ?? "").toLowerCase() || null;
-  const [themeChoice, setTheme] = useState<Theme | null>(null);
+  const [themeChoice, setTheme] = useState<CardTheme | null>(null);
   const [customizing, setCustomizing] = useState(false);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [bust, setBust] = useState(0);
@@ -95,7 +100,7 @@ export default function MyProfile() {
   });
   const prefs: CardPrefs = prefsQuery.data ?? DEFAULT_CARD_PREFS;
   // The card's own theme until you switch it here.
-  const theme: Theme = themeChoice ?? prefs.theme;
+  const theme: CardTheme = themeChoice ?? prefs.theme;
 
   const check = useMutation({
     mutationFn: () => checkMyRank(login!),
@@ -163,9 +168,9 @@ export default function MyProfile() {
                     <Palette size={15} aria-hidden /> Customize
                   </button>
                   <div className="lb-embed__theme" role="group" aria-label="Card theme">
-                    {(["dark", "light"] as const).map((t) => (
+                    {CARD_THEMES.map((t) => (
                       <button key={t} type="button" className={theme === t ? "is-on" : ""} aria-pressed={theme === t} onClick={() => setTheme(t)}>
-                        {t === "dark" ? "Dark" : "Light"}
+                        {CARD_THEME_LABELS[t]}
                       </button>
                     ))}
                   </div>

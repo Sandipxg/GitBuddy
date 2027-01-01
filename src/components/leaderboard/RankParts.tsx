@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Check } from "lucide-react";
 import { Medal, Shape } from "./Medal";
 import { partValue } from "./partValue";
 import { formatDate, formatNumber } from "../../lib/format";
+import type { CardTheme } from "../../server/cardPrefs";
 import {
   BADGE_FAMILIES,
   LEAGUE_COLORS,
@@ -57,7 +58,7 @@ function GitHubMark() {
 }
 
 /** One click: copies the README snippet for the card shown above. */
-export function AddToGitHubButton({ login, theme }: { login: string; theme: "dark" | "light" }) {
+export function AddToGitHubButton({ login, theme }: { login: string; theme: CardTheme }) {
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   const snippet = readmeSnippet(login, theme);
   const copy = async () => {

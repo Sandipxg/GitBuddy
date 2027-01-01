@@ -1,5 +1,6 @@
 import type { BadgeAward, Board, CheckResult, RankedEntry, RankedEntryWithMovement } from "../server/leaderboard";
 import type { League } from "../server/scoring";
+import type { CardTheme } from "../server/cardPrefs";
 import { authClient } from "./authClient";
 
 export {
@@ -26,8 +27,8 @@ export type { BadgeAward, Board, CheckResult, RankedEntry, RankedEntryWithMoveme
 export const SITE_URL = "https://gitbuddy-project.vercel.app";
 
 /** Markdown for a GitHub profile README: the rank card, linking to the board. */
-export function readmeSnippet(login: string, theme: "dark" | "light" = "dark"): string {
-  const q = `user=${encodeURIComponent(login)}${theme === "light" ? "&theme=light" : ""}`;
+export function readmeSnippet(login: string, theme: CardTheme = "dark"): string {
+  const q = `user=${encodeURIComponent(login)}${theme !== "dark" ? `&theme=${theme}` : ""}`;
   return `[![GitBuddy rank](${SITE_URL}/api/card?${q})](${SITE_URL}/leaderboard)`;
 }
 

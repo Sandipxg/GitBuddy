@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esc, renderCard } from "./card";
+import { esc, parseCardTheme, renderCard } from "./card";
 import { LEAGUE_COLORS, LEAGUE_TEXT_COLORS, rankEntries } from "./scoring";
 
 const [entry] = rankEntries([
@@ -54,6 +54,30 @@ describe("renderCard", () => {
       expect(svg).toContain(`stop-color="${LEAGUE_TEXT_COLORS.light[entry.league]}"`);
       expect(svg).toContain(`stroke="${LEAGUE_COLORS[entry.league]}"`);
     }
+  });
+
+  it("renders the transparent theme with no background fill", () => {
+    const svg = renderCard({ entry, total: 1 }, { login: "octo", avatar: null, theme: "transparent" });
+    expect(svg).toMatch(/<g clip-path="url\(#c\)">\n<g font-family=/);
+    expect(svg).toContain('fill="#797979"');
+    expect(svg).toContain('fill="#d94a12"');
+  });
+
+  it("renders the high-contrast theme with pure black background and AAA text colours", () => {
+    const svg = renderCard({ entry, total: 1 }, { login: "octo", avatar: null, theme: "high-contrast" });
+    expect(svg).toContain('fill="#000000"');
+    expect(svg).toContain('fill="#ffffff"');
+    expect(svg).toContain('fill="#d4d4d8"');
+    expect(svg).toContain('fill="#ff8a5c"');
+  });
+
+  it("parses valid card themes and rejects unknown values", () => {
+    expect(parseCardTheme("dark")).toBe("dark");
+    expect(parseCardTheme("light")).toBe("light");
+    expect(parseCardTheme("transparent")).toBe("transparent");
+    expect(parseCardTheme("high-contrast")).toBe("high-contrast");
+    expect(parseCardTheme("neon")).toBeNull();
+    expect(parseCardTheme(undefined)).toBeNull();
   });
 
   it("escapes XML", () => {
