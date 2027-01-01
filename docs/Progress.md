@@ -1,5 +1,8 @@
 # Progress
 
+## 2027-01-01 — Share on LinkedIn with the whole post
+- **Share on LinkedIn** (T-063) now carries the whole pre-written post (emoji, highlights, invitation, link, hashtags). Phones: the system share sheet with the post as text, so picking LinkedIn opens the app with the post ready. Computers (or phones without the share sheet): LinkedIn's composer (`/feed/?shareActive=true&text=`) with the text filled in; LinkedIn builds the preview card from the link in the text. The text is copied to the clipboard as a safety net.
+
 ## 2027-01-01 — One LinkedIn button
 - The share section has a single **Share on LinkedIn** button (T-062): it opens LinkedIn's share window with the Wrap link (shown with its multi-page preview card) and copies the pre-written post to the clipboard, with a note to paste it above the link. LinkedIn doesn't accept pre-filled text from websites, so one paste is the shortest path.
 - The LinkedIn carousel (PDF) and Download PDF are removed, with the PDF-making code and the summary card it used. Post on X and Copy link stay.

@@ -13,6 +13,7 @@ _Last updated: 2027-01-01_
 
 ## ✅ Done (recent)
 - [x] T-051 GitBuddy logo on every Wrap card, no URLs; sign-in with GitHub made clear (2027-01-01)
+- [x] T-063 Wrap: Share on LinkedIn with the whole post (app via share sheet on phones, composer on the web) (2027-01-01)
 - [x] T-062 Wrap: one Share on LinkedIn button (link with preview + post text copied); carousel PDF removed (2027-01-01)
 - [x] T-061 Wrap: LinkedIn post via the official share dialog; carousel shared with the PDF attached through the share sheet (2027-01-01)
 - [x] T-060 Wrap music: richer loop that follows the story, whoosh between slides, reveal sound (2027-01-01)
