@@ -17,7 +17,7 @@ const CONFETTI = ["#ff5a1f", "#ffd84a", "#39d353", "#7c4ae6", "#141418"];
 function Squares({ salt }: { salt: number }) {
   // Corners and edges only, so they never sit on the text.
   const spots: [number, number][] = [
-    [62, 16], [88, 19], [-2, 38], [96, 48], [-1, 66], [30, 90], [64, 92], [95, 80],
+    [62, 16], [88, 19], [-2, 38], [96, 48], [-1, 66], [22, 83], [58, 85], [95, 76],
   ];
   return (
     <>

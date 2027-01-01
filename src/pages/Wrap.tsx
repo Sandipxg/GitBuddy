@@ -28,6 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import AnimatedValue from "../components/AnimatedValue";
+import BrandMark from "../components/BrandMark";
 import Backdrop, { type DecoKind } from "../components/wrap/Backdrop";
 import Buddy, { type BuddySpot } from "../components/wrap/Buddy";
 import { FireIcon } from "../components/wrap/Fire";
@@ -120,6 +121,18 @@ function Big({ value, label }: { value: number; label: string }) {
       </strong>
       <span>{label}</span>
     </div>
+  );
+}
+
+/** GitBuddy logo and wordmark, on every card (no links). */
+function WrapBrand({ size = 22 }: { size?: number }) {
+  return (
+    <span className="wrap-brand">
+      <BrandMark size={size} />
+      <b>
+        Git<span>Buddy</span>
+      </b>
+    </span>
   );
 }
 
@@ -432,7 +445,7 @@ function SummaryCard({ w, cardRef }: { w: Wrap; cardRef: RefObject<HTMLDivElemen
           )}
           {w.total > 0 && ` · busiest in ${MONTHS[w.busiestMonth]}`}
         </span>
-        <span>GitBuddy Wrap</span>
+        <WrapBrand size={20} />
       </div>
     </div>
   );
@@ -475,7 +488,7 @@ function CarouselExport({ w, onDone }: { w: Wrap; onDone: (ok: boolean) => void 
         w,
         <div className="wrap-stack">
           <SummaryCard w={w} cardRef={dummy} />
-          <p className="wrap-lead">Get your own GitHub Wrap on GitBuddy.</p>
+          <p className="wrap-lead">Get yours on GitBuddy: sign in with GitHub.</p>
         </div>,
         true,
       ),
@@ -516,11 +529,9 @@ function CarouselExport({ w, onDone }: { w: Wrap; onDone: (ok: boolean) => void 
           </div>
           <Buddy spot={sl.buddy} animate={false} />
           <div className="wrap-export__foot">
+            <WrapBrand />
             <span>
-              @{w.login} · GitHub Wrap {w.year}
-            </span>
-            <span>
-              {n + 1}/{slides.length} · {window.location.host}
+              @{w.login} · GitHub Wrap {w.year} · {n + 1}/{slides.length}
             </span>
           </div>
         </div>
@@ -714,8 +725,9 @@ function Story({ w }: { w: Wrap }) {
           ))}
         </div>
         <div className="wrap-tools">
+          <WrapBrand />
           <span className="wrap-tools__who">
-            <img src={w.avatarUrl} alt="" width={22} height={22} /> @{w.login} · {w.year}
+            <img src={w.avatarUrl} alt="" width={20} height={20} /> @{w.login} · {w.year}
           </span>
           {started && i < last && (
             <button type="button" className="wrap-tool" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play" : "Pause"}>

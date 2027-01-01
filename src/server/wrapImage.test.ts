@@ -58,7 +58,8 @@ describe("renderWrapImage", () => {
   it("shows the year's numbers and developer type", () => {
     const svg = renderWrapImage(SNAP, { login: "octocat", year: 2026, avatar: null });
     expect(svg).toContain('width="1200" height="627"');
-    for (const t of ["@octocat", "1,184", "252", "16d", "The Open Source Explorer", "GITHUB WRAP 2026", "busiest in October"]) expect(svg).toContain(t);
+    for (const t of ["@octocat", "1,184", "252", "16d", "The Open Source Explorer", "GITHUB WRAP 2026", "busiest in October", "Git<tspan", "Sign in with GitHub"]) expect(svg).toContain(t);
+    expect(svg).not.toContain("vercel.app");
   });
 
   it("teases the wrap when nothing is saved, and escapes text", () => {

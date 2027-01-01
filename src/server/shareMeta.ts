@@ -38,7 +38,7 @@ export function shareMeta(pathname: string, search = ""): ShareMeta | null {
     const year = y ?? String(defaultWrapYear());
     return {
       title: `@${w[1]}'s ${year} GitHub Wrap`,
-      description: `@${w[1]}'s year on GitHub as a story: contributions, longest streak, busiest month, top repos and languages, and their developer type. Get yours on GitBuddy.`,
+      description: `@${w[1]}'s year on GitHub as a story: contributions, longest streak, busiest month, top repos and languages, and their developer type. Sign in with GitHub on GitBuddy to see it and get yours.`,
       image: `${SITE}/api/wrap?user=${w[1]}&year=${year}`,
       url: y ? `${url}?year=${y}` : url,
       large: true,

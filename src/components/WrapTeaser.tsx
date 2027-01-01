@@ -1,5 +1,6 @@
 import { ArrowRight, Gift, Sparkles } from "lucide-react";
 import Backdrop from "./wrap/Backdrop";
+import GithubIcon from "./GithubIcon";
 import Buddy from "./wrap/Buddy";
 import { FireIcon } from "./wrap/Fire";
 import { onNavClick } from "../lib/navClick";
@@ -88,6 +89,9 @@ export default function WrapTeaser({ variant }: { variant: "landing" | "home" })
               languages, and the kind of developer you were. Save the card and share it.
             </p>
             {cta}
+            <span className="wrap-teaser__note">
+              <GithubIcon size={14} /> Sign in with GitHub to get your Wrap. Free, one click.
+            </span>
           </div>
           <WrapStack year={year} />
         </div>
