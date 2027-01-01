@@ -1,4 +1,6 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, useId } from "react";
+import BadgeDetails from "./BadgeDetails";
+import { useBadgeDialog } from "./badgeDialog";
 import { ArrowDown, ArrowUp, Check } from "lucide-react";
 import { Medal, Shape } from "./Medal";
 import { partValue } from "./partValue";
@@ -18,6 +20,8 @@ import {
   readmeSnippet,
   tierStates,
   type BadgeAward,
+  type BadgeId,
+  type BadgeTier,
   type CheckResult,
   type RankedEntry,
 } from "../../lib/leaderboard";
@@ -188,6 +192,9 @@ export function PulseCard({ entry }: { entry: RankedEntry }) {
 export function BadgeGrid({ entry, size = 46, className = "" }: { entry: RankedEntry | null; size?: number; className?: string }) {
   const progress = entry ? badgeProgress({ stats: entry, rank: entry.rank, joinOrder: entry.joinOrder }) : null;
   const earned = progress?.filter((p) => p.earned).length ?? 0;
+  const dialog = useBadgeDialog<BadgeId>();
+  const shown = progress?.find((p) => p.family.id === dialog.target)?.earned ?? undefined;
+  const uid = useId();
   return (
     <div className={`lb-bgrid ${className}`.trim()}>
       <h3>
@@ -202,30 +209,44 @@ export function BadgeGrid({ entry, size = 46, className = "" }: { entry: RankedE
             : `Locked: ${f.how}`;
           return (
             <li key={f.id} className={b ? "is-earned" : "is-locked"} title={tip}>
-              <Medal id={f.id} icon={f.icon} tier={b?.tier ?? 1} locked={!b} size={size} label={tip} />
-              <span className="lb-bgrid__text">
-                <strong>{b ? b.label : f.name}</strong>
-                <small>
-                  {p?.next
-                    ? f.lowerIsBetter
-                      ? `Reach the top ${p.next.threshold} for ${TIER_NAMES[p.next.tier]}`
-                      : `${formatNumber(p.value ?? 0)} / ${formatNumber(p.next.threshold)} ${f.unit} for ${TIER_NAMES[p.next.tier]}`
-                    : b
-                      ? `${TIER_NAMES[b.tier]} · maxed`
-                      : f.id === "founder"
-                        ? "The first 100 spots are taken"
-                        : `Bronze at ${f.label(f.thresholds[0])}`}
-                </small>
-                {p?.next && (
-                  <span className="lb-bar lb-bar--thin" {...progressProps(`${f.name} progress to ${TIER_NAMES[p.next.tier]}`, p.progress * 100)}>
-                    <i style={{ width: `${p.progress * 100}%` }} />
-                  </span>
-                )}
-              </span>
+              <button
+                type="button"
+                data-trigger={`grid-${f.id}`}
+                aria-haspopup="dialog"
+                aria-describedby={p?.next ? `${uid}-${f.id}` : undefined}
+                aria-label={`${b ? tip : `${f.name}. ${progress ? tip : f.how}`}, details`}
+                onClick={(e) => dialog.open(f.id, e.currentTarget)}
+              >
+                <Medal id={f.id} icon={f.icon} tier={b?.tier ?? 1} locked={!b} size={size} />
+                <span className="lb-bgrid__text">
+                  <strong>{b ? b.label : f.name}</strong>
+                  <small id={`${uid}-${f.id}`}>
+                    {p?.next
+                      ? f.lowerIsBetter
+                        ? `Reach the top ${p.next.threshold} for ${TIER_NAMES[p.next.tier]}`
+                        : `${formatNumber(p.value ?? 0)} / ${formatNumber(p.next.threshold)} ${f.unit} for ${TIER_NAMES[p.next.tier]}`
+                      : b
+                        ? `${TIER_NAMES[b.tier]} · maxed`
+                        : f.id === "founder"
+                          ? "The first 100 spots are taken"
+                          : `Bronze at ${f.label(f.thresholds[0])}`}
+                  </small>
+                  {p?.next && (
+                    <span className="lb-bar lb-bar--thin" {...progressProps(`${f.name} progress to ${TIER_NAMES[p.next.tier]}`, p.progress * 100)}>
+                      <i style={{ width: `${p.progress * 100}%` }} />
+                    </span>
+                  )}
+                </span>
+              </button>
             </li>
           );
         })}
       </ul>
+      <BadgeDetails
+        open={!!dialog.target}
+        selection={dialog.target && { id: dialog.target, tier: shown?.tier ?? (dialog.target === "founder" ? 3 : 1), badge: shown, entry: entry ?? undefined }}
+        onClose={dialog.close}
+      />
     </div>
   );
 }
@@ -234,12 +255,14 @@ export function BadgeGrid({ entry, size = 46, className = "" }: { entry: RankedE
 /**
  * Every badge with all its tiers as separate medals: earned tiers in colour,
  * lapsed ones in colour without a tile, locked ones in black and white.
- * Hover (or focus) a medal for its name and when it unlocks.
+ * Hover (or focus) a medal for its name and when it unlocks; press it for the
+ * full details.
  */
 export function BadgeShelf({ entry, awards }: { entry: RankedEntry; awards?: BadgeAward[] | null }) {
   const families = tierStates({ stats: entry, rank: entry.rank, joinOrder: entry.joinOrder });
   const earned = families.reduce((s, f) => s + f.tiers.filter((t) => t.earned).length, 0);
   const total = families.reduce((s, f) => s + f.tiers.length, 0);
+  const dialog = useBadgeDialog<{ id: BadgeId; tier: BadgeTier }>();
   return (
     <div className="shelf">
       <h3>
@@ -261,10 +284,20 @@ export function BadgeShelf({ entry, awards }: { entry: RankedEntry; awards?: Bad
                   const award = awards?.find((a) => a.id === f.id && a.tier === t.tier);
                   const when = award?.earnedAt ? `Earned on ${formatDate(award.earnedAt)}` : award && !t.earned ? "Earned before" : null;
                   const tip = `${TIER_NAMES[t.tier]} · ${t.label}: ${t.earned ? `unlocked. ${t.unlock}` : t.unlock}${when ? `. ${when}` : ""}`;
+                  const state = t.earned ? "is-earned" : award ? "is-lapsed" : "is-locked";
                   return (
-                    <li key={t.tier} className={t.earned ? "is-earned" : award ? "is-lapsed" : "is-locked"} tabIndex={0} aria-label={tip}>
-                      <Medal id={f.id} icon={f.icon} tier={t.tier} size={58} />
-                      <small>{TIER_NAMES[t.tier]}</small>
+                    <li key={t.tier} className={state}>
+                      <button
+                        type="button"
+                        className={state}
+                        data-trigger={`shelf-${f.id}-${t.tier}`}
+                        aria-haspopup="dialog"
+                        aria-label={tip}
+                        onClick={(e) => dialog.open({ id: f.id, tier: t.tier }, e.currentTarget)}
+                      >
+                        <Medal id={f.id} icon={f.icon} tier={t.tier} size={58} />
+                        <small>{TIER_NAMES[t.tier]}</small>
+                      </button>
                       <span className="shelf__tip" aria-hidden>
                         <b>
                           {TIER_NAMES[t.tier]} · {t.label}
@@ -280,6 +313,7 @@ export function BadgeShelf({ entry, awards }: { entry: RankedEntry; awards?: Bad
           );
         })}
       </ul>
+      <BadgeDetails open={!!dialog.target} selection={dialog.target && { ...dialog.target, entry }} onClose={dialog.close} />
     </div>
   );
 }
