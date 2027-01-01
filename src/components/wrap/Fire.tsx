@@ -6,7 +6,6 @@ const FLAME = "M50 4C62 26 86 40 86 70a36 36 0 0 1-72 0c0-14 8-24 14-30 0 10 4 1
 export function FireIcon({ size = 120 }: { size?: number }) {
   return (
     <span className="fire-icon" style={{ width: size, height: size * 1.1 } as CSSProperties} aria-hidden>
-      <span className="fire-icon__glow" />
       <svg viewBox="0 0 100 110">
         <defs>
           <linearGradient id="fi-outer" x1="0" y1="1" x2="0" y2="0">
@@ -22,9 +21,9 @@ export function FireIcon({ size = 120 }: { size?: number }) {
             <stop offset="1" stopColor="#ffe066" />
           </linearGradient>
         </defs>
-        <path className="fire-icon__outer" d={FLAME} fill="url(#fi-outer)" />
+        <path className="fire-icon__outer" d={FLAME} fill="url(#fi-outer)" stroke="#141418" strokeWidth="4" strokeLinejoin="round" />
         <g transform="translate(18 26) scale(0.64)">
-          <path className="fire-icon__mid" d={FLAME} fill="url(#fi-mid)" />
+          <path className="fire-icon__mid" d={FLAME} fill="url(#fi-mid)" stroke="#141418" strokeWidth="5" strokeLinejoin="round" />
         </g>
         <g transform="translate(31 50) scale(0.38)">
           <path className="fire-icon__core" d={FLAME} fill="url(#fi-core)" />
@@ -33,6 +32,8 @@ export function FireIcon({ size = 120 }: { size?: number }) {
     </span>
   );
 }
+
+const TONGUE_FILL = ["#ff5a1f", "#ffb000", "#ff7a1a", "#ffd84a"];
 
 const TONGUES = [
   [0, 0.55, 1.1],
@@ -52,15 +53,13 @@ const TONGUES = [
 export function FireWall() {
   return (
     <div className="fire-wall" aria-hidden>
-      <span className="fire-wall__heat" />
       {TONGUES.map(([left, h, d], i) => (
         <span key={i} className="fire-wall__tongue" style={{ left: `${left - 4}%`, "--h": h, "--d": `${d}s`, "--delay": `${-i * 0.23}s` } as CSSProperties}>
           <svg viewBox="0 0 100 110" preserveAspectRatio="none">
-            <path d={FLAME} />
+            <path d={FLAME} fill={TONGUE_FILL[i % TONGUE_FILL.length]} stroke="#141418" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           </svg>
         </span>
       ))}
-      <span className="fire-wall__base" />
     </div>
   );
 }

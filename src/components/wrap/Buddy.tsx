@@ -20,19 +20,19 @@ function BitSvg({ pose }: { pose: BuddyPose }) {
     <svg className="bit__svg" viewBox="0 0 100 112" aria-hidden>
       <ellipse className="bit__shadow" cx="50" cy="106" rx="26" ry="5" fill="rgba(0,0,0,0.25)" />
       <g className="bit__legs">
-        <rect className="bit__leg bit__leg--l" x="34" y="84" width="10" height="16" rx="5" fill="#e0431a" stroke="#fff" strokeWidth="2.5" />
-        <rect className="bit__leg bit__leg--r" x="56" y="84" width="10" height="16" rx="5" fill="#e0431a" stroke="#fff" strokeWidth="2.5" />
+        <rect className="bit__leg bit__leg--l" x="34" y="84" width="10" height="16" rx="5" fill="#e0431a" stroke="#141418" strokeWidth="2.5" />
+        <rect className="bit__leg bit__leg--r" x="56" y="84" width="10" height="16" rx="5" fill="#e0431a" stroke="#141418" strokeWidth="2.5" />
       </g>
       <g className="bit__body">
         <g className="bit__arm bit__arm--l">
-          <rect x="4" y="48" width="18" height="9" rx="4.5" fill="#e0431a" stroke="#fff" strokeWidth="2.5" />
+          <rect x="4" y="48" width="18" height="9" rx="4.5" fill="#e0431a" stroke="#141418" strokeWidth="2.5" />
         </g>
         <g className="bit__arm bit__arm--r">
-          <rect x="78" y="48" width="18" height="9" rx="4.5" fill="#e0431a" stroke="#fff" strokeWidth="2.5" />
+          <rect x="78" y="48" width="18" height="9" rx="4.5" fill="#e0431a" stroke="#141418" strokeWidth="2.5" />
         </g>
-        <line className="bit__antenna" x1="50" y1="16" x2="50" y2="5" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-        <rect className="bit__bulb" x="44" y="0" width="12" height="12" rx="3.5" fill="#39d353" stroke="#fff" strokeWidth="2.5" />
-        <rect className="bit__shell" x="16" y="14" width="68" height="74" rx="20" fill="#ff5b1f" stroke="#fff" strokeWidth="3.5" />
+        <line className="bit__antenna" x1="50" y1="16" x2="50" y2="5" stroke="#141418" strokeWidth="3" strokeLinecap="round" />
+        <rect className="bit__bulb" x="44" y="0" width="12" height="12" rx="3.5" fill="#39d353" stroke="#141418" strokeWidth="2.5" />
+        <rect className="bit__shell" x="16" y="14" width="68" height="74" rx="20" fill="#ff5b1f" stroke="#141418" strokeWidth="3.5" />
         <rect className="bit__shine" x="24" y="20" width="26" height="8" rx="4" fill="rgba(255,255,255,0.35)" />
         <g className="bit__grid" fill="rgba(255,255,255,0.3)">
           <rect x="24" y="66" width="9" height="9" rx="2" />
@@ -58,7 +58,7 @@ function BitSvg({ pose }: { pose: BuddyPose }) {
         <path className="bit__mouth" fill="none" stroke="#16161d" strokeWidth="3" strokeLinecap="round" d={pose === "think" ? "M44 58h12" : asleep ? "M46 58q4 3 8 0" : "M42 56q8 9 16 0"} />
       </g>
       {asleep && (
-        <g className="bit__zzz" fill="#fff" fontWeight="800" fontSize="12">
+        <g className="bit__zzz" fill="#141418" fontWeight="800" fontSize="12">
           <text x="80" y="20">z</text>
           <text x="88" y="10">z</text>
         </g>

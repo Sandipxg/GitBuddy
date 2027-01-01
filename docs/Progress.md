@@ -1,5 +1,11 @@
 # Progress
 
+## 2027-01-01 — GitHub Wrap: Paper theme
+- Theme chosen from four proposals (T-049): **Paper**, the same look as the rest of GitBuddy. Every Wrap slide is now cream paper with the site's dot grid, black outlines and chunky offset shadows, the hand-lettered orange eyebrow, a yellow sticker per slide ("Big number", "On fire", "Top 3"…), and outlined contribution squares drifting at the edges. The earlier dark scenes (space, city, synthwave and so on) are gone.
+- Special moments in the same style: a spinning yellow starburst behind the total, cartoon flames with black outlines burning up from the bottom of the streak slide (the number flickers orange to yellow), and paper confetti on the developer type and summary. Lists, tiles, month bars and the calendar are outlined paper cards; Bit now has black outlines.
+- The Wrap feature on the landing page and the app home uses the paper look too. The LinkedIn carousel PDF follows automatically.
+- Stylesheet rewritten as one clean file (`src/styles/wrap.css`); `src/components/wrap/Scenes.tsx` removed.
+
 ## 2027-01-01 — GitHub Wrap, livelier
 - Wrap slides (T-046) now have moving backgrounds: drifting colour blobs, a slow dot grid, and one scene per slide (rising contribution squares, light rays, flame embers, twinkling stars, orbiting dots, confetti). Text pops in piece by piece; the calendar cells pop in; the busiest month glows.
 - **Bit**, GitBuddy's own mascot (a contribution square with a face, not GitHub's Octocat), walks to a new spot on every slide, changes pose (wave, cheer, dance, think, point, sleep) and comments on the numbers in a speech bubble. Bit is in the LinkedIn carousel pages too.

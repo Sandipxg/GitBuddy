@@ -68,11 +68,6 @@ function perDay(w: Wrap): string {
 
 /* ---------------------------------------------------------------- pieces */
 
-/** Each day of the year as a 0–4 brightness, for the city windows. */
-function dayLevels(w: Wrap): number[] {
-  const max = Math.max(1, ...w.days.map((d) => d.count));
-  return w.days.map((d) => (d.count === 0 ? 0 : Math.min(4, Math.ceil((d.count / max) * 4))));
-}
 
 function Heatmap({ w }: { w: Wrap }) {
   const max = Math.max(1, ...w.days.map((d) => d.count));
@@ -132,40 +127,40 @@ function Big({ value, label }: { value: number; label: string }) {
 
 interface Slide {
   key: string;
-  tone: "brand" | "blue" | "purple" | "green" | "pink" | "ink" | "fire" | "night" | "synth" | "space" | "code";
   body: ReactNode;
   deco: DecoKind;
+  sticker: string;
   buddy: BuddySpot;
 }
 
-type SlideDraft = Omit<Slide, "deco" | "buddy">;
+type SlideDraft = Omit<Slide, "deco" | "sticker" | "buddy">;
 
 /** Where Bit stands, what it does and says, and the moving background, per slide. */
-function slideMeta(key: string, w: Wrap): Pick<Slide, "deco" | "buddy"> {
+function slideMeta(key: string, w: Wrap): Pick<Slide, "deco" | "sticker" | "buddy"> {
   const lang = w.languages[0]?.name;
   switch (key) {
     case "intro":
-      return { deco: "space", buddy: { pose: "wave", x: 74, y: 76, say: `Hey @${w.login}!` } };
+      return { deco: "plain", sticker: `${w.year} wrapped`, buddy: { pose: "wave", x: 74, y: 76, say: `Hey @${w.login}!` } };
     case "quiet":
-      return { deco: "space", buddy: { pose: "sleep", x: 72, y: 74, say: "Next year's ours." } };
+      return { deco: "plain", sticker: "Rest year", buddy: { pose: "sleep", x: 72, y: 74, say: "Next year's ours." } };
     case "total":
-      return { deco: "pop", buddy: { pose: "cheer", x: 72, y: 13, say: `Whoa, ${formatNumber(w.total)}!` } };
+      return { deco: "burst", sticker: "Big number", buddy: { pose: "cheer", x: 72, y: 13, say: `Whoa, ${formatNumber(w.total)}!` } };
     case "calendar":
-      return { deco: "city", buddy: { pose: "think", x: 74, y: 70, say: w.activeDays >= w.daysInYear / 2 ? "You never stop!" : "Nice rhythm." } };
+      return { deco: "plain", sticker: "Showed up", buddy: { pose: "think", x: 74, y: 70, say: w.activeDays >= w.daysInYear / 2 ? "You never stop!" : "Nice rhythm." } };
     case "streak":
-      return { deco: "fire", buddy: { pose: "dance", x: 4, y: 13, say: `${w.longestStreak} days on fire!` } };
+      return { deco: "fire", sticker: "On fire", buddy: { pose: "dance", x: 72, y: 13, say: `${w.longestStreak} days on fire!` } };
     case "months":
-      return { deco: "synth", buddy: { pose: "point", x: 72, y: 13, say: `${MONTHS[w.busiestMonth]} was wild!` } };
+      return { deco: "plain", sticker: "Peak season", buddy: { pose: "point", x: 72, y: 13, say: `${MONTHS[w.busiestMonth]} was wild!` } };
     case "repos":
-      return { deco: "code", buddy: { pose: "think", x: 74, y: 72, say: "Good taste." } };
+      return { deco: "plain", sticker: "Top 3", buddy: { pose: "think", x: 74, y: 72, say: "Good taste." } };
     case "languages":
-      return { deco: "planets", buddy: { pose: "dance", x: 72, y: 13, say: lang ? `${lang} forever!` : "Polyglot!" } };
+      return { deco: "plain", sticker: "Favourite", buddy: { pose: "dance", x: 72, y: 13, say: lang ? `${lang} forever!` : "Polyglot!" } };
     case "collab":
-      return { deco: "network", buddy: { pose: "wave", x: 4, y: 72, say: w.externalPrs > 0 ? "Team player!" : "Go say hi!" } };
+      return { deco: "plain", sticker: "Team player", buddy: { pose: "wave", x: 4, y: 72, say: w.externalPrs > 0 ? "Team player!" : "Go say hi!" } };
     case "archetype":
-      return { deco: "stage", buddy: { pose: "cheer", x: 72, y: 72, say: "That's so you!" } };
+      return { deco: "confetti", sticker: "This is you", buddy: { pose: "cheer", x: 72, y: 72, say: "That's so you!" } };
     default:
-      return { deco: "aurora", buddy: { pose: "wave", x: 80, y: 9 } };
+      return { deco: "confetti", sticker: "Share it", buddy: { pose: "wave", x: 80, y: 9 } };
   }
 }
 
@@ -179,7 +174,6 @@ function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: (
   const slides: SlideDraft[] = [
     {
       key: "intro",
-      tone: "space",
       body: (
         <div className="wrap-center">
           <span className="wrap-avatar-ring">
@@ -213,7 +207,6 @@ function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: (
   if (w.total === 0) {
     slides.push({
       key: "quiet",
-      tone: "space",
       body: (
         <div className="wrap-center">
           <Moon size={56} aria-hidden />
@@ -226,7 +219,6 @@ function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: (
     slides.push(
       {
         key: "total",
-        tone: "brand",
         body: (
           <div className="wrap-center">
             <p className="wrap-kicker">In {year} you made</p>
@@ -237,7 +229,6 @@ function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: (
       },
       {
         key: "calendar",
-        tone: "night",
         body: (
           <div className="wrap-stack">
             <p className="wrap-kicker">You showed up on</p>
@@ -253,7 +244,6 @@ function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: (
       },
       {
         key: "streak",
-        tone: "fire",
         body: (
           <div className="wrap-center">
             <FireIcon size={forExport ? 96 : 124} />
@@ -268,7 +258,6 @@ function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: (
       },
       {
         key: "months",
-        tone: "synth",
         body: (
           <div className="wrap-stack">
             <p className="wrap-kicker">Your busiest month</p>
@@ -282,7 +271,6 @@ function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: (
     if (w.topRepos.length > 0) {
       slides.push({
         key: "repos",
-        tone: "code",
         body: (
           <div className="wrap-stack">
             <p className="wrap-kicker">Where your commits went</p>
@@ -314,7 +302,6 @@ function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: (
       const top = w.languages[0];
       slides.push({
         key: "languages",
-        tone: "purple",
         body: (
           <div className="wrap-stack">
             <p className="wrap-kicker">Your language of the year</p>
@@ -346,7 +333,6 @@ function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: (
     }
     slides.push({
       key: "collab",
-      tone: "blue",
       body: (
         <div className="wrap-stack">
           <p className="wrap-kicker">Working with others</p>
@@ -384,7 +370,6 @@ function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: (
   slides.push(
     {
       key: "archetype",
-      tone: "ink",
       body: (
         <div className="wrap-center">
           <p className="wrap-kicker">Your developer type</p>
@@ -397,7 +382,7 @@ function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: (
         </div>
       ),
     },
-    { key: "summary", tone: "space", body: summary },
+    { key: "summary", body: summary },
   );
   return slides;
 }
@@ -496,7 +481,6 @@ function CarouselExport({ w, onDone }: { w: Wrap; onDone: (ok: boolean) => void 
       ),
     [w],
   );
-  const levels = useMemo(() => dayLevels(w), [w]);
   useEffect(() => {
     let live = true;
     const setCapturing = usePdfCapture.getState().setCapturing;
@@ -518,9 +502,9 @@ function CarouselExport({ w, onDone }: { w: Wrap; onDone: (ok: boolean) => void 
   return createPortal(
     <div className="wrap-export-host" ref={host} aria-hidden>
       {slides.map((sl, n) => (
-        <div key={sl.key} className={`wrap-story wrap-story--${sl.tone} wrap-story--${sl.key} wrap-export`}>
+        <div key={sl.key} className={`wrap-story wrap-story--${sl.key} wrap-export`}>
           <div className="wrap-bgwrap">
-            <Backdrop kind={sl.deco} levels={levels} />
+            <Backdrop kind={sl.deco} sticker={sl.sticker} salt={n + 1} />
           </div>
           <div className="wrap-progress">
             {slides.map((x, m) => (
@@ -701,19 +685,18 @@ function Story({ w }: { w: Wrap }) {
   }, [hidden, music]);
   useEffect(() => music.setMuted(muted), [muted, music]);
 
-  const levels = useMemo(() => dayLevels(w), [w]);
   const slide = slides[i];
   const running = started && !paused && !held && !hidden && i < last;
 
   return (
     <section
-      className={`wrap-story wrap-story--${slide.tone} wrap-story--${slide.key}`}
+      className={`wrap-story wrap-story--${slide.key}`}
       aria-roledescription="story"
       aria-label={`${w.year} GitHub Wrap for @${w.login}`}
     >
       <AnimatePresence initial={false}>
         <motion.div key={slide.key} className="wrap-bgwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
-          <Backdrop kind={slide.deco} levels={levels} />
+          <Backdrop kind={slide.deco} sticker={slide.sticker} salt={i + 1} />
         </motion.div>
       </AnimatePresence>
       <div className="wrap-top">
