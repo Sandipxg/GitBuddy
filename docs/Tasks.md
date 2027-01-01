@@ -12,6 +12,7 @@ _Last updated: 2027-01-01_
 - [ ] Recent activity (events API) feed
 
 ## ✅ Done (recent)
+- [x] T-050 Wrap link previews (og:image from saved snapshots) and livelier home-page teaser (2027-01-01)
 - [x] T-049 Wrap: Paper theme (chosen from four proposals) on every slide and the home-page feature (2027-01-01)
 - [x] T-048 Wrap: one theme matching the site across all slides (2027-01-01)
 - [x] T-047 Wrap scenes: illustrated animated backgrounds per slide, burning streak slide, stronger effects (2027-01-01)

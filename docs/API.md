@@ -23,6 +23,12 @@ Public. Returns the top entries and the total number of ranked accounts. With `u
   "total": 128, "me": null }
 ```
 
+## `GET /api/wrap?user=login[&year=2026]`
+Public. The GitHub Wrap link-preview image, a 1200×627 PNG in the Paper theme: the user's saved numbers (contributions, active days, longest streak, PRs, reviews, developer type) or a "???" teaser when nothing is saved. Cached 1 hour (10 minutes for the teaser). Used as `og:image` for `/wrap/<login>` links.
+
+## `POST /api/wrap`
+Signed in (session cookie) plus the user's GitHub token as `Authorization: Bearer`. Body `{ "year": 2026 }` (optional, defaults to the wrap year). The server fetches the year from GitHub with that token, checks the token belongs to the signed-in user (`403 token_mismatch` otherwise) and saves the summary. `401 sign_in_required`. The Wrap page calls this automatically when you open your own wrap.
+
 ## `POST /api/card`
 Signed in (session cookie). Body `{ "prefs": { "color": "league|orange|blue|purple|green|pink|mono", "theme": "dark|light", "badges": ["streak", …] | null, "stats": true } }`. Saves your own card settings (D-028); unknown values fall back to defaults. `401 sign_in_required`, `404 not_ranked` before your first rank check. `GET /api/card?user=login&format=prefs` returns a user's settings.
 

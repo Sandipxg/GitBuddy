@@ -18,6 +18,7 @@ const API_ROUTES: [prefix: string, module: string][] = [
   ["/api/auth", "/api/auth.ts"],
   ["/api/leaderboard", "/api/leaderboard.ts"],
   ["/api/card", "/api/card.ts"],
+  ["/api/wrap", "/api/wrap.ts"],
 ];
 
 /**

@@ -6,6 +6,8 @@
  * Pure: no I/O, so it runs in the edge middleware and in tests.
  */
 
+import { defaultWrapYear } from "./wrapData.js";
+
 export const SITE = "https://gitbuddy-project.vercel.app";
 
 /** Crawlers that build link previews. People get the normal page. */
@@ -27,9 +29,21 @@ export interface ShareMeta {
 const avatar = (login: string) => `https://github.com/${login}.png?size=400`;
 
 /** Preview text for a shared path, or null when the generic preview fits. */
-export function shareMeta(pathname: string): ShareMeta | null {
+export function shareMeta(pathname: string, search = ""): ShareMeta | null {
   const path = pathname.replace(/\/+$/, "");
   const url = SITE + path;
+  const w = new RegExp(`^/wrap/${seg(LOGIN)}$`, "i").exec(path);
+  if (w) {
+    const y = /[?&]year=(\d{4})\b/.exec(search)?.[1];
+    const year = y ?? String(defaultWrapYear());
+    return {
+      title: `@${w[1]}'s ${year} GitHub Wrap`,
+      description: `@${w[1]}'s year on GitHub as a story: contributions, longest streak, busiest month, top repos and languages, and their developer type. Get yours on GitBuddy.`,
+      image: `${SITE}/api/wrap?user=${w[1]}&year=${year}`,
+      url: y ? `${url}?year=${y}` : url,
+      large: true,
+    };
+  }
   let m = new RegExp(`^/card/${seg(LOGIN)}$`, "i").exec(path);
   if (m) {
     return {

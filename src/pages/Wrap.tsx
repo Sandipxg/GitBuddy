@@ -816,6 +816,22 @@ export default function WrapPage({ username, year: yearParam }: { username: stri
     meta: { persist: false },
   });
 
+  // Opening your own wrap saves a small summary, so shared links get a preview image with your numbers.
+  const saved = useRef<string | null>(null);
+  useEffect(() => {
+    const w = q.data;
+    if (!w || !token || !me || w.login.toLowerCase() !== me.toLowerCase()) return;
+    const key = `${w.login}:${w.year}`;
+    if (saved.current === key) return;
+    saved.current = key;
+    void fetch("/api/wrap", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ year: w.year }),
+    }).catch(() => undefined);
+  }, [q.data, token, me]);
+
   const thisYear = new Date().getUTCFullYear();
   const years = [thisYear, thisYear - 1, thisYear - 2].filter((y) => y >= 2008);
 

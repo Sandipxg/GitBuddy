@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import type { Entry, EntryInput, Store } from "./leaderboard.js";
 import { parseCardPrefs, type CardPrefs } from "./cardPrefs.js";
+import { parseSnapshot, type WrapSnapshot } from "./wrapImage.js";
 
 /* ----------------------------------------------------------------------------
  * In-memory store: tests and local development without a database.
@@ -11,6 +12,7 @@ export class MemoryStore implements Store {
   private blocks = new Map<string, { until: number; reason: string }>();
   private entries = new Map<string, Entry>();
   private cards = new Map<string, CardPrefs>();
+  private wraps = new Map<string, WrapSnapshot>();
 
   constructor(private readonly clock: () => number = () => Date.now()) {}
 
@@ -57,6 +59,14 @@ export class MemoryStore implements Store {
   async setCardPrefs(login: string, prefs: CardPrefs): Promise<void> {
     if (!this.entries.has(login.toLowerCase())) throw new Error("not on the board");
     this.cards.set(login.toLowerCase(), prefs);
+  }
+
+  async getWrap(login: string, year: number): Promise<WrapSnapshot | null> {
+    return this.wraps.get(`${login.toLowerCase()}:${year}`) ?? null;
+  }
+
+  async setWrap(snapshot: WrapSnapshot): Promise<void> {
+    this.wraps.set(`${snapshot.login.toLowerCase()}:${snapshot.year}`, snapshot);
   }
 
   async cleanup(): Promise<void> {
@@ -173,6 +183,17 @@ export class NeonStore implements Store {
     await this.sql`
       insert into card_prefs (login, prefs) values (${login.toLowerCase()}, ${JSON.stringify(prefs)}::jsonb)
       on conflict (login) do update set prefs = excluded.prefs, updated_at = now()`;
+  }
+
+  async getWrap(login: string, year: number): Promise<WrapSnapshot | null> {
+    const rows = (await this.sql`select data from wrap_snapshots where login = ${login.toLowerCase()} and year = ${year}`) as { data: unknown }[];
+    return rows.length ? parseSnapshot(rows[0].data) : null;
+  }
+
+  async setWrap(snapshot: WrapSnapshot): Promise<void> {
+    await this.sql`
+      insert into wrap_snapshots (login, year, data) values (${snapshot.login.toLowerCase()}, ${snapshot.year}, ${JSON.stringify(snapshot)}::jsonb)
+      on conflict (login, year) do update set data = excluded.data, updated_at = now()`;
   }
 
   async all(): Promise<Entry[]> {

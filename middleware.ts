@@ -10,12 +10,13 @@
 import { injectShareMeta, PREVIEW_BOT_RE, shareMeta } from "./src/server/shareMeta.js";
 
 export const config = {
-  matcher: ["/card/:path*", "/analyze/:path*", "/compare/:path*", "/contributions/:path*", "/repo/:path*"],
+  matcher: ["/wrap/:path*", "/card/:path*", "/analyze/:path*", "/compare/:path*", "/contributions/:path*", "/repo/:path*"],
 };
 
 export default async function middleware(request: Request): Promise<Response | undefined> {
   if (!PREVIEW_BOT_RE.test(request.headers.get("user-agent") ?? "")) return undefined;
-  const meta = shareMeta(new URL(request.url).pathname);
+  const url = new URL(request.url);
+  const meta = shareMeta(url.pathname, url.search);
   if (!meta) return undefined;
   try {
     const page = await fetch(new URL("/index.html", request.url));

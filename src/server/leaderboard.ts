@@ -16,6 +16,7 @@
  *    computed when the board is read, from the raw activity stored per user.
  */
 import type { CardPrefs } from "./cardPrefs.js";
+import type { WrapSnapshot } from "./wrapImage.js";
 import { rankEntries, type ActivityStats, type Scored, type League } from "./scoring.js";
 
 // GitHub logins: 1–39 letters, digits or single hyphens, not starting or ending with a hyphen.
@@ -67,6 +68,9 @@ export interface Store {
   getCardPrefs(login: string): Promise<CardPrefs | null>;
   /** Save it; only for someone on the board. */
   setCardPrefs(login: string, prefs: CardPrefs): Promise<void>;
+  /** The saved summary of someone's GitHub Wrap for a year (link previews, T-050), or null. */
+  getWrap(login: string, year: number): Promise<WrapSnapshot | null>;
+  setWrap(snapshot: WrapSnapshot): Promise<void>;
 }
 
 export interface FetchedProfile extends ActivityStats {
