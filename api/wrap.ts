@@ -14,6 +14,8 @@ import { cardPng } from "../src/server/cardPng.js";
 import { buildWrap, defaultWrapYear, fetchWrapUser, parseWrapYear, WrapFetchError } from "../src/server/wrapData.js";
 import { renderWrapImage, toSnapshot } from "../src/server/wrapImage.js";
 import { getStore } from "./leaderboard.js";
+import { rankAll } from "../src/server/leaderboard.js";
+import { nearestMatch } from "../src/server/wrapMatch.js";
 import { sessionLogin } from "./auth.js";
 import { avatarData } from "./card.js";
 
@@ -34,8 +36,27 @@ function png(status: number, svg: string, maxAge: number): Response {
   }
 }
 
+/** `GET /api/wrap?match=1&user=…&c=&p=&r=&s=&d=&o=`: the nearest ranked developer ("Your GitBuddy", T-055). */
+async function match(params: URLSearchParams): Promise<Response> {
+  const json = (status: number, body: unknown, maxAge = 0) =>
+    Response.json(body, { status, headers: { "Cache-Control": maxAge ? `public, max-age=${maxAge}, s-maxage=${maxAge}` : "no-store" } });
+  const login = (params.get("user") ?? "").trim();
+  if (!LOGIN_RE.test(login)) return json(400, { error: "invalid_user" });
+  const n = (k: string) => Math.max(0, Math.min(1e7, Math.floor(Number(params.get(k)) || 0)));
+  const store = getStore();
+  if (!store) return json(503, { error: "not_configured" });
+  try {
+    const board = rankAll(await store.all());
+    const m = nearestMatch(board, { login, contributions: n("c"), prs: n("p"), reviews: n("r"), longestStreak: n("s"), activeDays: n("d"), repos: n("o") });
+    return json(200, { match: m }, 600);
+  } catch {
+    return json(500, { error: "server_error" });
+  }
+}
+
 export async function GET(req: Request): Promise<Response> {
   const params = new URL(req.url).searchParams;
+  if (params.get("match") === "1") return match(params);
   const login = (params.get("user") ?? "").trim().replace(/^@/, "");
   const year = parseWrapYear(params.get("year")) ?? defaultWrapYear();
   if (!LOGIN_RE.test(login)) return png(400, renderWrapImage(null, { login: "someone", year, avatar: null }), 60);

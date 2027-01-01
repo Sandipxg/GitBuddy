@@ -26,6 +26,9 @@ Public. Returns the top entries and the total number of ranked accounts. With `u
 ## `GET /api/wrap?user=login[&year=2026]`
 Public. The GitHub Wrap link-preview image, a 1200×627 PNG in the Paper theme: the user's saved numbers (contributions, active days, longest streak, PRs, reviews, developer type) or a "???" teaser when nothing is saved. Cached 1 hour (10 minutes for the teaser). Used as `og:image` for `/wrap/<login>` links.
 
+## `GET /api/wrap?match=1&user=login&c=&p=&r=&s=&d=&o=`
+Public. "Your GitBuddy": the ranked developer whose year is closest to the numbers given (contributions, pull requests, reviews, longest streak, active days, repositories), excluding `user`. Returns `{ match: { login, name, avatarUrl, league, rank, total, similarity (1–99), stats } | null }`. Cached 10 minutes.
+
 ## `POST /api/wrap`
 Signed in (session cookie) plus the user's GitHub token as `Authorization: Bearer`. Body `{ "year": 2026 }` (optional, defaults to the wrap year). The server fetches the year from GitHub with that token, checks the token belongs to the signed-in user (`403 token_mismatch` otherwise) and saves the summary. `401 sign_in_required`. The Wrap page calls this automatically when you open your own wrap.
 

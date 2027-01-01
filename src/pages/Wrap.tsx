@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
@@ -10,7 +10,6 @@ import {
   Crown,
   Download,
   Gift,
-  GitMerge,
   Loader2,
   Moon,
   Pause,
@@ -29,6 +28,9 @@ import AnimatedValue from "../components/AnimatedValue";
 import BrandMark from "../components/BrandMark";
 import Backdrop, { type DecoKind } from "../components/wrap/Backdrop";
 import { FireIcon } from "../components/wrap/Fire";
+import { BadgesCard, CollabCard, LanguageCard, ReposCard, TwinCard } from "../components/wrap/WrapCards";
+import { fetchBoard, type RankedEntry } from "../lib/leaderboard";
+import type { WrapMatch } from "../server/wrapMatch";
 import ErrorState from "../components/ErrorState";
 import SearchBar from "../components/SearchBar";
 import ShareButton from "../components/ShareButton";
@@ -144,6 +146,12 @@ interface Slide {
 
 type SlideDraft = Omit<Slide, "deco" | "sticker">;
 
+/** GitBuddy data shown next to the GitHub year: rank and badges, and the nearest match. */
+export interface WrapExtras {
+  board: { me?: RankedEntry | null; total: number } | null;
+  match: WrapMatch | null;
+}
+
 /** The moving background and the sticker, per slide. */
 function slideMeta(key: string, w: Wrap): Pick<Slide, "deco" | "sticker"> {
   switch (key) {
@@ -165,6 +173,10 @@ function slideMeta(key: string, w: Wrap): Pick<Slide, "deco" | "sticker"> {
       return { deco: "plain", sticker: "Favourite" };
     case "collab":
       return { deco: "plain", sticker: "Team player" };
+    case "badges":
+      return { deco: "plain", sticker: "On the board" };
+    case "twin":
+      return { deco: "burst", sticker: "Your twin" };
     case "archetype":
       return { deco: "confetti", sticker: "This is you" };
     default:
@@ -172,11 +184,11 @@ function slideMeta(key: string, w: Wrap): Pick<Slide, "deco" | "sticker"> {
   }
 }
 
-function buildSlides(w: Wrap, summary: ReactNode, forExport = false, onPlay?: () => void): Slide[] {
-  return draftSlides(w, summary, forExport, onPlay).map((d) => ({ ...d, ...slideMeta(d.key, w) }));
+function buildSlides(w: Wrap, extras: WrapExtras, summary: ReactNode, forExport = false, onPlay?: () => void): Slide[] {
+  return draftSlides(w, extras, summary, forExport, onPlay).map((d) => ({ ...d, ...slideMeta(d.key, w) }));
 }
 
-function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: () => void): SlideDraft[] {
+function draftSlides(w: Wrap, extras: WrapExtras, summary: ReactNode, forExport: boolean, onPlay?: () => void): SlideDraft[] {
   const year = w.year;
   const Arch = ARCHETYPE_ICONS[w.archetype.id];
   const slides: SlideDraft[] = [
@@ -276,105 +288,12 @@ function draftSlides(w: Wrap, summary: ReactNode, forExport: boolean, onPlay?: (
         ),
       },
     );
-    if (w.topRepos.length > 0) {
-      slides.push({
-        key: "repos",
-        body: (
-          <div className="wrap-stack">
-            <p className="wrap-kicker">Where your commits went</p>
-            <ol className="wrap-list">
-              {w.topRepos.map((r, i) => (
-                <motion.li key={r.name + i} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.15 }}>
-                  <span className="wrap-list__n">{i + 1}</span>
-                  <span className="wrap-list__name">
-                    {r.name}
-                    {r.language && (
-                      <small>
-                        <i style={{ background: r.color ?? "#8b8b99" }} /> {r.language}
-                      </small>
-                    )}
-                  </span>
-                  <span className="wrap-list__v">{formatNumber(r.commits)}</span>
-                </motion.li>
-              ))}
-            </ol>
-            <p className="wrap-lead">
-              Commits to {formatNumber(w.reposContributed)} {w.reposContributed === 1 ? "repository" : "repositories"} in total.
-              {w.newRepos > 0 ? ` You started ${w.newRepos} new ${w.newRepos === 1 ? "one" : "ones"}, too.` : ""}
-            </p>
-          </div>
-        ),
-      });
-    }
-    if (w.languages.length > 0) {
-      const top = w.languages[0];
-      slides.push({
-        key: "languages",
-        body: (
-          <div className="wrap-stack">
-            <p className="wrap-kicker">Your language of the year</p>
-            <h2 className="wrap-title" style={{ "--lang": top.color } as CSSProperties}>
-              <i className="wrap-langdot">
-                <i className="wrap-langdot__ring" />
-              </i>{" "}
-              {top.name}
-            </h2>
-            <ul className="wrap-langs">
-              {w.languages.slice(0, 4).map((l, i) => (
-                <li key={l.name}>
-                  <span>{l.name}</span>
-                  <span className="wrap-langs__bar">
-                    <motion.i
-                      style={{ background: l.color }}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${Math.max(2, l.share * 100)}%` }}
-                      transition={{ delay: 0.2 + i * 0.1, duration: 0.6 }}
-                    />
-                  </span>
-                  <b>{Math.round(l.share * 100)}%</b>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ),
-      });
-    }
-    slides.push({
-      key: "collab",
-      body: (
-        <div className="wrap-stack">
-          <p className="wrap-kicker">Working with others</p>
-          <div className="wrap-grid">
-            <div>
-              <strong>{formatNumber(w.prs)}</strong>
-              <span>pull requests</span>
-            </div>
-            <div>
-              <strong>{formatNumber(w.mergedPrs)}</strong>
-              <span>merged</span>
-            </div>
-            <div>
-              <strong>{formatNumber(w.reviews)}</strong>
-              <span>reviews</span>
-            </div>
-            <div>
-              <strong>{formatNumber(w.issues)}</strong>
-              <span>issues</span>
-            </div>
-          </div>
-          <p className="wrap-lead">
-            {w.externalPrs > 0 ? (
-              <>
-                <GitMerge size={16} aria-hidden /> {formatNumber(w.externalPrs)} of your pull requests went to other people's projects.
-              </>
-            ) : (
-              "Next year: try a pull request to someone else's project. Repo Buddy can find you a good first one."
-            )}
-          </p>
-        </div>
-      ),
-    });
+    if (w.topRepos.length > 0) slides.push({ key: "repos", body: <ReposCard w={w} /> });
+    if (w.languages.length > 0) slides.push({ key: "languages", body: <LanguageCard w={w} /> });
+    slides.push({ key: "collab", body: <CollabCard w={w} /> });
   }
+  if (extras.board) slides.push({ key: "badges", body: <BadgesCard entry={extras.board.me ?? null} total={extras.board.total} login={w.login} /> });
+  if (extras.match) slides.push({ key: "twin", body: <TwinCard w={w} match={extras.match} /> });
   slides.push(
     {
       key: "archetype",
@@ -474,20 +393,21 @@ async function saveCarousel(pages: HTMLElement[], filename: string) {
 }
 
 /** Every slide at carousel size, off screen, captured once into a PDF. */
-function CarouselExport({ w, onDone }: { w: Wrap; onDone: (ok: boolean) => void }) {
+function CarouselExport({ w, extras, onDone }: { w: Wrap; extras: WrapExtras; onDone: (ok: boolean) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const dummy = useRef<HTMLDivElement>(null);
   const slides = useMemo(
     () =>
       buildSlides(
         w,
+        extras,
         <div className="wrap-stack">
           <SummaryCard w={w} cardRef={dummy} />
           <p className="wrap-lead">Get yours on GitBuddy: sign in with GitHub.</p>
         </div>,
         true,
       ),
-    [w],
+    [w, extras],
   );
   useEffect(() => {
     let live = true;
@@ -543,7 +463,7 @@ function LinkedInLogo() {
   );
 }
 
-function SummarySlide({ w, onReplay }: { w: Wrap; onReplay: () => void }) {
+function SummarySlide({ w, extras, onReplay }: { w: Wrap; extras: WrapExtras; onReplay: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState<"idle" | "busy" | "done" | "failed">("idle");
   const [carousel, setCarousel] = useState<"idle" | "busy" | "ready" | "failed">("idle");
@@ -581,7 +501,7 @@ function SummarySlide({ w, onReplay }: { w: Wrap; onReplay: () => void }) {
           <RotateCcw size={15} aria-hidden /> Replay
         </button>
       </div>
-      {carousel === "busy" && <CarouselExport w={w} onDone={onCarouselDone} />}
+      {carousel === "busy" && <CarouselExport w={w} extras={extras} onDone={onCarouselDone} />}
       {carousel === "ready" && (
         <div className="wrap-li-steps" role="status">
           <p>
@@ -629,7 +549,7 @@ function useSoundPref(): [boolean, (v: boolean) => void] {
   return [muted, set];
 }
 
-function Story({ w }: { w: Wrap }) {
+function Story({ w, extras }: { w: Wrap; extras: WrapExtras }) {
   const [i, setI] = useState(0);
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -648,11 +568,11 @@ function Story({ w }: { w: Wrap }) {
   }, [muted, music]);
 
   const slides = useMemo(
-    () => buildSlides(w, <SummarySlide w={w} onReplay={() => setI(0)} />, false, () => {
+    () => buildSlides(w, extras, <SummarySlide w={w} extras={extras} onReplay={() => setI(0)} />, false, () => {
       start();
       setI(1);
     }),
-    [w, start],
+    [w, extras, start],
   );
   const last = slides.length - 1;
   const go = useCallback(
@@ -800,6 +720,44 @@ export default function WrapPage({ username, year: yearParam }: { username: stri
     meta: { persist: false },
   });
 
+  // GitBuddy data for the extra cards: rank and badges, and the nearest match on the board.
+  const boardQ = useQuery({
+    queryKey: ["wrap-board", login?.toLowerCase()],
+    queryFn: ({ signal }) => fetchBoard(1, login, signal),
+    enabled: !!login,
+    meta: { persist: false },
+    retry: 1,
+  });
+  const w0 = q.data;
+  const matchQ = useQuery({
+    queryKey: ["wrap-match", w0?.login.toLowerCase(), w0?.year],
+    queryFn: async ({ signal }) => {
+      const w = w0!;
+      const p = new URLSearchParams({
+        match: "1",
+        user: w.login,
+        c: String(w.total),
+        p: String(w.prs),
+        r: String(w.reviews),
+        s: String(w.longestStreak),
+        d: String(w.activeDays),
+        o: String(w.reposContributed),
+      });
+      const res = await fetch(`/api/wrap?${p}`, { signal });
+      if (!res.ok) throw new Error("match unavailable");
+      return ((await res.json()) as { match: WrapMatch | null }).match;
+    },
+    enabled: !!w0 && w0.total > 0,
+    meta: { persist: false },
+    retry: 1,
+  });
+  const extrasReady = !login || boardQ.isSuccess || boardQ.isError;
+  const matchReady = !w0 || w0.total === 0 || matchQ.isSuccess || matchQ.isError;
+  const extras = useMemo<WrapExtras>(
+    () => ({ board: boardQ.data ?? null, match: matchQ.data ?? null }),
+    [boardQ.data, matchQ.data],
+  );
+
   // Opening your own wrap saves a small summary, so shared links get a preview image with your numbers.
   const saved = useRef<string | null>(null);
   useEffect(() => {
@@ -851,7 +809,7 @@ export default function WrapPage({ username, year: yearParam }: { username: stri
         </p>
       ) : q.error ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
-      ) : !q.data ? (
+      ) : !q.data || !extrasReady || !matchReady ? (
         <div className="wrap-loading" role="status" aria-label="Wrapping the year">
           <Skeleton height="100%" />
           <span>
@@ -859,7 +817,7 @@ export default function WrapPage({ username, year: yearParam }: { username: stri
           </span>
         </div>
       ) : (
-        <Story key={`${q.data.login}-${q.data.year}`} w={q.data} />
+        <Story key={`${q.data.login}-${q.data.year}`} w={q.data} extras={extras} />
       )}
     </div>
   );
