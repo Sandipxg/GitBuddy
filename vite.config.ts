@@ -1,7 +1,9 @@
 /// <reference types="vitest/config" />
 import { createServer, defineConfig, loadEnv, type Plugin, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { isCacheableGithubApiRequest, isSameOriginApiRequest } from "./src/lib/pwaCache";
 
 const SERVER_ENV = [
   "GITHUB_CLIENT_ID",
@@ -58,7 +60,87 @@ function authApi(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), authApi()],
+  plugins: [
+    react(),
+    authApi(),
+    VitePWA({
+      // "prompt" strategy: service worker waits for user approval before
+      // activating the new version. We show a custom "Update available" banner.
+      registerType: "prompt",
+
+      // Include all built assets in the precache manifest automatically.
+      includeAssets: ["Gpa.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"],
+
+      // Web App Manifest — makes the app installable.
+      manifest: {
+        name: "GitBuddy",
+        short_name: "GitBuddy",
+        description: "Analyze GitHub profiles, explore repos and track open-source programs.",
+        start_url: "/app",
+        display: "standalone",
+        // Brand purple from tokens.css --brand
+        theme_color: "#8b5cf6",
+        // Dark background from tokens.css --bg
+        background_color: "#0a0b18",
+        icons: [
+          {
+            src: "/icons/icon-192.png",
+            sizes: "192x192",
+            type: "image/png",
+          },
+          {
+            src: "/icons/icon-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "any",
+          },
+          {
+            src: "/icons/icon-maskable-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
+          },
+        ],
+      },
+
+      // Workbox service worker configuration.
+      workbox: {
+        // --- App shell: cache all Vite-built JS / CSS / font files ---
+        // These files have content-hash names so they are safe to cache forever.
+        globPatterns: ["**/*.{js,css,woff2,html,png,svg,ico}"],
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
+
+        // --- Runtime caching rules ---
+        runtimeCaching: [
+          // 1. API ENDPOINTS — NEVER CACHE.
+          //    Authentication and server endpoints must always go to the network.
+          {
+            urlPattern: isSameOriginApiRequest,
+            handler: "NetworkOnly",
+            options: { cacheName: "api-never-cache" },
+          },
+
+          // 2. Public GitHub API responses — NetworkFirst.
+          //    Authenticated requests are excluded because URL-only caching
+          //    could expose one user's response to another user.
+          {
+            urlPattern: isCacheableGithubApiRequest,
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "github-api-cache",
+              networkTimeoutSeconds: 10,
+              expiration: {
+                maxEntries: 50,
+                // 1 hour — matches CACHE_MAX_AGE in queryClient.ts
+                maxAgeSeconds: 60 * 60,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
+      },
+    }),
+  ],
   build: {
     modulePreload: {
       // advancedChunks emits this group as charts-[hash].js; omit it from HTML preloads so Landing
@@ -95,7 +177,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     css: false,
-    // GitBuddy Bot scripts have their own `node --test` suite (npm run test:bot), and e2e/ uses Playwright.
+    // GitBuddy Bot scripts have their own `node --test` suite (npm run test:bot).
     exclude: ["**/node_modules/**", "**/dist/**", ".github/**", "e2e/**"],
   },
 });

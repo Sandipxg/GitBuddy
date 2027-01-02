@@ -10,7 +10,7 @@ Thanks for helping out! This project welcomes first-time contributors, so you do
    - [`help wanted`](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) for bigger challenges
 2. **Comment `/assign` on the issue** (or just ask to work on it). [GitBuddy Bot](docs/Bot.md) assigns you automatically if it's free. This avoids two people doing the same work.
 3. Once assigned, you have **7 days** to open a pull request (a draft is fine). If you need more time, say so in the issue. Issues with no activity after 7 days may be reassigned.
-4. Work on **one issue at a time**.
+4. You can be assigned **up to 3 issues at a time**. Finish or `/unassign` one before asking for another.
 5. Have an idea that isn't an issue yet? Open a feature request first, so we can agree on it before you write code.
 
 **Social Winter of Code (SWoC) Season 7:** GitBuddy is a selected project. Issues labelled [`SWoC27`](https://github.com/Sandipxg/GitBuddy/issues?q=is%3Aissue+is%3Aopen+label%3ASWoC27) count when merged between 1 January and 30 March 2027, scored `Easy` +20, `Medium` +30, `Hard` +40. Read the [SWoC guide](docs/SWOC.md) before you start.

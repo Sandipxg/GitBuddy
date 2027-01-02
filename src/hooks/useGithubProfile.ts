@@ -17,6 +17,7 @@ function useProfileQuery() {
       queryKey: profileQueryKey(login, !!token),
       queryFn: ({ signal }) => fetchProfile(login, { signal, token, onRateLimit: setRateLimit }),
       enabled: login.length > 0,
+      meta: { persist: !token },
     });
   };
 }
@@ -36,5 +37,6 @@ export function useGithubEvents(username: string | null | undefined) {
     queryKey: ["events", login.toLowerCase(), token ? "auth" : "anon"] as const,
     queryFn: ({ signal }) => fetchEvents(login, { signal, token, onRateLimit: setRateLimit }),
     enabled: login.length > 0,
+    meta: { persist: !token },
   });
 }

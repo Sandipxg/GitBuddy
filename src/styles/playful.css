@@ -754,6 +754,7 @@ html[data-theme="dark"] .hb-row.is-me .hb-rank {
   font-weight: 900;
 }
 .lp-feature,
+.lp-faq details,
 .lp-demo__frame {
   border: 0;
   border-radius: var(--radius-xl);

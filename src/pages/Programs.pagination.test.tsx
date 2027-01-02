@@ -236,8 +236,16 @@ describe("Programs beginner issues pagination", () => {
     const user = userEvent.setup();
     vi.mocked(searchIssues)
       .mockResolvedValueOnce(makePage(1, 30, 90))
-      .mockRejectedValueOnce(
-        new GitHubApiError("rate_limited", "GitHub's search rate limit was reached.", 429, { limit: 0, remaining: 0, resetAt: Date.now() + 450 }, "search"),
+      .mockImplementationOnce(() =>
+        Promise.reject(
+          new GitHubApiError(
+            "rate_limited",
+            "GitHub's search rate limit was reached.",
+            429,
+            { limit: 0, remaining: 0, resetAt: Date.now() + 800 },
+            "search",
+          ),
+        ),
       )
       .mockResolvedValueOnce(makePage(31, 30, 90));
 
@@ -248,7 +256,7 @@ describe("Programs beginner issues pagination", () => {
     const retry = within(alert).getByRole("button", { name: "Try again" });
     expect(retry).toBeDisabled();
 
-    await waitFor(() => expect(retry).toBeEnabled(), { timeout: 1500 });
+    await waitFor(() => expect(retry).toBeEnabled(), { timeout: 2500 });
     await user.click(retry);
     await waitFor(() => expect(issueItems()).toHaveLength(60));
   });

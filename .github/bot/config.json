@@ -46,7 +46,7 @@
     "trailLabels": { "easy": "Easy", "medium": "Medium", "hard": "Hard" }
   },
   "assignment": {
-    "maxOpenPerUser": 2,
+    "maxOpenPerUser": 3,
     "reminderDays": 7,
     "unassignDays": 10
   }

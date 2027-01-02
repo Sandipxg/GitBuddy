@@ -70,7 +70,7 @@ describe("ContributionGraph", () => {
 
     renderWithQuery(<ContributionGraph username="octocat" />);
 
-    const expectedDate = new Date("2026-05-04T00:00:00Z").toLocaleDateString(undefined, {
+    const expectedDate = new Date("2026-05-04T00:00:00Z").toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",

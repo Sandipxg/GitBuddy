@@ -36,4 +36,3 @@ const escAttr = (v: string | number) => String(v).replace(/[&<>"]/g, (c) => ({ "
 export function iconMarkup(name: IconName): string {
   return (ICONS[name] as IconNode).map(([tag, attrs]) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${escAttr(v)}"`).join(" ")}/>`).join("");
 }
-

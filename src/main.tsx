@@ -1,7 +1,14 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { queryClient, queryPersister, CACHE_MAX_AGE } from "./lib/queryClient";
+import { Analytics } from "@vercel/analytics/react";
+import {
+  queryClient,
+  queryPersister,
+  CACHE_MAX_AGE,
+  shouldPersistQuery,
+} from "./lib/queryClient";
 import "@fontsource/caveat-brush/latin.css";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
@@ -18,8 +25,8 @@ import "./styles/feedback.css";
 import "./styles/export.css";
 import "./styles/polish.css";
 import "./styles/playful.css";
-import { Analytics } from "@vercel/analytics/react";
 import App from "./App";
+import PwaRegistrationProvider from "./components/PwaRegistrationProvider";
 import { removeLegacyToken } from "./stores/settings";
 
 {
@@ -35,21 +42,31 @@ removeLegacyToken();
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element #root not found");
 
-createRoot(root).render(
+const appContent = (
   <StrictMode>
-    <PersistQueryClientProvider
-      client={queryClient}
-      persistOptions={{
-        persister: queryPersister!,
-        maxAge: CACHE_MAX_AGE,
-        buster: "v1",
-        // Never write the GitHub token (meta.persist === false) to sessionStorage.
-        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.persist !== false },
-      }}
-    >
-      <App />
-      {/* Vercel Web Analytics: cookie-less page views and visitors (production only). */}
-      <Analytics />
-    </PersistQueryClientProvider>
-  </StrictMode>,
+    <App />
+    {/* Vercel Web Analytics: cookie-less page views and visitors (production only). */}
+    <Analytics />
+  </StrictMode>
+);
+
+createRoot(root).render(
+  <PwaRegistrationProvider>
+    {queryPersister ? (
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister: queryPersister,
+          maxAge: CACHE_MAX_AGE,
+          buster: "v1",
+          // Never persist tokens or authenticated GitHub responses.
+          dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
+        }}
+      >
+        {appContent}
+      </PersistQueryClientProvider>
+    ) : (
+      <QueryClientProvider client={queryClient}>{appContent}</QueryClientProvider>
+    )}
+  </PwaRegistrationProvider>,
 );

@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, type Query } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { removeOldestQuery } from "@tanstack/react-query-persist-client";
 import { GitHubApiError } from "./github";
@@ -7,6 +7,7 @@ const NO_RETRY_KINDS = new Set(["not_found", "rate_limited", "unauthorized", "in
 
 export const PROFILE_STALE_TIME = 10 * 60 * 1000; // 10 minutes
 export const CACHE_MAX_AGE = 60 * 60 * 1000; // 1 hour
+export const QUERY_CACHE_KEY = "gpa-query-cache";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,8 +21,42 @@ export const queryClient = new QueryClient({
   },
 });
 
-/** Profiles are cached in sessionStorage so reloads and back-navigation don't spend rate limit. */
+/** Persist public profile data so it remains available when the app reopens offline. */
 export const queryPersister =
   typeof window !== "undefined"
-    ? createSyncStoragePersister({ storage: window.sessionStorage, key: "gpa-query-cache", retry: removeOldestQuery })
+    ? createSyncStoragePersister({
+        storage: window.localStorage,
+        key: QUERY_CACHE_KEY,
+        retry: removeOldestQuery,
+      })
     : undefined;
+
+/** Persist only successful queries that have not opted out (e.g. tokens or authenticated requests). */
+export function shouldPersistQuery(query: Query): boolean {
+  return query.state.status === "success" && query.meta?.persist !== false;
+}
+
+/** Clear in-memory and persistent query data, including the public GitHub API cache. */
+export async function clearPersistedQueryCache() {
+  queryClient.clear();
+
+  try {
+    localStorage.removeItem(QUERY_CACHE_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+
+  try {
+    sessionStorage.removeItem(QUERY_CACHE_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+
+  if (typeof caches !== "undefined") {
+    try {
+      await caches.delete("github-api-cache");
+    } catch {
+      /* Cache Storage unavailable */
+    }
+  }
+}

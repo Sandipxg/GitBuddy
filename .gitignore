@@ -36,6 +36,6 @@ lighthouse-reports/
 # GitBuddy Bot scratch files (CI only)
 .bot-work
 
-# Playwright
-playwright-report/
-test-results/
+# Playwright test artifacts
+/test-results/
+/playwright-report/
