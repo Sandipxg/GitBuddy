@@ -85,7 +85,7 @@ export default function App() {
                 {route.name === "home" && <Home />}
                 {route.name === "me" && <MyProfile />}
                 {route.name === "card" && <CardView username={route.username} />}
-                {route.name === "analyze" && <Dashboard username={route.username} />}
+                {route.name === "analyze" && <Dashboard username={route.username} tab={route.tab} />}
                 {route.name === "compare" && <ComparisonView first={route.first} second={route.second} />}
                 {route.name === "watchlist" && <Watchlist />}
                 {route.name === "repo" && <RepoBuddy owner={route.owner} repo={route.repo} />}

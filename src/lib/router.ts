@@ -2,6 +2,13 @@ import { useSyncExternalStore } from "react";
 import { parseLeague, type League } from "../server/scoring";
 import { normalizeUsername, parseRepoRef } from "./github";
 
+export type AnalyzeTab = "overview" | "repos" | "activity";
+
+export function parseAnalyzeTab(value: string | null | undefined): AnalyzeTab | undefined {
+  const v = value?.toLowerCase();
+  return v === "overview" || v === "repos" || v === "activity" ? v : undefined;
+}
+
 export type Route =
   /** Public marketing page at `/`. */
   | { name: "landing" }
@@ -18,7 +25,7 @@ export type Route =
   | { name: "me" }
   /** A shared rank card: `/card/:login` (signed in). */
   | { name: "card"; username: string }
-  | { name: "analyze"; username: string | null }
+  | { name: "analyze"; username: string | null; tab?: AnalyzeTab }
   | { name: "compare"; first: string | null; second: string | null }
   | { name: "repo"; owner: string | null; repo: string | null }
   | { name: "programs"; id: string | null; org: string | null }
@@ -67,7 +74,12 @@ export function parseRoute(pathname: string, search = ""): Route {
     const league = parseLeague(params.get("league"));
     return league ? { name: "leaderboard", league } : { name: "leaderboard" };
   }
-  if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
+  if (head === "analyze" && !b) {
+    const tab = parseAnalyzeTab(params.get("tab"));
+    return tab
+      ? { name: "analyze", username: normalizeUsername(a), tab }
+      : { name: "analyze", username: normalizeUsername(a) };
+  }
   if (head === "contributions" && !b) return { name: "contributions", username: normalizeUsername(a) };
   if (head === "compare") return { name: "compare", first: normalizeUsername(a), second: normalizeUsername(b) };
   if (head === "programs") {
@@ -101,8 +113,11 @@ export function buildPath(route: Route): string {
       return `/card/${encodeURIComponent(route.username)}`;
     case "leaderboard":
       return route.league ? `/leaderboard?league=${route.league}` : "/leaderboard";
-    case "analyze":
-      return route.username ? `/analyze/${encodeURIComponent(route.username)}` : "/analyze";
+    case "analyze": {
+      if (!route.username) return "/analyze";
+      const base = `/analyze/${encodeURIComponent(route.username)}`;
+      return route.tab && route.tab !== "overview" ? `${base}?tab=${route.tab}` : base;
+    }
     case "compare":
       return route.first && route.second
         ? `/compare/${encodeURIComponent(route.first)}/${encodeURIComponent(route.second)}`

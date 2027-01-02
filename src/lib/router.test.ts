@@ -85,3 +85,20 @@ describe("leaderboard route", () => {
     expect(buildPath({ name: "leaderboard", league: "comet" })).toBe("/leaderboard?league=comet");
   });
 });
+
+describe("analyze tab route", () => {
+  it("parses valid tabs and ignores unknown values", () => {
+    expect(parseRoute("/analyze/torvalds", "?tab=repos")).toEqual({ name: "analyze", username: "torvalds", tab: "repos" });
+    expect(parseRoute("/analyze/torvalds", "?tab=Activity")).toEqual({ name: "analyze", username: "torvalds", tab: "activity" });
+    expect(parseRoute("/analyze/torvalds", "?tab=overview")).toEqual({ name: "analyze", username: "torvalds", tab: "overview" });
+    expect(parseRoute("/analyze/torvalds", "?tab=unknown")).toEqual({ name: "analyze", username: "torvalds" });
+  });
+
+  it("builds paths omitting default overview tab", () => {
+    expect(buildPath({ name: "analyze", username: "torvalds" })).toBe("/analyze/torvalds");
+    expect(buildPath({ name: "analyze", username: "torvalds", tab: "overview" })).toBe("/analyze/torvalds");
+    expect(buildPath({ name: "analyze", username: "torvalds", tab: "repos" })).toBe("/analyze/torvalds?tab=repos");
+    expect(buildPath({ name: "analyze", username: "torvalds", tab: "activity" })).toBe("/analyze/torvalds?tab=activity");
+    expect(buildPath({ name: "analyze", username: null, tab: "repos" })).toBe("/analyze");
+  });
+});

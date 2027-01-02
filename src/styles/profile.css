@@ -11,6 +11,67 @@
   gap: 1.25rem;
 }
 
+/* ----------------------------------------------------------- section tabs */
+.analysis-tab-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.analysis-tab-bar::-webkit-scrollbar {
+  display: none;
+}
+.analysis-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.16s var(--ease), background-color 0.16s var(--ease), border-color 0.16s var(--ease);
+}
+.analysis-tab:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.analysis-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+.analysis-tab.is-active {
+  color: var(--brand-text);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--brand) 32%, transparent);
+}
+.analysis-tab-panel {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.analysis-tab-panel[hidden] {
+  display: none;
+}
+.analysis-tab-panel:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-radius: var(--radius-xl);
+}
+
 /* ------------------------------------------------------------ hero card */
 .profile-card {
   position: relative;

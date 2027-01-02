@@ -506,10 +506,15 @@ html[data-theme="light"] .pdf-preview-sheet {
 .pdf-capture-active .compare-timeline {
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
 }
+.pdf-capture-active .analysis-tab-bar,
 .pdf-capture-active .repo-controls,
 .pdf-capture-active .repo-pagination-controls,
 .pdf-capture-active [data-pdf-hide] {
   display: none !important;
+}
+.pdf-capture-active .analysis-tab-panel,
+.pdf-capture-active .analysis-tab-panel[hidden] {
+  display: grid !important;
 }
 .pdf-capture-active .score-breakdown__part,
 .pdf-capture-active .collab-outcomes h4 span,
