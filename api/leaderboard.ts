@@ -2,7 +2,8 @@
 /**
  * Live leaderboard API, one Vercel function (D-017, D-018).
  *
- *   GET  /api/leaderboard?limit=10[&user=login][&league=comet] -> { top, total, me? }  (CDN-cached for 10 s)
+ *   GET  /api/leaderboard?limit=10[&offset=50][&user=login][&league=comet]
+ *                                    -> { top, total, offset, hasMore, me? }  (CDN-cached for 10 s)
  *   POST /api/leaderboard            -> { entry, total, previousRank, checksLeft }
  *
  * Reading the board is public. Checking a rank requires GitHub sign-in. The
@@ -70,6 +71,7 @@ export async function GET(req: Request): Promise<Response> {
   if (!s) return notConfigured();
   const params = new URL(req.url).searchParams;
   const limit = Number(params.get("limit") ?? 10);
+  const offset = Number(params.get("offset") ?? 0);
   const user = (params.get("user") ?? "").trim().toLowerCase();
   const wanted = params.get("league");
   const league = parseLeague(wanted);
@@ -77,7 +79,7 @@ export async function GET(req: Request): Promise<Response> {
     return json(400, { error: "invalid_league", message: `Unknown league. Use one of: ${LEAGUES.join(", ")}.` });
   }
   try {
-    const board = await readBoard(s, limit, user || undefined, league ?? undefined);
+    const board = await readBoard(s, limit, user || undefined, league ?? undefined, offset);
     return json(200, board, { "Cache-Control": "public, max-age=0, s-maxage=10, stale-while-revalidate=30" });
   } catch {
     return json(500, { error: "server_error", message: "Couldn't load the leaderboard." });

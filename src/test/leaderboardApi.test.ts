@@ -83,8 +83,21 @@ describe("leaderboard API", () => {
     const api = await load({});
     const res = await api.GET(new Request("https://gitbuddy.test/api/leaderboard?limit=5"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ top: [], total: 0 });
+    expect(await res.json()).toEqual({ top: [], total: 0, offset: 0, hasMore: false });
     expect(res.headers.get("cache-control")).toContain("s-maxage=10");
+  });
+
+  it("reads the offset from the query and ignores a bad one", async () => {
+    const api = await load({});
+    const store = api.getStore()!;
+    const activity = { activeWeeks: 1, currentStreak: 1, longestStreak: 1, commits: 1, prs: 1, reviews: 1, repos: 1 };
+    for (const [i, login] of ["a", "b", "c"].entries()) {
+      await store.upsert({ login, displayLogin: login, name: null, avatarUrl: "x", ...activity, contributions: 10 - i });
+    }
+    const get = async (q: string) => (await api.GET(new Request(`https://gitbuddy.test/api/leaderboard?limit=1&offset=${q}`))).json();
+    expect(await get("1")).toMatchObject({ top: [{ rank: 2 }], total: 3, offset: 1, hasMore: true });
+    expect(await get("2")).toMatchObject({ top: [{ rank: 3 }], offset: 2, hasMore: false });
+    for (const bad of ["abc", "-5", ""]) expect(await get(bad)).toMatchObject({ top: [{ rank: 1 }], offset: 0 });
   });
 
   it("accepts a league in any case and refuses an unknown one", async () => {

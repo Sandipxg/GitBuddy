@@ -211,6 +211,92 @@ describe("LeaderboardPage", () => {
     expect(await screen.findByText("#2")).toBeInTheDocument();
   });
 
+  describe("Load more", () => {
+    /** Serves `size` ranked developers in pages, like the API. */
+    function serve(size: number) {
+      const people = Array.from({ length: size }, (_, i) => `dev${i + 1}`);
+      const state = { people, failMore: false };
+      const fetchMock = vi.fn(async (url: string) => {
+        const offset = Number(new URL(url, "https://gitbuddy.test").searchParams.get("offset") ?? 0);
+        if (offset && state.failMore) return new Response(JSON.stringify({ error: "not_configured", message: "Down" }), { status: 503 });
+        const all = state.people.map((login, i) => entry({ login, displayLogin: login, name: null, rank: i + 1 }));
+        return new Response(
+          JSON.stringify({ top: all.slice(offset, offset + 50), total: all.length, offset, hasMore: offset + 50 < all.length }),
+        );
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      const client = new QueryClient();
+      render(
+        <QueryClientProvider client={client}>
+          <LeaderboardPage />
+        </QueryClientProvider>,
+      );
+      return { state, fetchMock, client };
+    }
+    const ranks = () => screen.getAllByRole("link", { name: /^Rank \d+/ }).map((a) => Number(/^Rank (\d+)/.exec(a.getAttribute("aria-label")!)![1]));
+    const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
+    it("appends the next pages and goes away at the end", async () => {
+      const { fetchMock } = serve(120);
+      fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+      await waitFor(() => expect(ranks()).toEqual(upTo(100)));
+      expect(screen.getByRole("heading", { name: "Top 100" })).toBeInTheDocument();
+      expect(screen.getByText("Showing 100 developers")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+      await waitFor(() => expect(ranks()).toEqual(upTo(120)));
+      expect(screen.getByRole("heading", { name: "Top 120" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+      expect(fetchMock.mock.calls.map(([url]) => new URL(url, "https://gitbuddy.test").searchParams.get("offset"))).toEqual([null, "50", "100"]);
+    });
+
+    it("isn't there when the first page holds everyone", async () => {
+      serve(50);
+      await waitFor(() => expect(ranks()).toEqual(upTo(50)));
+      expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    });
+
+    it("says when a page fails and lets you try again", async () => {
+      const { state } = serve(60);
+      state.failMore = true;
+      fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load more developers.");
+      expect(ranks()).toEqual(upTo(50));
+
+      state.failMore = false;
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+      await waitFor(() => expect(ranks()).toEqual(upTo(60)));
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("searches the loaded rows too, and hides the button while searching", async () => {
+      serve(120);
+      fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+      await waitFor(() => expect(ranks()).toEqual(upTo(100)));
+
+      const search = screen.getByRole("searchbox", { name: /Search leaderboard/ });
+      fireEvent.change(search, { target: { value: "dev77" } });
+      expect(ranks()).toEqual([77]);
+      expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+
+      fireEvent.change(search, { target: { value: "" } });
+      expect(ranks()).toEqual(upTo(100));
+      expect(screen.getByRole("button", { name: "Load more" })).toBeInTheDocument();
+    });
+
+    it("loads the rows below again when someone new enters the first page", async () => {
+      const { state, client } = serve(60);
+      fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+      await waitFor(() => expect(ranks()).toEqual(upTo(60)));
+
+      state.people = ["newcomer", ...state.people];
+      // The 20-second refresh reloads only the first page.
+      await client.refetchQueries({ queryKey: ["leaderboard", 50] });
+      await waitFor(() => expect(ranks()).toEqual(upTo(61)));
+      expect(screen.getByRole("link", { name: /^Rank 51: dev50 / })).toBeInTheDocument();
+    });
+  });
+
   it("links to the ranking guide on the Docs page", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ top: [], total: 0 }))));
     render(

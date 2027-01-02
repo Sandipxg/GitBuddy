@@ -53,6 +53,13 @@ describe("fetchBoard", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/leaderboard?limit=50&league=comet", { signal: undefined });
   });
 
+  it("adds the offset for pages after the first", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ top: [], total: 0 })));
+    vi.stubGlobal("fetch", fetchMock);
+    await fetchBoard(50, null, undefined, "comet", 50);
+    expect(fetchMock).toHaveBeenCalledWith("/api/leaderboard?limit=50&league=comet&offset=50", { signal: undefined });
+  });
+
   it("preserves movement values returned by the leaderboard API", async () => {
     const board = {
       top: [

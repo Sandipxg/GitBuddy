@@ -5,10 +5,11 @@ Three Vercel functions under `api/`. Everything else is the SPA calling the GitH
 ## `/api/auth/*` (Better Auth)
 GitHub sign-in, session and access token. See [Architecture → Sign-in](./Architecture.md#sign-in).
 
-## `GET /api/leaderboard?limit=10[&user=login][&league=comet]`
+## `GET /api/leaderboard?limit=10[&offset=50][&user=login][&league=comet]`
 Public. Returns the top entries and the total number of ranked accounts. With `user`, also that account's entry as `me` (`null` if it isn't ranked) and its badge history as `awards` (D-029).
 
 - `limit`: 1–50 (default 10).
+- `offset`: how many entries to skip, from 0 (default 0). Negative or invalid values count as 0; values past the end return an empty `top`. The response repeats the offset it used, and `hasMore` says whether more entries follow `top`. With `league`, both count only that league.
 - `league`: `spark`, `flame`, `blaze`, `comet`, `nova` or `supernova`. `top` then holds only that league. `rank`, `total` and `me` stay those of the whole board. Any other value answers `400 invalid_league`.
 - Each entry includes `movement`: the previous snapshot rank minus the current rank. Positive values mean the contributor moved up; negative values mean they moved down; `0` means unchanged; `null` means there is no earlier snapshot and the UI displays `New`.
 - Cached at the CDN for 10 s (`s-maxage=10, stale-while-revalidate=30`).
@@ -21,7 +22,7 @@ Public. Returns the top entries and the total number of ranked accounts. With `u
             "activeWeeks": 44, "currentStreak": 9, "longestStreak": 44, "contributions": 1320, "movement": null,
             "commits": 1100, "prs": 88, "reviews": 44, "repos": 15,
             "checks": 2, "firstCheckedAt": "…", "lastCheckedAt": "…" }],
-  "total": 128, "me": null }
+  "total": 128, "offset": 0, "hasMore": true, "me": null }
 ```
 
 ## `POST /api/card`

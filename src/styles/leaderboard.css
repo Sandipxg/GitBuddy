@@ -844,6 +844,13 @@
   font-size: 0.75rem;
   font-weight: 600;
 }
+.lb-more {
+  display: flex;
+  margin: 0.75rem auto 0;
+}
+.lb-more-error {
+  margin-top: 0.75rem;
+}
 
 /* Desktop: the board scrolls inside the frame, so the card stays in view. */
 @media (min-width: 1101px) {

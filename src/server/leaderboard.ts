@@ -139,6 +139,10 @@ export class LeaderboardError extends Error {
 export interface Board {
   top: RankedEntryWithMovement[];
   total: number;
+  /** Position of the first entry in `top`, from 0. */
+  offset: number;
+  /** Whether more entries follow `top`. */
+  hasMore: boolean;
   /** The requested user's entry, when `user` was passed (null: not ranked). */
   me?: RankedEntryWithMovement | null;
   awards?: BadgeAward[] | null;
@@ -277,8 +281,16 @@ export function rankAll(entries: Entry[]): RankedEntry[] {
 /**
  * Public view of the board; with `user`, also that user's entry (null if not ranked).
  * With `league`, `top` holds only that league. Ranks, `total` and `me` stay those of the whole board.
+ * `offset` skips that many entries (of the league, if any); `hasMore` says whether others follow `top`.
  */
-export async function readBoard(store: Store, limit: number, user?: string, league?: League, today = utcDay()): Promise<Board> {
+export async function readBoard(
+  store: Store,
+  limit: number,
+  user?: string,
+  league?: League,
+  offset = 0,
+  today = utcDay(),
+): Promise<Board> {
   const n = Math.min(50, Math.max(1, Math.floor(limit) || 10));
   const login = user?.toLowerCase();
   const [entries, previous, awards] = await Promise.all([
@@ -288,7 +300,13 @@ export async function readBoard(store: Store, limit: number, user?: string, leag
   ]);
   const ranked = withRankMovement(rankAll(entries), previous);
   const shown = league ? ranked.filter((e) => e.league === league) : ranked;
-  const board: Board = { top: shown.slice(0, n), total: ranked.length };
+  const start = Math.min(shown.length, Math.max(0, Math.floor(offset) || 0));
+  const board: Board = {
+    top: shown.slice(start, start + n),
+    total: ranked.length,
+    offset: start,
+    hasMore: start + n < shown.length,
+  };
   if (login) {
     board.me = ranked.find((e) => e.login === login) ?? null;
     board.awards = awards;

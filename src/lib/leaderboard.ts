@@ -56,8 +56,14 @@ async function parse<T>(res: Response): Promise<T> {
   return body as T;
 }
 
-export async function fetchBoard(limit = 50, user?: string | null, signal?: AbortSignal, league?: League | null): Promise<Board> {
-  const q = `limit=${limit}${user ? `&user=${encodeURIComponent(user)}` : ""}${league ? `&league=${league}` : ""}`;
+export async function fetchBoard(
+  limit = 50,
+  user?: string | null,
+  signal?: AbortSignal,
+  league?: League | null,
+  offset = 0,
+): Promise<Board> {
+  const q = `limit=${limit}${user ? `&user=${encodeURIComponent(user)}` : ""}${league ? `&league=${league}` : ""}${offset ? `&offset=${offset}` : ""}`;
   return parse<Board>(await fetch(`/api/leaderboard?${q}`, { signal }));
 }
 
