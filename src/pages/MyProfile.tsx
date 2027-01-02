@@ -6,11 +6,12 @@ import { DEFAULT_CARD_PREFS, parseCardPrefs, type CardPrefs } from "../server/ca
 import ErrorState from "../components/ErrorState";
 import Skeleton from "../components/Skeleton";
 import ShareButton from "../components/ShareButton";
+import { RelativeTime } from "../components/RelativeTime";
 import { BadgeShelf, LevelBar, Movement, PulseCard, AddToGitHubButton } from "../components/leaderboard/RankParts";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient } from "../lib/authClient";
 import { formatNumber } from "../lib/format";
-import { checkMyRank, fetchBoard, LEAGUE_LABELS, LeaderboardApiError, SITE_URL, type CheckResult } from "../lib/leaderboard";
+import { checkMyRank, fetchBoard, LEAGUE_LABELS, LeaderboardApiError, SITE_URL, type Board, type CheckResult } from "../lib/leaderboard";
 import { onNavClick } from "../lib/navClick";
 
 type Theme = "dark" | "light";
@@ -76,7 +77,11 @@ export default function MyProfile() {
 
   const board = useQuery({
     queryKey: ["leaderboard", "me", login],
-    queryFn: ({ signal }) => fetchBoard(1, login, signal),
+    queryFn: async ({ signal, queryKey }) => {
+      const next = await fetchBoard(1, login, signal);
+      // The server sends no history when it fails to load: keep the one already on screen.
+      return { ...next, awards: next.awards ?? qc.getQueryData<Board>(queryKey)?.awards };
+    },
     enabled: !!login,
     meta: { persist: false },
     retry: (n, e) => !(e instanceof LeaderboardApiError && e.status === 503) && n < 2,
@@ -218,6 +223,7 @@ export default function MyProfile() {
                   <div>
                     <strong>#{formatNumber(entry.rank)}</strong>
                     <span>of {formatNumber(total)} on the board</span>
+                    <span>Updated <RelativeTime date={entry.lastCheckedAt} /></span>
                   </div>
                   <button type="button" className="btn" onClick={() => check.mutate()} disabled={check.isPending} title="Re-score your last 12 months (3 checks a day)">
                     {check.isPending ? <Loader2 className="spin" size={16} aria-hidden /> : <RefreshCw size={16} aria-hidden />}
@@ -235,7 +241,7 @@ export default function MyProfile() {
             </div>
 
             <section className="card me-badges" aria-label="Your badges">
-              <BadgeShelf entry={entry} />
+              <BadgeShelf entry={entry} awards={result?.awards ?? board.data?.awards} />
               <a className="lb-guide-link" href="/docs" onClick={onNavClick({ name: "docs" })}>
                 How badges and tiers work
               </a>

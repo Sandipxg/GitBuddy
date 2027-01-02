@@ -32,8 +32,11 @@ Leaderboard (`api/leaderboard.ts`):
 | `DATABASE_URL` | Neon Postgres pooled connection string | Neon console → project `gitbuddy` → Connect (already set on Vercel → Production) |
 | `LEADERBOARD_SALT` | Optional. Salt for hashing visitor IPs (falls back to `BETTER_AUTH_SECRET`) | `openssl rand -base64 32` |
 | `GITHUB_TOKEN` | Development only. Lets `npm run dev` rank a typed username without sign-in (production uses each user's own token) | GitHub → Settings → Developer settings → fine-grained token, no permissions |
+| `CRON_SECRET` | Authorizes the daily leaderboard snapshot endpoint | Generate a random secret, for example `openssl rand -base64 32` |
 
 Without `DATABASE_URL`, `npm run dev` keeps the board in memory (and, with `GITHUB_TOKEN`, accepts a typed username without sign-in, for testing); production answers `503 not_configured`.
+
+Vercel Cron calls `/api/cron/snapshot` daily at midnight UTC. Set the same `CRON_SECRET` in the Vercel project environment variables; the endpoint uses it to authorize snapshot creation and 60-day cleanup.
 
 ### Database migrations
 SQL files in `db/migrations/` are idempotent; apply new ones in order to the Neon database (Neon console SQL editor, `psql "$DATABASE_URL" -f db/migrations/00X_*.sql`, or the Neon MCP `run_sql`). See [Database](./Database.md).

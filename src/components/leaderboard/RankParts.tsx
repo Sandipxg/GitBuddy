@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from "react";
 import { ArrowDown, ArrowUp, Check } from "lucide-react";
 import { Medal, Shape } from "./Medal";
 import { partValue } from "./partValue";
-import { formatNumber } from "../../lib/format";
+import { formatDate, formatNumber } from "../../lib/format";
 import {
   BADGE_FAMILIES,
   LEAGUE_COLORS,
@@ -17,6 +17,7 @@ import {
   pulseBreakdown,
   readmeSnippet,
   tierStates,
+  type BadgeAward,
   type CheckResult,
   type RankedEntry,
 } from "../../lib/leaderboard";
@@ -34,6 +35,12 @@ export function Movement({ result }: { result: CheckResult }) {
           {Math.abs(moved)} {Math.abs(moved) === 1 ? "place" : "places"}
         </span>
       )}
+      {result.newBadges.map((b) => (
+        <span className="lb-up" key={b.id}>
+          <Medal id={b.id} icon={b.icon} tier={b.tier} size={26} />
+          New badge: {TIER_NAMES[b.tier]} · {b.label}
+        </span>
+      ))}
       <span className="lb-me__left">
         {result.checksLeft} {result.checksLeft === 1 ? "check" : "checks"} left today
       </span>
@@ -84,6 +91,16 @@ export function AddToGitHubButton({ login, theme }: { login: string; theme: "dar
   );
 }
 
+function progressProps(label: string, percent: number) {
+  return {
+    role: "progressbar",
+    "aria-label": label,
+    "aria-valuemin": 0,
+    "aria-valuemax": 100,
+    "aria-valuenow": Math.max(0, Math.min(100, Math.round(percent))),
+  };
+}
+
 export function LevelBar({ entry }: { entry: RankedEntry }) {
   const from = contributionsForLevel(entry.level);
   const to = contributionsForLevel(entry.level + 1);
@@ -99,7 +116,7 @@ export function LevelBar({ entry }: { entry: RankedEntry }) {
           {formatNumber(Math.max(0, to - entry.contributions))} contributions to level {entry.level + 1}
         </span>
       </div>
-      <span className="lb-bar" role="presentation">
+      <span className="lb-bar" {...progressProps(`Level ${entry.level} progress`, pct)}>
         <i style={{ width: `${pct}%` }} />
       </span>
       {nextTitle && (
@@ -135,7 +152,7 @@ export function PulseCard({ entry }: { entry: RankedEntry }) {
           {LEAGUE_LABELS[entry.league]} league
         </span>
       </div>
-      <span className="lb-bar lb-bar--league" role="presentation" style={{ "--lg": color } as CSSProperties}>
+      <span className="lb-bar lb-bar--league" {...progressProps(next ? `Progress to ${LEAGUE_LABELS[next.league]} league` : "Top league progress", leaguePct)} style={{ "--lg": color } as CSSProperties}>
         <i style={{ width: `${Math.max(2, Math.min(100, leaguePct))}%` }} />
       </span>
       <small className="lb-pulse__next">
@@ -154,7 +171,7 @@ export function PulseCard({ entry }: { entry: RankedEntry }) {
               {p.label}
               <small>{partValue(p.label, p.value)}</small>
             </span>
-            <span className="lb-bar" role="presentation">
+            <span className="lb-bar" {...progressProps(`Pulse: ${p.label}`, p.points > 0 ? (p.earned / p.points) * 100 : 0)}>
               <i style={{ width: `${(p.earned / p.points) * 100}%` }} />
             </span>
             <span className="lb-parts__pts">
@@ -200,7 +217,7 @@ export function BadgeGrid({ entry, size = 46, className = "" }: { entry: RankedE
                         : `Bronze at ${f.label(f.thresholds[0])}`}
                 </small>
                 {p?.next && (
-                  <span className="lb-bar lb-bar--thin" role="presentation">
+                  <span className="lb-bar lb-bar--thin" {...progressProps(`${f.name} progress to ${TIER_NAMES[p.next.tier]}`, p.progress * 100)}>
                     <i style={{ width: `${p.progress * 100}%` }} />
                   </span>
                 )}
@@ -216,10 +233,10 @@ export function BadgeGrid({ entry, size = 46, className = "" }: { entry: RankedE
 
 /**
  * Every badge with all its tiers as separate medals: earned tiers in colour,
- * locked ones in black and white. Hover (or focus) a medal for its name and
- * when it unlocks.
+ * lapsed ones in colour without a tile, locked ones in black and white.
+ * Hover (or focus) a medal for its name and when it unlocks.
  */
-export function BadgeShelf({ entry }: { entry: RankedEntry }) {
+export function BadgeShelf({ entry, awards }: { entry: RankedEntry; awards?: BadgeAward[] | null }) {
   const families = tierStates({ stats: entry, rank: entry.rank, joinOrder: entry.joinOrder });
   const earned = families.reduce((s, f) => s + f.tiers.filter((t) => t.earned).length, 0);
   const total = families.reduce((s, f) => s + f.tiers.length, 0);
@@ -241,9 +258,11 @@ export function BadgeShelf({ entry }: { entry: RankedEntry }) {
               </div>
               <ul className="shelf__tiers">
                 {tiers.map((t) => {
-                  const tip = `${TIER_NAMES[t.tier]} · ${t.label}: ${t.earned ? `unlocked. ${t.unlock}` : t.unlock}`;
+                  const award = awards?.find((a) => a.id === f.id && a.tier === t.tier);
+                  const when = award?.earnedAt ? `Earned on ${formatDate(award.earnedAt)}` : award && !t.earned ? "Earned before" : null;
+                  const tip = `${TIER_NAMES[t.tier]} · ${t.label}: ${t.earned ? `unlocked. ${t.unlock}` : t.unlock}${when ? `. ${when}` : ""}`;
                   return (
-                    <li key={t.tier} className={t.earned ? "is-earned" : "is-locked"} tabIndex={0} aria-label={tip}>
+                    <li key={t.tier} className={t.earned ? "is-earned" : award ? "is-lapsed" : "is-locked"} tabIndex={0} aria-label={tip}>
                       <Medal id={f.id} icon={f.icon} tier={t.tier} size={58} />
                       <small>{TIER_NAMES[t.tier]}</small>
                       <span className="shelf__tip" aria-hidden>
@@ -251,6 +270,7 @@ export function BadgeShelf({ entry }: { entry: RankedEntry }) {
                           {TIER_NAMES[t.tier]} · {t.label}
                         </b>
                         {t.earned ? `Unlocked: ${t.unlock}` : t.unlock}
+                        {when && <span>{when}</span>}
                       </span>
                     </li>
                   );

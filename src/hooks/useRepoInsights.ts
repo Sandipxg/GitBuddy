@@ -1,5 +1,12 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { fetchCollaboration, fetchContributions, fetchRepoInsights, searchIssues, searchRepositories } from "../lib/github";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  fetchCollaboration,
+  fetchContributions,
+  fetchRepoInsights,
+  getNextIssueSearchPage,
+  searchIssues,
+  searchRepositories,
+} from "../lib/github";
 import type { DiscoverSort } from "../lib/repoBuddy";
 import { issueSortParams, type IssueSort } from "../lib/issueFilters";
 import { useRateLimit } from "../stores/settings";
@@ -38,6 +45,24 @@ export function useIssueSearch(query: string | null, sort: IssueSort = "created"
     enabled: !!query,
     placeholderData: keepPreviousData,
     meta: { persist: !token },
+  });
+}
+
+/** Distinct cache key prefix so infinite-query pages never collide with `useIssueSearch`. */
+export function infiniteIssueSearchQueryKey(query: string | null, sort: IssueSort, hasToken: boolean) {
+  return ["issues-infinite", query, sort, hasToken ? "auth" : "anon"] as const;
+}
+
+/** Paginated open-issue search for Programs & organizations. Loads page 1 initially, then more on demand. */
+export function useInfiniteIssueSearch(query: string | null, sort: IssueSort = "created") {
+  const token = useGithubToken();
+  return useInfiniteQuery({
+    queryKey: infiniteIssueSearchQueryKey(query, sort, !!token),
+    queryFn: ({ pageParam, signal }) =>
+      searchIssues(query!, { signal, token }, { ...issueSortParams(sort), page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _allPages, lastPageParam) => getNextIssueSearchPage(lastPage, lastPageParam),
+    enabled: !!query,
   });
 }
 

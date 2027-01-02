@@ -15,6 +15,7 @@ import type {
   GitHubUser,
   RateLimitInfo,
   RepoCommit,
+  RepoContributor,
   RepoDetails,
   RepoInsights,
   RepoIssue,
@@ -25,12 +26,18 @@ import type {
   WorkSet,
 } from "./types";
 import { BEGINNER_LABEL_RE, HELP_LABEL_RE } from "./repoBuddy";
+import { scheduledGet, type SharedResponse } from "./githubScheduler";
+import { clearValidatorCache, readCached, writeCached } from "./validatorCache";
 
 export const GITHUB_API = "https://api.github.com";
 const PER_PAGE = 100;
 /** Hard cap on repository pages per profile (5 × 100 = 500 repos). */
 export const MAX_REPO_PAGES = 5;
 export const MAX_REPOS = MAX_REPO_PAGES * PER_PAGE;
+/** Number of issues requested per Search API page on Programs & organizations. */
+export const ISSUE_SEARCH_PER_PAGE = 30;
+/** GitHub's Search API returns at most the first 1,000 accessible results per query. */
+export const SEARCH_MAX_RESULTS = 1000;
 
 export type GitHubErrorKind = "not_found" | "rate_limited" | "unauthorized" | "network" | "invalid" | "unknown";
 
@@ -38,13 +45,22 @@ export class GitHubApiError extends Error {
   readonly kind: GitHubErrorKind;
   readonly status: number;
   readonly rateLimit: RateLimitInfo | null;
+  /** GitHub rate-limit bucket (e.g. "core" or "search"), when known. */
+  readonly resource: string | null;
 
-  constructor(kind: GitHubErrorKind, message: string, status = 0, rateLimit: RateLimitInfo | null = null) {
+  constructor(
+    kind: GitHubErrorKind,
+    message: string,
+    status = 0,
+    rateLimit: RateLimitInfo | null = null,
+    resource: string | null = null,
+  ) {
     super(message);
     this.name = "GitHubApiError";
     this.kind = kind;
     this.status = status;
     this.rateLimit = rateLimit;
+    this.resource = resource;
   }
 }
 
@@ -92,40 +108,78 @@ export function parseRateLimit(headers: Headers): RateLimitInfo | null {
   };
 }
 
+/** Parses GitHub's `Retry-After` header (delta seconds or HTTP date) into epoch ms. */
+export function parseRetryAfter(headers: Headers, now = Date.now()): number | null {
+  const raw = headers.get("retry-after")?.trim();
+  if (!raw) return null;
+  if (/^\d+$/.test(raw)) return now + Number(raw) * 1000;
+  const parsed = Date.parse(raw);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 interface InternalOptions extends RequestOptions {
   /** Message for a 404 (defaults to the user-not-found message). */
   notFoundMessage?: string;
 }
 
-async function request<T>(path: string, opts: InternalOptions = {}): Promise<T> {
+/**
+ * `slim` keeps only the fields the app uses, before the response is cached: a raw page of 100
+ * repositories is about ten times larger than a slimmed one.
+ */
+async function request<Raw, T = Raw>(path: string, opts: InternalOptions = {}, slim?: (raw: Raw) => T): Promise<T> {
   const doFetch = opts.fetchImpl ?? fetch;
+  const url = `${GITHUB_API}${path}`;
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
   };
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+  const cached = readCached(url, opts.token);
+  if (cached) headers[cached.header] = cached.value;
 
-  let res: Response;
+  let res: SharedResponse;
   try {
-    res = await doFetch(`${GITHUB_API}${path}`, {
+    res = await scheduledGet(url, {
       headers,
+      token: opts.token,
       signal: opts.signal,
+      fetchImpl: doFetch,
     });
   } catch (err) {
     if ((err as Error)?.name === "AbortError") throw err;
     throw new GitHubApiError("network", "Could not reach GitHub. Check your connection and try again.");
   }
 
-  const rateLimit = parseRateLimit(res.headers);
   // The search API has its own, much smaller bucket; only the core bucket drives the header pill.
+  const report = (responseHeaders: Headers) => {
+    const info = parseRateLimit(responseHeaders);
+    const bucket = responseHeaders.get("x-ratelimit-resource");
+    if (info && (!bucket || bucket === "core")) opts.onRateLimit?.(info);
+    return info;
+  };
+  if (res.retriedHeaders) report(res.retriedHeaders);
+  const rateLimit = report(res.headers);
   const resource = res.headers.get("x-ratelimit-resource");
-  if (rateLimit && (!resource || resource === "core")) opts.onRateLimit?.(rateLimit);
 
+  if (res.status === 304 && cached) {
+    try {
+      return JSON.parse(cached.body) as T;
+    } catch {
+      // The copy is damaged. With an empty cache the next try has no validator, so GitHub sends the body.
+      clearValidatorCache();
+      return request(path, opts, slim);
+    }
+  }
   if (res.status === 202 && path.endsWith("/stats/commit_activity")) {
     throw new GitHubApiError("unknown", "GitHub is preparing commit statistics. Try again shortly.", 202);
   }
   if (res.status === 204) return null as T;
-  if (res.ok) return (await res.json()) as T;
+  if (res.ok) {
+    const raw = JSON.parse(res.text);
+    const data: T = slim ? slim(raw) : raw;
+    writeCached(url, opts.token, res, data);
+    return data;
+  }
 
   if (res.status === 404) {
     throw new GitHubApiError("not_found", opts.notFoundMessage ?? "That GitHub user doesn't exist.", 404, rateLimit);
@@ -140,7 +194,7 @@ async function request<T>(path: string, opts: InternalOptions = {}): Promise<T> 
   }
   let body: { message?: string } | null = null;
   try {
-    body = (await res.json()) as { message?: string };
+    body = JSON.parse(res.text) as { message?: string };
   } catch {
     /* ignore non-JSON bodies */
   }
@@ -149,12 +203,34 @@ async function request<T>(path: string, opts: InternalOptions = {}): Promise<T> 
     (res.status === 403 || res.status === 429) &&
     (rateLimit?.remaining === 0 || res.status === 429 || /rate limit/i.test(body?.message ?? ""))
   ) {
+    const isSearch = resource === "search" || path.startsWith("/search/");
+    const bucket = resource ?? (isSearch ? "search" : null);
+    const retryAfterAt = parseRetryAfter(res.headers);
     const secondary = rateLimit !== null && rateLimit.remaining > 0 && res.status !== 429;
-    throw secondary
-      ? new GitHubApiError("rate_limited", "GitHub is slowing down rapid searches. Wait a minute and try again.", res.status, null)
-      : new GitHubApiError("rate_limited", "GitHub's API rate limit was reached.", res.status, rateLimit);
+    if (secondary) {
+      const retryInfo =
+        retryAfterAt !== null ? { limit: rateLimit.limit, remaining: rateLimit.remaining, resetAt: retryAfterAt } : null;
+      throw new GitHubApiError(
+        "rate_limited",
+        "GitHub is slowing down rapid searches. Wait a minute and try again.",
+        res.status,
+        retryInfo,
+        bucket,
+      );
+    }
+    const effectiveRateLimit =
+      retryAfterAt !== null
+        ? { limit: rateLimit?.limit ?? 0, remaining: rateLimit?.remaining ?? 0, resetAt: retryAfterAt }
+        : rateLimit;
+    throw new GitHubApiError(
+      "rate_limited",
+      isSearch ? "GitHub's search rate limit was reached." : "GitHub's API rate limit was reached.",
+      res.status,
+      effectiveRateLimit,
+      bucket,
+    );
   }
-  throw new GitHubApiError("unknown", body?.message || `GitHub returned an error (${res.status}).`, res.status, rateLimit);
+  throw new GitHubApiError("unknown", body?.message || `GitHub returned an error (${res.status}).`, res.status, rateLimit, resource);
 }
 
 /* ----------------------------------------------------------------------------
@@ -211,7 +287,7 @@ export function slimRepo(r: GitHubRepo): GitHubRepo {
 }
 
 export async function fetchUser(username: string, opts?: RequestOptions): Promise<GitHubUser> {
-  return slimUser(await request<GitHubUser>(`/users/${encodeURIComponent(username)}`, opts));
+  return request(`/users/${encodeURIComponent(username)}`, opts, slimUser);
 }
 
 /**
@@ -226,13 +302,12 @@ export async function fetchAllRepos(
   const pages = Math.min(MAX_REPO_PAGES, Math.max(1, Math.ceil(publicRepos / PER_PAGE)));
   const base = `/users/${encodeURIComponent(username)}/repos?per_page=${PER_PAGE}&sort=updated&type=owner`;
   const results = await Promise.all(
-    Array.from({ length: pages }, (_, i) => request<GitHubRepo[]>(`${base}&page=${i + 1}`, opts)),
+    Array.from({ length: pages }, (_, i) =>
+      request(`${base}&page=${i + 1}`, opts, (page: GitHubRepo[]) => page.map(slimRepo)),
+    ),
   );
   const seen = new Set<number>();
-  const repos = results
-    .flat()
-    .filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)))
-    .map(slimRepo);
+  const repos = results.flat().filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
   return { repos, truncated: publicRepos > pages * PER_PAGE };
 }
 
@@ -357,6 +432,59 @@ interface RawRelease {
   draft?: boolean;
 }
 
+const slimContributors = (list: RawContributor[]): RepoContributor[] =>
+  list.map((c) => ({
+    login: c.login,
+    avatar_url: c.avatar_url,
+    html_url: c.html_url,
+    contributions: c.contributions,
+    bot: c.type === "Bot" || /\[bot\]$/.test(c.login),
+  }));
+
+const slimCommits = (list: RawCommit[]): RepoCommit[] =>
+  list.map((c) => ({
+    sha: c.sha,
+    date: c.commit.author?.date ?? c.commit.committer?.date ?? "",
+    author: c.author?.login ?? c.commit.author?.name ?? null,
+    message: c.commit.message.split("\n")[0].slice(0, 140),
+  }));
+
+const slimPulls = (list: RawPull[]): RepoPull[] =>
+  list.map((p) => ({
+    number: p.number,
+    created_at: p.created_at,
+    closed_at: p.closed_at,
+    merged_at: p.merged_at,
+    author: p.user?.login ?? null,
+    association: p.author_association ?? "NONE",
+  }));
+
+/** GitHub lists pull requests among the issues. They become null, so a list of only pull requests isn't taken for an empty one. */
+const slimIssues = (list: RawIssue[]): (RepoIssue | null)[] =>
+  list.map((i) =>
+    i.pull_request
+      ? null
+      : {
+          number: i.number,
+          title: i.title,
+          html_url: i.html_url,
+          created_at: i.created_at,
+          comments: i.comments,
+          labels: i.labels.map((l) => (typeof l === "string" ? l : (l.name ?? ""))).filter(Boolean),
+          assigned: !!i.assignee || (i.assignees?.length ?? 0) > 0,
+        },
+  );
+
+const slimReleases = (list: RawRelease[]): RepoRelease[] =>
+  list
+    .filter((r) => !r.draft)
+    .map((r) => ({
+      tag: r.tag_name,
+      name: r.name,
+      html_url: r.html_url,
+      published_at: r.published_at,
+    }));
+
 /** Optional parts of the report: a failure (409 empty repo, 403 too large…) just leaves them null. */
 async function optional<T>(p: Promise<T>): Promise<T | null> {
   try {
@@ -386,17 +514,19 @@ export async function fetchRepoInsights(owner: string, name: string, opts?: Requ
   if (!ref) throw new GitHubApiError("invalid", `"${owner}/${name}" isn't a valid repository name.`);
   const base = `/repos/${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.repo)}`;
 
-  const raw = await request<RawRepo>(base, {
-    ...opts,
-    notFoundMessage: "That repository doesn't exist or is private.",
-  });
-  const repo = slimRepoDetails(raw);
+  const repo = await request(
+    base,
+    { ...opts, notFoundMessage: "That repository doesn't exist or is private." },
+    slimRepoDetails,
+  );
   // Follow renames/transfers so the remaining calls hit the canonical repo.
   const canon = `/repos/${repo.full_name.split("/").map(encodeURIComponent).join("/")}`;
 
   /** Issues under the repo's own beginner / help-wanted labels, which may be older than the latest 100. */
-  const labelledIssues = async (): Promise<RawIssue[]> => {
-    const labels = await request<{ name: string }[]>(`${canon}/labels?per_page=${PER_PAGE}`, opts);
+  const labelledIssues = async (): Promise<(RepoIssue | null)[]> => {
+    const labels = await request(`${canon}/labels?per_page=${PER_PAGE}`, opts, (list: { name: string }[]) =>
+      list.map(({ name }) => ({ name })),
+    );
     const names = [
       ...labels.filter((l) => BEGINNER_LABEL_RE.test(l.name)).slice(0, 2),
       ...labels.filter((l) => HELP_LABEL_RE.test(l.name)).slice(0, 1),
@@ -408,7 +538,7 @@ export async function fetchRepoInsights(owner: string, name: string, opts?: Requ
     }
     const pages = await Promise.all(
       names.map((n) =>
-        optional(request<RawIssue[]>(`${canon}/issues?state=open&per_page=50&labels=${encodeURIComponent(n)}`, opts)),
+        optional(request(`${canon}/issues?state=open&per_page=50&labels=${encodeURIComponent(n)}`, opts, slimIssues)),
       ),
     );
     return pages.flatMap((p) => p ?? []);
@@ -416,15 +546,15 @@ export async function fetchRepoInsights(owner: string, name: string, opts?: Requ
 
   const [languages, contributors, commits, closedPulls, openIssues, labelled, community, releases] = await Promise.all([
     optional(request<Record<string, number>>(`${canon}/languages`, opts)),
-    optional(request<RawContributor[] | null>(`${canon}/contributors?per_page=100`, opts)),
-    optional(request<RawCommit[]>(`${canon}/commits?per_page=100`, opts)),
-    optional(request<RawPull[]>(`${canon}/pulls?state=closed&sort=updated&direction=desc&per_page=50`, opts)),
+    optional(request(`${canon}/contributors?per_page=100`, opts, slimContributors)),
+    optional(request(`${canon}/commits?per_page=100`, opts, slimCommits)),
+    optional(request(`${canon}/pulls?state=closed&sort=updated&direction=desc&per_page=50`, opts, slimPulls)),
     repo.has_issues
-      ? optional(request<RawIssue[]>(`${canon}/issues?state=open&sort=created&direction=desc&per_page=100`, opts))
-      : Promise.resolve([] as RawIssue[]),
-    repo.has_issues ? optional(labelledIssues()) : Promise.resolve([] as RawIssue[]),
+      ? optional(request(`${canon}/issues?state=open&sort=created&direction=desc&per_page=100`, opts, slimIssues))
+      : Promise.resolve([]),
+    repo.has_issues ? optional(labelledIssues()) : Promise.resolve([]),
     optional(request<RawCommunity>(`${canon}/community/profile`, opts)),
-    optional(request<RawRelease[]>(`${canon}/releases?per_page=5`, opts)),
+    optional(request(`${canon}/releases?per_page=5`, opts, slimReleases)),
   ]);
 
   const file = (k: string) => community?.files?.[k] ?? null;
@@ -432,46 +562,15 @@ export async function fetchRepoInsights(owner: string, name: string, opts?: Requ
   return {
     repo,
     languages: languages ?? {},
-    contributors:
-      contributors === null
-        ? null
-        : (contributors ?? []).map((c) => ({
-            login: c.login,
-            avatar_url: c.avatar_url,
-            html_url: c.html_url,
-            contributions: c.contributions,
-            bot: c.type === "Bot" || /\[bot\]$/.test(c.login),
-          })),
-    commits:
-      commits?.map<RepoCommit>((c) => ({
-        sha: c.sha,
-        date: c.commit.author?.date ?? c.commit.committer?.date ?? "",
-        author: c.author?.login ?? c.commit.author?.name ?? null,
-        message: c.commit.message.split("\n")[0].slice(0, 140),
-      })) ?? null,
-    closedPulls:
-      closedPulls?.map<RepoPull>((p) => ({
-        number: p.number,
-        created_at: p.created_at,
-        closed_at: p.closed_at,
-        merged_at: p.merged_at,
-        author: p.user?.login ?? null,
-        association: p.author_association ?? "NONE",
-      })) ?? null,
+    contributors,
+    commits,
+    closedPulls,
     openIssues:
       openIssues === null && !labelled?.length
         ? null
-        : [...(openIssues ?? []), ...(labelled ?? [])]
-            .filter((i, idx, all) => !i.pull_request && all.findIndex((x) => x.number === i.number) === idx)
-            .map<RepoIssue>((i) => ({
-              number: i.number,
-              title: i.title,
-              html_url: i.html_url,
-              created_at: i.created_at,
-              comments: i.comments,
-              labels: i.labels.map((l) => (typeof l === "string" ? l : (l.name ?? ""))).filter(Boolean),
-              assigned: !!i.assignee || (i.assignees?.length ?? 0) > 0,
-            })),
+        : [...(openIssues ?? []), ...(labelled ?? [])].filter(
+            (i, idx, all): i is RepoIssue => i !== null && all.findIndex((x) => x?.number === i.number) === idx,
+          ),
     community: community
       ? {
           health_percentage: community.health_percentage ?? 0,
@@ -483,15 +582,7 @@ export async function fetchRepoInsights(owner: string, name: string, opts?: Requ
           pull_request_template: !!file("pull_request_template"),
         }
       : null,
-    releases:
-      releases
-        ?.filter((r) => !r.draft)
-        .map<RepoRelease>((r) => ({
-          tag: r.tag_name,
-          name: r.name,
-          html_url: r.html_url,
-          published_at: r.published_at,
-        })) ?? null,
+    releases,
     fetchedAt: Date.now(),
   };
 }
@@ -540,16 +631,53 @@ interface RawSearchIssue {
   created_at: string;
 }
 
+/**
+ * Next page number for paginated issue search, or `undefined` when the current
+ * page is empty, partial, or reaches `total` / GitHub's 1,000-result Search API cap.
+ */
+export function getNextIssueSearchPage(
+  lastPage: DiscoverIssueResult,
+  lastPageParam: number,
+  perPage = ISSUE_SEARCH_PER_PAGE,
+): number | undefined {
+  if (lastPage.items.length === 0 || lastPage.items.length < perPage) return undefined;
+  const accessibleTotal = Math.min(lastPage.total, SEARCH_MAX_RESULTS);
+  if (lastPageParam * perPage >= accessibleTotal) return undefined;
+  return lastPageParam + 1;
+}
+
 /** Issue search (used by Programs & organizations). Shares the search API's small limit. */
 export async function searchIssues(
   query: string,
   opts?: RequestOptions,
-  { sort = "created", order = "desc" }: { sort?: "created" | "updated" | "comments"; order?: "asc" | "desc" } = {},
+  {
+    sort = "created",
+    order = "desc",
+    page = 1,
+    perPage = ISSUE_SEARCH_PER_PAGE,
+  }: { page?: number; perPage?: number; sort?: "created" | "updated" | "comments"; order?: "asc" | "desc" } = {},
 ): Promise<DiscoverIssueResult> {
-  const params = new URLSearchParams({ q: query, sort, order, per_page: "30" });
-  const body = await request<{ total_count: number; items: RawSearchIssue[] }>(`/search/issues?${params}`, opts);
+  const safePage = Number.isFinite(page) ? Math.max(1, Math.floor(page)) : 1;
+  if ((safePage - 1) * perPage >= SEARCH_MAX_RESULTS) {
+    throw new GitHubApiError(
+      "invalid",
+      "GitHub Search only returns the first 1,000 results. Narrow the filters to see more.",
+      422,
+      null,
+      "search",
+    );
+  }
+  const params = new URLSearchParams({
+    q: query,
+    sort,
+    order,
+    per_page: String(perPage),
+    page: String(safePage),
+  });
+  const body = await request<{ total_count: number; incomplete_results?: boolean; items: RawSearchIssue[] }>(`/search/issues?${params}`, opts);
   return {
     total: body.total_count,
+    ...(body.incomplete_results ? { incomplete: true } : {}),
     items: body.items.map<DiscoverIssue>((i) => ({
       id: i.id,
       number: i.number,
@@ -716,17 +844,36 @@ export async function fetchCollaboration(username: string, opts?: RequestOptions
   }
 }
 
+/** Keep only what the activity feed shows. A raw event has the whole issue, comment or release in it. */
+function slimEvent(e: GitHubEvent): GitHubEvent {
+  const slim = { id: e.id, type: e.type, repo: { name: e.repo.name }, created_at: e.created_at };
+  if (!e.payload) return slim;
+  const { action, size, commits, ref, ref_type, pull_request: pr, issue, release } = e.payload;
+  return {
+    ...slim,
+    payload: {
+      action,
+      size: size ?? commits?.length,
+      ref,
+      ref_type,
+      pull_request: pr && { number: pr.number, title: pr.title, merged: pr.merged, html_url: pr.html_url },
+      issue: issue && { number: issue.number, title: issue.title, html_url: issue.html_url },
+      release: release && { tag_name: release.tag_name, name: release.name, html_url: release.html_url },
+    },
+  };
+}
+
 /** Recent public activity for a user (1 request, up to 30 events). */
 export async function fetchEvents(rawUsername: string, opts: RequestOptions = {}): Promise<GitHubEvent[]> {
   const username = normalizeUsername(rawUsername);
   if (!username) {
     throw new GitHubApiError("invalid", "Enter a valid GitHub username (letters, numbers and hyphens).");
   }
-  const events = await request<GitHubEvent[]>(
+  return request(
     `/users/${encodeURIComponent(username)}/events/public?per_page=30`,
     opts,
+    (events: GitHubEvent[]) => (Array.isArray(events) ? events.map(slimEvent) : []),
   );
-  return Array.isArray(events) ? events : [];
 }
 
 /** Current rate-limit status. This endpoint does not count against the limit. */
@@ -747,7 +894,8 @@ export function describeError(err: unknown): string {
   if (err instanceof GitHubApiError) {
     if (err.kind === "rate_limited" && err.rateLimit) {
       const mins = Math.max(1, Math.ceil((err.rateLimit.resetAt - Date.now()) / 60000));
-      return `GitHub's API rate limit was reached. It resets in about ${mins} minute${mins === 1 ? "" : "s"}.`;
+      const bucket = err.resource === "search" ? "search" : "API";
+      return `GitHub's ${bucket} rate limit was reached. It resets in about ${mins} minute${mins === 1 ? "" : "s"}.`;
     }
     return err.message;
   }

@@ -1,11 +1,12 @@
-import { AlertCircle, Award, Check, Copy } from "lucide-react";
+import { Award } from "lucide-react";
 import AnimatedValue from "../components/AnimatedValue";
 import EmptyState from "../components/EmptyState";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ErrorState from "../components/ErrorState";
 import SearchBar from "../components/SearchBar";
 import ShareButton from "../components/ShareButton";
+import SharedCopyMarkdownButton from "../components/CopyMarkdownButton";
 import { RelativeTime } from "../components/RelativeTime";
 import Skeleton from "../components/Skeleton";
 import { chartTooltipStyle } from "../components/chartStyles";
@@ -15,64 +16,20 @@ import { contributionsMarkdown, creditGroups, prCredits, summarize, type CreditG
 import { formatDate, formatNumber } from "../lib/format";
 import { absoluteUrl, navigate } from "../lib/router";
 import type { ContributionsData } from "../lib/types";
+import ChartTable from "../components/ChartTable";
 
 const PRS_SHOWN = 15;
 const TOP_REPOS = 8;
 
 export function CopyMarkdownButton({ data }: { data: ContributionsData }) {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  const timerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-      }
-    };
-  }, []);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(contributionsMarkdown(data));
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
-
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-    }
-
-    timerRef.current = window.setTimeout(() => {
-      setState("idle");
-      timerRef.current = null;
-    }, 2000);
-  };
-
   return (
-    <button
-      type="button"
-      className="pdf-export-btn"
-      onClick={handleCopy}
-    >
-      {state === "copied" ? (
-        <Check size={16} aria-hidden="true" />
-      ): state === "failed" ? (
-  <AlertCircle size={16} aria-hidden="true" />
-) : (
-        <Copy size={16} aria-hidden="true" />
-      )}
-      <span aria-live="polite">
-        {state === "copied"
-          ? "Copied"
-          : state === "failed"
-            ? "Copy failed"
-            : "Copy as Markdown (for a CV)"}
-      </span>
-    </button>
+    <SharedCopyMarkdownButton
+      key={data.login}
+      getMarkdown={() => contributionsMarkdown(data)}
+      label="Copy as Markdown (for a CV)"
+    />
   );
 }
-
 
 function CreditCards({ groups, active, onSelect }: { groups: CreditGroup[]; active: string | null; onSelect: (key: string | null) => void }) {
   if (groups.length === 0) {
@@ -206,6 +163,7 @@ function Report({ data }: { data: ContributionsData }) {
               <Bar dataKey="prs" name="Merged PRs" fill="var(--accent)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
+          <ChartTable caption="Merged pull requests per month" columns={["Month", "Merged PRs"]} rows={summary.monthly.map((m) => [m.month, m.prs])} />
           {summary.languages.length > 0 && (
             <p className="contrib-langs">
               Mostly in{" "}

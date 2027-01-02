@@ -96,7 +96,7 @@ export default function ComparisonMetrics({ usernames, onExportReady }: Props) {
 
   if (first.isPending || second.isPending) {
     return (
-      <div className="comparison-metrics comparison-metrics--loading" aria-busy="true" aria-label="Loading comparison">
+      <div className="comparison-metrics comparison-metrics--loading" role="group" aria-busy="true" aria-label="Loading comparison">
         <div className="skeleton"></div>
         <div className="skeleton"></div>
         <div className="skeleton"></div>
@@ -129,6 +129,7 @@ export default function ComparisonMetrics({ usernames, onExportReady }: Props) {
   return (
     <motion.div
       className="comparison-metrics comparison-scoreboard"
+      role="group"
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}

@@ -13,6 +13,7 @@ export type Route =
   | { name: "docs" }
   /** App home at `/app`. */
   | { name: "home" }
+  | { name: "watchlist" }
   /** Your own rank card, badges and progress (signed in). */
   | { name: "me" }
   /** A shared rank card: `/card/:login` (signed in). */
@@ -53,6 +54,7 @@ export function parseRoute(pathname: string, search = ""): Route {
     };
   }
   if (rest.length > 0) return { name: "not_found" };
+  if (head === "watchlist" && !a) return { name: "watchlist" };
   if (head === "app" && !a) return { name: "home" };
   if (head === "me" && !a) return { name: "me" };
   if (head === "card" && a && !b) {
@@ -85,6 +87,8 @@ export function buildPath(route: Route): string {
     case "landing":
     case "not_found":
       return "/";
+    case "watchlist":
+      return "/watchlist";
     case "home":
       return "/app";
     case "signin":

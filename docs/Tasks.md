@@ -8,10 +8,10 @@ _Last updated: 2026-12-28_
 
 ## 🧊 Backlog
 - [ ] Watchlist: save repos and get a summary of new beginner issues since last visit
-- [ ] More programs (LFX Mentorship, Outreachy, MLH Fellowship, Season of KDE) once data sources are confirmed
 - [ ] Recent activity (events API) feed
 
 ## ✅ Done (recent)
+- [x] Programs: LFX Mentorship, Outreachy, MLH Fellowship, Season of KDE (#166) (2026-12-28)
 - [x] T-044 My Profile: "Add on your GitHub" copy button replaces the README dropdown (2026-12-28)
 - [x] T-043 Responsive pass: all pages at 360/390/768 px; Compare score label and stacking (2026-12-28)
 - [x] T-042 Compare results cleanup: flat sections, no tiles or nested cards (2026-12-28)

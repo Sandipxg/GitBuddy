@@ -1,5 +1,13 @@
 # Decisions
 
+## D-029 — Badge history: each tier stored once, with its first date
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** Badges are worked out from the latest activity, so nothing knew when one was earned, a rank check couldn't say what was new, and lapsed badges disappeared without a trace (#209).
+- **Decision:** A `badge_awards` table keeps every tier a user has earned, with the date of the rank check that first saw it. `checkRank` compares the earned tiers with the saved ones, saves the rest and returns the new ones. Without a saved history, the tiers from the previous check (or all of them on a first check) are saved without a date and not announced, because nobody knows when they were earned. Lapsed tiers stay on My Profile in colour, without a tile.
+- **Alternatives considered:** dating existing badges on the first check after launch (wrong dates, and everyone would see all their badges announced); treating every user without saved badges as a first check (someone's first badge would never be announced).
+- **Consequences:** Dates are those of rank checks, not of the activity itself. `GET /api/leaderboard` makes one extra query when `user` is passed, none per row. If the table is missing or fails, checks and the board still work with `awards: null`, and My Profile keeps the history it already shows.
+
 ## D-028 — Card customization stored on the server
 - **Date:** 2026-12-28
 - **Status:** Accepted

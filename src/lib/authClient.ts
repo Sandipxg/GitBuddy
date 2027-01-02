@@ -1,5 +1,6 @@
 import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
+import { clearValidatorCache } from "./validatorCache";
 
 /** Better Auth client for the /api/auth Vercel function (same origin). */
 export const authClient = createAuthClient({
@@ -31,5 +32,6 @@ export async function signOut() {
     // even if the server sign-out request fails.
     useAuthStore.getState().setToken(null);
     await clearPersistedQueryCache();
+    clearValidatorCache();
   }
 }

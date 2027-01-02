@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, ExternalLink, Flame, Loader2, Medal as MedalIcon, Radio, Trophy, UserRound } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ExternalLink, Flame, Loader2, Medal as MedalIcon, Radio, Trophy, UserRound } from "lucide-react";
 import { Medal, Shape } from "../components/leaderboard/Medal";
 import { Movement } from "../components/leaderboard/RankParts";
 import GithubIcon from "../components/GithubIcon";
@@ -9,6 +9,8 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { authClient, signInWithGithub } from "../lib/authClient";
 import { formatNumber, formatRelative } from "../lib/format";
 import { navigate, useRoute } from "../lib/router";
+import { normalizeUsername } from "../lib/github";
+import { filterBoard } from "../lib/filterBoard";
 import { onNavClick } from "../lib/navClick";
 import {
   CHECK_AFTER_SIGN_IN,
@@ -43,18 +45,34 @@ function RankBadge({ rank }: { rank: number }) {
 }
 
 /** What a row shows: when nothing here changes, the 20-second refresh skips the row. */
-const rowKey = (e: RankedEntry) =>
-  [e.login, e.displayLogin, e.name, e.avatarUrl, e.rank, e.score, e.league, e.level, e.title, e.currentStreak, e.badges.map((b) => b.id + b.tier).join(".")].join("|");
+type BoardRowEntry = RankedEntry & { movement?: number | null };
+
+const rowKey = (e: BoardRowEntry) =>
+  [e.login, e.displayLogin, e.name, e.avatarUrl, e.rank, e.movement, e.score, e.league, e.level, e.title, e.currentStreak, e.badges.map((b) => b.id + b.tier).join(".")].join("|");
 
 const Row = memo(RowView, (a, b) => a.me === b.me && rowKey(a.entry) === rowKey(b.entry));
 
-function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
+function RowMovement({ movement }: { movement?: number | null }) {
+  if (movement === null || movement === undefined) return <span className="lb-movement lb-movement--new">New</span>;
+  if (movement === 0) return <span className="lb-movement lb-movement--same" title="No rank change">—</span>;
+  const up = movement > 0;
+  return (
+    <span className={`lb-movement ${up ? "lb-up" : "lb-down"}`} title={`${Math.abs(movement)} place${Math.abs(movement) === 1 ? "" : "s"} ${up ? "up" : "down"}`}>
+      {up ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden />}
+      {Math.abs(movement)}
+    </span>
+  );
+}
+
+function RowView({ entry, me }: { entry: BoardRowEntry; me: boolean }) {
   // Without a label, a screen reader reads the numbers in the row one after another.
   const details = [
     `${LEAGUE_LABELS[entry.league]} league`,
     `Pulse ${entry.score.toFixed(1)}`,
     `${entry.title}, level ${entry.level}`,
     entry.currentStreak > 0 && `${entry.currentStreak}-day streak`,
+    (entry.movement === null || entry.movement === undefined) && "new to the daily snapshots",
+    entry.movement !== null && entry.movement !== undefined && entry.movement !== 0 && `${Math.abs(entry.movement)} place${Math.abs(entry.movement) === 1 ? "" : "s"} ${entry.movement > 0 ? "up" : "down"}`,
     entry.badges.length > 0 && `badges: ${entry.badges.map((b) => b.label).join(", ")}`,
   ].filter(Boolean);
   const label =
@@ -71,7 +89,10 @@ function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
         title={`Open @${entry.displayLogin} on GitHub`}
         aria-label={label}
       >
-        <RankBadge rank={entry.rank} />
+        <span className="lb-rank-cell">
+          <RankBadge rank={entry.rank} />
+          <RowMovement movement={entry.movement} />
+        </span>
         <img className="lb-avatar" src={avatar(entry.avatarUrl)} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" />
         <span className="lb-who">
           <strong>{entry.name || entry.displayLogin}</strong>
@@ -143,6 +164,98 @@ function LeagueFilter({ league }: { league: League | null }) {
         </button>
       ))}
     </div>
+  );
+}
+
+function BoardRows({ top, mine, me, league }: {
+  top: RankedEntry[];
+  mine: RankedEntry | null;
+  me: string | null;
+  league: League | null;
+}) {
+  const [search, setSearch] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const query = search.trim();
+  const login = normalizeUsername(query)?.toLowerCase();
+  const rows = filterBoard(top, query);
+  const pinned = mine && filterBoard([mine], query)[0];
+  const empty = !rows.length && !pinned;
+  // Do not cache every partial handle, or reuse the profile cache's ten-minute lifetime.
+  const requested = submitted && empty ? login : undefined;
+  const lookup = useQuery({
+    queryKey: ["leaderboard", "lookup", requested],
+    queryFn: ({ signal }) => fetchBoard(1, requested, signal),
+    enabled: !!requested,
+    staleTime: 0,
+    refetchInterval: 20_000,
+    meta: { persist: false },
+    retry: false,
+  });
+  const found = lookup.data?.me;
+
+  return (
+    <>
+      <form
+        className="lb-search"
+        role="search"
+        aria-label="Leaderboard"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (empty && login) setSubmitted(true);
+        }}
+      >
+        <label className="lb-form__field">
+          <input
+            type="search"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-label="Search leaderboard by name or GitHub username"
+            placeholder="Search name or @username"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setSubmitted(false);
+            }}
+          />
+        </label>
+        {empty && login && !submitted && (
+          <button type="submit" className="lb-link">
+            Find @{login} on the board
+          </button>
+        )}
+      </form>
+      {!empty ? (
+        <ol className="lb-list">
+          {rows.map((e) => (
+            <Row key={e.login} entry={e} me={e.login === me} />
+          ))}
+          {pinned && (
+            <>
+              {!!rows.length && <li className="lb-gap" aria-hidden>···</li>}
+              <Row entry={pinned} me />
+            </>
+          )}
+        </ol>
+      ) : !submitted || !login ? (
+        <p className="lb-empty" role="status">No visible match. Try an exact GitHub username.</p>
+      ) : lookup.isPaused ? (
+        <p className="lb-empty" role="status">Offline. Search will resume when you reconnect.</p>
+      ) : lookup.isPending ? (
+        <p className="lb-empty" role="status">Searching the board…</p>
+      ) : lookup.isError ? (
+        <p className="lb-empty" role="alert">
+          Search failed. <button type="button" className="lb-link" onClick={() => void lookup.refetch()}>Retry</button>
+        </p>
+      ) : !found ? (
+        <p className="lb-empty" role="status">That username is not on the board yet.</p>
+      ) : league && found.league !== league ? (
+        <p className="lb-empty" role="status">This developer is in another league. Select All and search again.</p>
+      ) : (
+        <ol className="lb-list" aria-live="polite">
+          <Row entry={found} me={found.login === me} />
+        </ol>
+      )}
+    </>
   );
 }
 
@@ -396,19 +509,7 @@ export default function LeaderboardPage() {
           ) : top.length === 0 ? (
             <p className="lb-empty">No one is on the board yet. Check your rank and be the first.</p>
           ) : (
-            <ol className="lb-list">
-              {top.map((e) => (
-                <Row key={e.login} entry={e} me={e.login === me} />
-              ))}
-              {showMine && (
-                <>
-                  <li className="lb-gap" aria-hidden>
-                    ···
-                  </li>
-                  <Row entry={myEntry} me />
-                </>
-              )}
-            </ol>
+            <BoardRows top={top} mine={showMine ? myEntry : null} me={me} league={league} />
           )}
         </section>
         </div>

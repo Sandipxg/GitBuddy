@@ -6,10 +6,11 @@ Three Vercel functions under `api/`. Everything else is the SPA calling the GitH
 GitHub sign-in, session and access token. See [Architecture → Sign-in](./Architecture.md#sign-in).
 
 ## `GET /api/leaderboard?limit=10[&user=login][&league=comet]`
-Public. Returns the top entries and the total number of ranked accounts. With `user`, also that account's entry as `me` (`null` if it isn't ranked).
+Public. Returns the top entries and the total number of ranked accounts. With `user`, also that account's entry as `me` (`null` if it isn't ranked) and its badge history as `awards` (D-029).
 
 - `limit`: 1–50 (default 10).
 - `league`: `spark`, `flame`, `blaze`, `comet`, `nova` or `supernova`. `top` then holds only that league. `rank`, `total` and `me` stay those of the whole board. Any other value answers `400 invalid_league`.
+- Each entry includes `movement`: the previous snapshot rank minus the current rank. Positive values mean the contributor moved up; negative values mean they moved down; `0` means unchanged; `null` means there is no earlier snapshot and the UI displays `New`.
 - Cached at the CDN for 10 s (`s-maxage=10, stale-while-revalidate=30`).
 
 ```json
@@ -17,7 +18,7 @@ Public. Returns the top entries and the total number of ranked accounts. With `u
             "score": 77.1, "league": "nova", "level": 12, "title": "Veteran", "joinOrder": 14,
             "badges": [{ "id": "rank", "tier": 3, "label": "Podium", "description": "In the top 3 of the GitBuddy board", "icon": "trophy" }],
             "//": "tier: 1 Bronze, 2 Silver, 3 Gold, 4 Legendary",
-            "activeWeeks": 44, "currentStreak": 9, "longestStreak": 44, "contributions": 1320,
+            "activeWeeks": 44, "currentStreak": 9, "longestStreak": 44, "contributions": 1320, "movement": null,
             "commits": 1100, "prs": 88, "reviews": 44, "repos": 15,
             "checks": 2, "firstCheckedAt": "…", "lastCheckedAt": "…" }],
   "total": 128, "me": null }
@@ -39,8 +40,13 @@ README snippet (the page offers it with a Copy button):
 Ranks **the signed-in user**. Body: `{ "username": "<their GitHub login>" }`. Header: `Authorization: Bearer <GitHub access token>` (the app gets it from Better Auth's `getAccessToken`). The server uses the session's login when there is one, else `username`, reads that user's activity from GitHub's GraphQL API with the token, and refuses with `403 token_mismatch` unless the token's owner (`viewer`) is that user. The token is never stored. So nobody can add or refresh someone else.
 
 ```json
-{ "entry": { "rank": 3, "score": 64.2, "league": "comet", "…": "…" }, "total": 128, "previousRank": 7, "checksLeft": 2 }
+{ "entry": { "rank": 3, "score": 64.2, "league": "comet", "…": "…" }, "total": 128, "previousRank": 7, "checksLeft": 2,
+  "newBadges": [{ "id": "streak", "tier": 2, "label": "30-day streak", "description": "…", "icon": "flame" }],
+  "awards": [{ "id": "streak", "tier": 1, "earnedAt": null }, { "id": "streak", "tier": 2, "earnedAt": "2027-02-03T09:12:00.000Z" }] }
 ```
+
+- `newBadges`: badges first earned since the last check, only the highest new tier of each. Empty on a first check.
+- `awards`: every tier the user has ever earned, including lapsed ones. `earnedAt` is the check that first saw it, or `null` when they already had it before history was kept. `awards` itself is `null` when the history couldn't be read or saved.
 
 | Status | `error` | When |
 |---|---|---|
@@ -53,5 +59,9 @@ Ranks **the signed-in user**. Body: `{ "username": "<their GitHub login>" }`. He
 | 503 | `github_unavailable` / `not_configured` | GitHub failing, or no `DATABASE_URL` in production |
 
 Error bodies are `{ "error": "<code>", "message": "<text for people>" }`.
+
+## `GET /api/cron/snapshot`
+
+Protected daily snapshot job. Vercel Cron calls it with `Authorization: Bearer $CRON_SECRET`. It ranks the current board, upserts the entries for the current UTC day, and removes snapshots older than 60 days. Requests without the correct secret receive `401`.
 
 Local development (`vite dev`, no `VERCEL` env) also accepts `{ "username": "…" }` without sign-in, reads GitHub with the server's `GITHUB_TOKEN`, and uses an in-memory board unless `DATABASE_URL` is set.
