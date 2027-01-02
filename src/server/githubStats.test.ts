@@ -12,7 +12,7 @@ const response = {
       login: "Octo",
       name: "Octo Cat",
       avatarUrl: "https://avatars.githubusercontent.com/u/1",
-      contributionsCollection: {
+      year: {
         totalCommitContributions: 300,
         totalPullRequestContributions: 20,
         totalPullRequestReviewContributions: 5,
@@ -20,11 +20,26 @@ const response = {
         contributionCalendar: {
           totalContributions: 330,
           weeks: [
+            { contributionDays: [day("2026-11-10", 5)] },
             { contributionDays: [day("2026-12-01", 1), day("2026-12-02", 1), day("2026-12-03", 1), day("2026-12-04", 0)] },
             { contributionDays: [day("2026-12-08", 0), day("2026-12-09", 0)] },
             { contributionDays: [day("2026-12-16", 0), day("2026-12-17", 2), day("2026-12-18", 0)] },
           ],
         },
+      },
+      month: {
+        totalCommitContributions: 40,
+        totalPullRequestContributions: 4,
+        totalPullRequestReviewContributions: 2,
+        totalRepositoriesWithContributedCommits: 3,
+        contributionCalendar: { totalContributions: 48 },
+      },
+      week: {
+        totalCommitContributions: 12,
+        totalPullRequestContributions: 2,
+        totalPullRequestReviewContributions: 1,
+        totalRepositoriesWithContributedCommits: 2,
+        contributionCalendar: { totalContributions: 15 },
       },
     },
   },
@@ -49,14 +64,14 @@ async function rejects(p: Promise<unknown>): Promise<LeaderboardError> {
 }
 
 describe("fetchActivityStats", () => {
-  it("reads the last 12 months in one request", async () => {
+  it("reads the last 12 months plus 30-day and 7-day slices in one request", async () => {
     const seen: { body: string; auth: string | null }[] = [];
     const stats = await fetchActivityStats("octo", { token: "tok", requireOwnToken: true, now, fetchImpl: mockFetch([response], seen) });
     expect(stats).toEqual({
       login: "Octo",
       name: "Octo Cat",
       avatarUrl: "https://avatars.githubusercontent.com/u/1",
-      activeWeeks: 2,
+      activeWeeks: 3,
       currentStreak: 1,
       longestStreak: 3,
       contributions: 330,
@@ -64,10 +79,33 @@ describe("fetchActivityStats", () => {
       prs: 20,
       reviews: 5,
       repos: 7,
+      month: {
+        activeDays: 4,
+        longestStreak: 3,
+        contributions: 48,
+        commits: 40,
+        prs: 4,
+        reviews: 2,
+        repos: 3,
+      },
+      week: {
+        activeDays: 1,
+        longestStreak: 1,
+        contributions: 15,
+        commits: 12,
+        prs: 2,
+        reviews: 1,
+        repos: 2,
+      },
     });
     expect(seen).toHaveLength(1);
     expect(seen[0].auth).toBe("Bearer tok");
-    expect(JSON.parse(seen[0].body).variables).toEqual({ login: "octo", since: "2025-12-18T12:00:00.000Z" });
+    expect(JSON.parse(seen[0].body).variables).toEqual({
+      login: "octo",
+      yearSince: "2025-12-18T12:00:00.000Z",
+      monthSince: "2026-11-18T12:00:00.000Z",
+      weekSince: "2026-12-11T12:00:00.000Z",
+    });
   });
 
   it("refuses a token that belongs to someone else", async () => {

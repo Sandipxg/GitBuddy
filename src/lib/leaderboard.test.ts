@@ -53,6 +53,20 @@ describe("fetchBoard", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/leaderboard?limit=50&league=comet", { signal: undefined });
   });
 
+  it("adds week/month period to the request, omits year, and composes with user and league", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ top: [], total: 0 })));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchBoard(50, null, undefined, null, "year");
+    expect(fetchMock).toHaveBeenLastCalledWith("/api/leaderboard?limit=50", { signal: undefined });
+
+    await fetchBoard(50, null, undefined, null, "week");
+    expect(fetchMock).toHaveBeenLastCalledWith("/api/leaderboard?limit=50&period=week", { signal: undefined });
+
+    await fetchBoard(25, "octocat", undefined, "nova", "month");
+    expect(fetchMock).toHaveBeenLastCalledWith("/api/leaderboard?limit=25&user=octocat&league=nova&period=month", { signal: undefined });
+  });
+
   it("preserves movement values returned by the leaderboard API", async () => {
     const board = {
       top: [

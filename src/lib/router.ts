@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { parseLeague, type League } from "../server/scoring";
+import { isPeriod, parseLeague, type League, type Period } from "../server/scoring";
 import { normalizeUsername, parseRepoRef } from "./github";
 
 export type Route =
@@ -7,8 +7,8 @@ export type Route =
   | { name: "landing" }
   /** Sign-in page at `/signin` (public; reads ?next= and ?error=). */
   | { name: "signin" }
-  /** Public live leaderboard at `/leaderboard` (no sign-in); `?league=comet` shows one league. */
-  | { name: "leaderboard"; league?: League }
+  /** Public live leaderboard at `/leaderboard` (no sign-in); `?league=comet` and `?period=week|month` filter it. */
+  | { name: "leaderboard"; league?: League; period?: Period }
   /** Public docs at `/docs`: how ranking, leagues, titles and badges work. */
   | { name: "docs" }
   /** App home at `/app`. */
@@ -65,7 +65,12 @@ export function parseRoute(pathname: string, search = ""): Route {
   if (head === "docs" && !a) return { name: "docs" };
   if (head === "leaderboard" && !a) {
     const league = parseLeague(params.get("league"));
-    return league ? { name: "leaderboard", league } : { name: "leaderboard" };
+    const rawPeriod = (params.get("period") ?? "").trim().toLowerCase();
+    const period = rawPeriod && isPeriod(rawPeriod) && rawPeriod !== "year" ? rawPeriod : null;
+    const route: Extract<Route, { name: "leaderboard" }> = { name: "leaderboard" };
+    if (league) route.league = league;
+    if (period) route.period = period;
+    return route;
   }
   if (head === "analyze" && !b) return { name: "analyze", username: normalizeUsername(a) };
   if (head === "contributions" && !b) return { name: "contributions", username: normalizeUsername(a) };
@@ -99,8 +104,13 @@ export function buildPath(route: Route): string {
       return "/me";
     case "card":
       return `/card/${encodeURIComponent(route.username)}`;
-    case "leaderboard":
-      return route.league ? `/leaderboard?league=${route.league}` : "/leaderboard";
+    case "leaderboard": {
+      const q = [
+        route.league ? `league=${route.league}` : "",
+        route.period && route.period !== "year" ? `period=${route.period}` : "",
+      ].filter(Boolean);
+      return q.length ? `/leaderboard?${q.join("&")}` : "/leaderboard";
+    }
     case "analyze":
       return route.username ? `/analyze/${encodeURIComponent(route.username)}` : "/analyze";
     case "compare":

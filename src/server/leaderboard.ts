@@ -16,7 +16,27 @@
  *    computed when the board is read, from the raw activity stored per user.
  */
 import type { CardPrefs } from "./cardPrefs.js";
-import { rankEntries, tierStates, type ActivityStats, type Badge, type BadgeId, type BadgeTier, type League, type Scored } from "./scoring.js";
+import {
+  pulseForPeriod,
+  rankEntries,
+  tierStates,
+  type ActivityStats,
+  type Badge,
+  type BadgeId,
+  type BadgeTier,
+  type League,
+  type Period,
+  type PeriodActivity,
+  type Scored,
+} from "./scoring.js";
+
+const DAY_MS = 86_400_000;
+
+/** Maximum age of `lastCheckedAt` for an entry to appear on a shorter board (D-030). */
+export const PERIOD_MAX_AGE_MS: Record<"week" | "month", number> = {
+  week: 7 * DAY_MS,
+  month: 30 * DAY_MS,
+};
 
 // GitHub logins: 1–39 letters, digits or single hyphens, not starting or ending with a hyphen.
 // Kept here (not imported from src/lib) so the Vercel function's import graph stays small:
@@ -41,6 +61,10 @@ export interface EntryInput extends ActivityStats {
   displayLogin: string;
   name: string | null;
   avatarUrl: string;
+  week?: PeriodActivity | null;
+  month?: PeriodActivity | null;
+  weekScore?: number | null;
+  monthScore?: number | null;
 }
 
 export interface Entry extends EntryInput {
@@ -117,6 +141,8 @@ export interface FetchedProfile extends ActivityStats {
   login: string;
   name: string | null;
   avatarUrl: string;
+  week?: PeriodActivity | null;
+  month?: PeriodActivity | null;
 }
 
 /** Fetches a user's activity; throws `LeaderboardError` on known failures. */
@@ -240,6 +266,8 @@ export async function checkRank(
   const id = profile.login.toLowerCase();
 
   const before = rankAll(await store.all()).find((e) => e.login === id);
+  const week = profile.week ?? null;
+  const month = profile.month ?? null;
   await store.upsert({
     login: id,
     displayLogin: profile.login,
@@ -253,6 +281,10 @@ export async function checkRank(
     prs: profile.prs,
     reviews: profile.reviews,
     repos: profile.repos,
+    week,
+    month,
+    weekScore: week ? pulseForPeriod(week, "week") : null,
+    monthScore: month ? pulseForPeriod(month, "month") : null,
   });
   const ranked = rankAll(await store.all());
   const entry = ranked.find((e) => e.login === id);
@@ -269,24 +301,41 @@ export async function checkRank(
   };
 }
 
-/** Scores and ranks every entry (score, then tie-breaks). */
-export function rankAll(entries: Entry[]): RankedEntry[] {
-  return rankEntries(entries);
+/** Scores and ranks every eligible entry for `period` (score, then tie-breaks). */
+export function rankAll(entries: Entry[], period: Period = "year", now: Date = new Date()): RankedEntry[] {
+  if (period === "year") return rankEntries(entries, "year");
+  const maxAge = PERIOD_MAX_AGE_MS[period];
+  const nowMs = now.getTime();
+  const eligible = entries.filter((e) => {
+    const stats = period === "week" ? e.week : e.month;
+    if (!stats) return false;
+    const checkedMs = Date.parse(e.lastCheckedAt);
+    return Number.isFinite(checkedMs) && nowMs - checkedMs <= maxAge;
+  });
+  return rankEntries(eligible, period);
 }
 
 /**
  * Public view of the board; with `user`, also that user's entry (null if not ranked).
  * With `league`, `top` holds only that league. Ranks, `total` and `me` stay those of the whole board.
  */
-export async function readBoard(store: Store, limit: number, user?: string, league?: League, today = utcDay()): Promise<Board> {
+export async function readBoard(
+  store: Store,
+  limit: number,
+  user?: string,
+  league?: League,
+  today = utcDay(),
+  period: Period = "year",
+  now: Date = new Date(),
+): Promise<Board> {
   const n = Math.min(50, Math.max(1, Math.floor(limit) || 10));
   const login = user?.toLowerCase();
   const [entries, previous, awards] = await Promise.all([
     store.all(),
-    store.previousRankSnapshots(today),
+    period === "year" ? store.previousRankSnapshots(today) : Promise.resolve([]),
     login ? store.awards(login).catch(historyUnavailable) : undefined,
   ]);
-  const ranked = withRankMovement(rankAll(entries), previous);
+  const ranked = withRankMovement(rankAll(entries, period, now), previous);
   const shown = league ? ranked.filter((e) => e.league === league) : ranked;
   const board: Board = { top: shown.slice(0, n), total: ranked.length };
   if (login) {

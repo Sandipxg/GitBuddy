@@ -3,7 +3,7 @@
 Neon Postgres (project `gitbuddy`, region `aws-us-east-1`, Postgres 17), used only by the live leaderboard ([D-017](./Decisions.md#d-017--live-leaderboard-on-neon-postgres)). Sign-in still needs no database (D-013).
 
 - **Connection:** `DATABASE_URL` (pooled connection string) on Vercel → Production. Accessed over HTTP with `@neondatabase/serverless`.
-- **Migrations:** plain SQL files in [`db/migrations/`](../db/migrations), applied in order. Every statement is idempotent (`create … if not exists`). The repository migrations include `001_leaderboard.sql`, `002_leaderboard_activity.sql`, `003_leaderboard_pulse.sql`, `004_card_prefs.sql`, `005_rank_snapshots.sql`, and `006_badge_awards.sql`.
+- **Migrations:** plain SQL files in [`db/migrations/`](../db/migrations), applied in order. Every statement is idempotent (`create … if not exists`). The repository migrations include `001_leaderboard.sql`, `002_leaderboard_activity.sql`, `003_leaderboard_pulse.sql`, `004_card_prefs.sql`, `005_rank_snapshots.sql`, `006_badge_awards.sql`, and `007_leaderboard_periods.sql`.
 
 ## Schema
 
@@ -22,6 +22,22 @@ erDiagram
     int prs "last 12 months"
     int reviews "last 12 months"
     int repos "committed to, last 12 months"
+    real week_score "nullable, 7-day Pulse (007)"
+    int week_active_days "nullable, 0..7 (007)"
+    int week_longest_streak "nullable, 7d (007)"
+    int week_contributions "nullable, 7d (007)"
+    int week_commits "nullable, 7d (007)"
+    int week_prs "nullable, 7d (007)"
+    int week_reviews "nullable, 7d (007)"
+    int week_repos "nullable, 7d (007)"
+    real month_score "nullable, 30-day Pulse (007)"
+    int month_active_days "nullable, 0..30 (007)"
+    int month_longest_streak "nullable, 30d (007)"
+    int month_contributions "nullable, 30d (007)"
+    int month_commits "nullable, 30d (007)"
+    int month_prs "nullable, 30d (007)"
+    int month_reviews "nullable, 30d (007)"
+    int month_repos "nullable, 30d (007)"
     int checks "times this account checked its rank"
     timestamptz first_checked_at "tie-breaker"
     timestamptz last_checked_at
@@ -62,25 +78,25 @@ erDiagram
 
 ## Ranking: GitBuddy Pulse
 
-In `src/server/scoring.ts` ([D-018](./Decisions.md#d-018--gitbuddy-pulse-leagues-and-badges)). Everything covers the last 12 months. On every read the server loads all entries and:
+In `src/server/scoring.ts` ([D-018](./Decisions.md#d-018--gitbuddy-pulse-leagues-and-badges), [D-030](./Decisions.md#d-030--weekly-and-monthly-leaderboard-boards)). Boards exist for `year` (last 12 months, default), `month` (last 30 days) and `week` (last 7 days). On every read the server loads all entries, filters out stale rows for shorter boards (`last_checked_at` older than 7 days for `week`, 30 days for `month`), and computes:
 
 1. **Pulse (0–100):** six parts, each worth `points × value / (value + half)`.
 
-   | Part | Points | Half value |
-   |---|---|---|
-   | Regularity (active weeks) | 25 | 10 |
-   | Pull requests | 25 | 25 |
-   | Commits | 20 | 300 |
-   | Reviews | 10 | 15 |
-   | Repositories | 10 | 8 |
-   | Longest streak (days) | 10 | 14 |
+   | Part | Points | `year` half | `month` (30d) half | `week` (7d) half |
+   |---|---|---|---|---|
+   | Regularity (`activeWeeks` on year, `activeDays` on month/week) | 25 | 10 | 8 | 3 |
+   | Pull requests | 25 | 25 | 3 | 1 |
+   | Commits | 20 | 300 | 30 | 10 |
+   | Reviews | 10 | 15 | 2 | 1 |
+   | Repositories | 10 | 8 | 3 | 2 |
+   | Longest streak (days) | 10 | 14 | 5 | 3 |
 
    Pulse is absolute: it doesn't depend on anyone else on the board.
 2. **Rank:** Pulse desc, then contributions desc, then who joined first, then login.
 3. **League:** Spark 0, Flame 15, Blaze 30, Comet 50, Nova 65, Supernova 80.
-4. **Level and title:** level = `floor(sqrt(contributions / 10)) + 1`. Titles (D-022): Newcomer (1), Apprentice (2), Contributor (4), Builder (7), Veteran (11), Expert (15), Legend (20+).
+4. **Level and title:** level = `floor(sqrt(contributions / 10)) + 1` (always from 12-month contributions). Titles (D-022): Newcomer (1), Apprentice (2), Contributor (4), Builder (7), Veteran (11), Expert (15), Legend (20+).
 5. **Join order:** position by `first_checked_at` (1 = first to join), for the Founding 100 badge.
-6. **Badges (10 families, D-022, D-023):** each shows the highest tier earned: Bronze, Silver, Gold or Legendary. Highest tier first, then family order.
+6. **Badges (10 families, D-022, D-023):** each shows the highest tier earned: Bronze, Silver, Gold or Legendary. Highest tier first, then family order. On `week` and `month` boards, **Top of the board** reflects the rank on the active period's board, while the other 9 families remain based on 12-month / global stats.
 
 | Badge | Icon | Bronze | Silver | Gold | Legendary |
 |---|---|---|---|---|---|
@@ -99,7 +115,7 @@ Thresholds were set from the real board on 2026-12-28 (median: 17 PRs, 334 commi
 
 Reading all rows is fine for thousands of entries; past that, cache the ranked board or precompute it on a schedule.
 
-Migrations 002 and 003 each cleared the board, because the stored activity changed meaning; users re-check to rejoin.
+Migrations 002 and 003 each cleared the board, because the stored activity changed meaning; migration 007 is **additive** and keeps all existing rows valid for `year` (with `week_*` / `month_*` nullable until a user re-checks).
 
 
 ## `card_prefs` (D-028)

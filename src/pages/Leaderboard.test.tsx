@@ -244,6 +244,41 @@ describe("LeaderboardPage", () => {
     }
   });
 
+  it("switches periods and composes period with league filter in the URL", async () => {
+    const weekTop = entry({ login: "maya-dev", displayLogin: "maya-dev", name: "Maya Lin", rank: 1, score: 66.6, league: "nova" });
+    const fetchMock = vi.fn(async (url: string) => {
+      const params = new URL(url, "https://gitbuddy.test").searchParams;
+      const period = params.get("period") ?? "year";
+      const league = params.get("league");
+      if (period === "week" && (!league || league === "nova")) {
+        return new Response(JSON.stringify({ top: [weekTop], total: 1 }));
+      }
+      return new Response(JSON.stringify({ top: [], total: 0 }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    window.history.replaceState(null, "", "/leaderboard");
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LeaderboardPage />
+      </QueryClientProvider>,
+    );
+
+    const tabs = within(screen.getByRole("tablist", { name: "Leaderboard timeframe" }));
+    expect(tabs.getByRole("tab", { name: "Year" })).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(tabs.getByRole("tab", { name: "Week" }));
+    expect(window.location.search).toBe("?period=week");
+    expect(await screen.findByRole("link", { name: /^Rank 1: Maya Lin/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Nova" }));
+    expect(window.location.search).toBe("?league=nova&period=week");
+    expect(await screen.findByRole("link", { name: /^Rank 1: Maya Lin/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Spark" }));
+    expect(window.location.search).toBe("?league=spark&period=week");
+    expect(await screen.findByText("No one is in the Spark league on this week's board right now.")).toBeInTheDocument();
+  });
+
   it("loads the rows after Try again", async () => {
     // Three failures: the page retries twice before showing the error.
     const fail = async () => new Response("{}", { status: 500 });

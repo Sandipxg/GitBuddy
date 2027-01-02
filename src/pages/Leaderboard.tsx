@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ExternalLink, Flame, Loader2, Medal as MedalIcon, Radio, Trophy, UserRound } from "lucide-react";
 import { Medal, Shape } from "../components/leaderboard/Medal";
@@ -20,13 +20,76 @@ import {
   LEAGUE_ICONS,
   LEAGUE_LABELS,
   LEAGUES,
+  PERIODS,
   TIER_NAMES,
   type CheckResult,
   type League,
+  type Period,
   type RankedEntry,
 } from "../lib/leaderboard";
 
 const LIMIT = 50;
+
+const PERIOD_META: Record<Period, { label: string; short: string; emptyBoard: string; rankBoard: string }> = {
+  week: {
+    label: "Week",
+    short: "7d",
+    emptyBoard: "No one has checked in for the last 7 days yet. Check your rank to start this week's board.",
+    rankBoard: "this week's board",
+  },
+  month: {
+    label: "Month",
+    short: "30d",
+    emptyBoard: "No one has checked in for the last 30 days yet. Check your rank to start this month's board.",
+    rankBoard: "this month's board",
+  },
+  year: {
+    label: "Year",
+    short: "12m",
+    emptyBoard: "No one is on the board yet. Check your rank and be the first.",
+    rankBoard: "the GitBuddy board",
+  },
+};
+
+function PeriodTabs({ period, onChange }: { period: Period; onChange: (next: Period) => void }) {
+  const refs = useRef<Record<Period, HTMLButtonElement | null>>({ week: null, month: null, year: null });
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const idx = PERIODS.indexOf(period);
+    let nextIdx: number | null = null;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % PERIODS.length;
+    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + PERIODS.length) % PERIODS.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = PERIODS.length - 1;
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const next = PERIODS[nextIdx];
+    onChange(next);
+    refs.current[next]?.focus();
+  };
+
+  return (
+    <div className="lb-periods" role="tablist" aria-label="Leaderboard timeframe" onKeyDown={onKeyDown}>
+      {PERIODS.map((p) => (
+        <button
+          key={p}
+          ref={(el) => {
+            refs.current[p] = el;
+          }}
+          type="button"
+          role="tab"
+          id={`lb-tab-${p}`}
+          aria-selected={period === p}
+          aria-controls="lb-board-panel"
+          tabIndex={period === p ? 0 : -1}
+          onClick={() => onChange(p)}
+        >
+          {PERIOD_META[p].label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function avatar(url: string, size = 80): string {
   return url + (url.includes("?") ? "&" : "?") + `s=${size}`;
@@ -149,7 +212,7 @@ function GuideLink({ children }: { children: ReactNode }) {
   );
 }
 
-function LeagueFilter({ league }: { league: League | null }) {
+function LeagueFilter({ league, period }: { league: League | null; period: Period }) {
   return (
     <div className="lb-filter" role="group" aria-label="Filter by league">
       {[null, ...LEAGUES].map((l) => (
@@ -158,7 +221,12 @@ function LeagueFilter({ league }: { league: League | null }) {
           type="button"
           className="chip"
           aria-pressed={league === l}
-          onClick={() => navigate({ name: "leaderboard", league: l ?? undefined }, { replace: true, scroll: false })}
+          onClick={() =>
+            navigate(
+              { name: "leaderboard", league: l ?? undefined, period: period === "year" ? undefined : period },
+              { replace: true, scroll: false },
+            )
+          }
         >
           {l ? LEAGUE_LABELS[l] : "All"}
         </button>
@@ -263,6 +331,7 @@ export default function LeaderboardPage() {
   const qc = useQueryClient();
   const route = useRoute();
   const league = (route.name === "leaderboard" && route.league) || null;
+  const period: Period = (route.name === "leaderboard" && route.period) || "year";
   useDocumentTitle(league ? `${LEAGUE_LABELS[league]} league · Leaderboard` : "Leaderboard");
   const { data: session, error: sessionError } = authClient.useSession();
   // Sessions from before the login fix carry no GitHub login; they still count as signed in.
@@ -273,6 +342,12 @@ export default function LeaderboardPage() {
   const [localError, setLocalError] = useState<LeaderboardApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
+  const selectPeriod = (next: Period) => {
+    navigate(
+      { name: "leaderboard", league: league ?? undefined, period: next === "year" ? undefined : next },
+      { replace: true, scroll: false },
+    );
+  };
   // Signed-in users see their own username in the field.
   const [prefilled, setPrefilled] = useState<string | null>(null);
   if (login && prefilled !== login) {
@@ -282,9 +357,9 @@ export default function LeaderboardPage() {
 
   const meLogin = login?.toLowerCase() ?? null;
   const board = useQuery({
-    queryKey: ["leaderboard", LIMIT, meLogin, league],
-    queryFn: ({ signal }) => fetchBoard(LIMIT, meLogin, signal, league),
-    // Going back to a league loads it again, instead of showing its old rows as live.
+    queryKey: ["leaderboard", LIMIT, meLogin, league, period],
+    queryFn: ({ signal }) => fetchBoard(LIMIT, meLogin, signal, league, period),
+    // Going back to a league or period loads it again, instead of showing its old rows as live.
     staleTime: 0,
     refetchInterval: 20_000,
     refetchIntervalInBackground: false,
@@ -292,9 +367,13 @@ export default function LeaderboardPage() {
     retry: (n, e) => !(e instanceof LeaderboardApiError && e.status === 503) && n < 2,
   });
 
-  // Your entry and the total don't depend on the league: keep them while another one loads or fails.
-  const [latest, setLatest] = useState(board.data);
-  if (board.data && board.data !== latest) setLatest(board.data);
+  // Your entry and the total don't depend on the league: keep them while another league loads or fails.
+  // Reset when switching periods so a yearly rank doesn't show on week/month before that board loads.
+  const [latest, setLatest] = useState<{ period: Period; data: typeof board.data }>({ period, data: board.data });
+  if (latest.period !== period || (board.data && board.data !== latest.data)) {
+    setLatest({ period, data: board.data });
+  }
+  const latestData = latest.period === period ? latest.data : undefined;
 
   const check = useMutation({
     mutationFn: ({ username, dev = false }: { username: string; dev?: boolean }) => checkMyRank(username, dev),
@@ -325,8 +404,12 @@ export default function LeaderboardPage() {
   const me = result?.entry.login ?? login?.toLowerCase() ?? null;
   const top = board.data?.top ?? [];
   const meInTop = !!me && top.some((e) => e.login === me);
-  // Freshest first: the board (refreshes every 20 s), then the last check.
-  const myEntry = (me && top.find((e) => e.login === me)) || (latest?.me?.login === me && latest?.me) || result?.entry || null;
+  // Freshest first: the board (refreshes every 20 s), then the last check (year only).
+  const myEntry =
+    (me && top.find((e) => e.login === me)) ||
+    (latestData?.me?.login === me && latestData?.me) ||
+    (period === "year" ? result?.entry : null) ||
+    null;
   // Below a league's rows, your own row belongs only if you are in that league.
   const showMine = !!myEntry && !meInTop && (!league || myEntry.league === league);
   const notConfigured = board.error instanceof LeaderboardApiError && board.error.status === 503;
@@ -478,39 +561,44 @@ export default function LeaderboardPage() {
               Top {LIMIT}
               {league && ` in ${LEAGUE_LABELS[league]}`}
             </h2>
+            <PeriodTabs period={period} onChange={selectPeriod} />
             <span className="lb-live">
               <Radio size={14} aria-hidden /> Live
-              {latest && <> · {formatNumber(latest.total)} developers</>}
+              {latestData && <> · {formatNumber(latestData.total)} developers</>}
               {board.dataUpdatedAt > 0 && <> · updated {formatRelative(new Date(board.dataUpdatedAt).toISOString())}</>}
             </span>
           </div>
-          <LeagueFilter league={league} />
+          <LeagueFilter league={league} period={period} />
 
-          {board.isPending ? (
-            <ol className="lb-list" aria-busy="true">
-              {Array.from({ length: 6 }, (_, i) => (
-                <li key={i}>
-                  <span className="lb-skel lb-skel--row" />
-                </li>
-              ))}
-            </ol>
-          ) : notConfigured ? (
-            <p className="lb-empty">The leaderboard isn't set up on this deployment yet.</p>
-          ) : board.isError ? (
-            <div className="lb-empty">
-              <p>Couldn't load the leaderboard. It'll retry in a few seconds.</p>
-              <button type="button" className="btn btn--sm" disabled={board.isFetching} onClick={() => void board.refetch()}>
-                {board.isFetching && <Loader2 className="spin" size={14} aria-hidden />}
-                Try again
-              </button>
-            </div>
-          ) : top.length === 0 && league ? (
-            <p className="lb-empty">No one is in the {LEAGUE_LABELS[league]} league right now.</p>
-          ) : top.length === 0 ? (
-            <p className="lb-empty">No one is on the board yet. Check your rank and be the first.</p>
-          ) : (
-            <BoardRows top={top} mine={showMine ? myEntry : null} me={me} league={league} />
-          )}
+          <div id="lb-board-panel" role="tabpanel" aria-labelledby={`lb-tab-${period}`}>
+            {board.isPending ? (
+              <ol className="lb-list" aria-busy="true">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <li key={i}>
+                    <span className="lb-skel lb-skel--row" />
+                  </li>
+                ))}
+              </ol>
+            ) : notConfigured ? (
+              <p className="lb-empty">The leaderboard isn't set up on this deployment yet.</p>
+            ) : board.isError ? (
+              <div className="lb-empty">
+                <p>Couldn't load the leaderboard. It'll retry in a few seconds.</p>
+                <button type="button" className="btn btn--sm" disabled={board.isFetching} onClick={() => void board.refetch()}>
+                  {board.isFetching && <Loader2 className="spin" size={14} aria-hidden />}
+                  Try again
+                </button>
+              </div>
+            ) : top.length === 0 && league ? (
+              <p className="lb-empty">
+                No one is in the {LEAGUE_LABELS[league]} league{period !== "year" ? ` on ${PERIOD_META[period].rankBoard}` : ""} right now.
+              </p>
+            ) : top.length === 0 ? (
+              <p className="lb-empty">{PERIOD_META[period].emptyBoard}</p>
+            ) : (
+              <BoardRows top={top} mine={showMine ? myEntry : null} me={me} league={league} />
+            )}
+          </div>
         </section>
         </div>
       </main>

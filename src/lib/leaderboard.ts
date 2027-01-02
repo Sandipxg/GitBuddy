@@ -1,5 +1,5 @@
 import type { BadgeAward, Board, CheckResult, RankedEntry, RankedEntryWithMovement } from "../server/leaderboard";
-import type { League } from "../server/scoring";
+import type { League, Period } from "../server/scoring";
 import { authClient } from "./authClient";
 
 export {
@@ -10,17 +10,19 @@ export {
   LEAGUE_BLURBS,
   LEAGUE_ICONS,
   LEVEL_TITLES,
+  PERIODS,
   PULSE_PARTS,
   BADGE_FAMILIES,
   TIER_NAMES,
   badgeProgress,
   contributionsForLevel,
+  isPeriod,
   nextLeague,
   pulseBreakdown,
   tierStates,
 } from "../server/scoring";
 export type { TierState } from "../server/scoring";
-export type { Badge, BadgeFamily, BadgeIcon, BadgeId, BadgeProgress, BadgeTier, League, PulsePart } from "../server/scoring";
+export type { Badge, BadgeFamily, BadgeIcon, BadgeId, BadgeProgress, BadgeTier, League, Period, PulsePart } from "../server/scoring";
 export type { BadgeAward, Board, CheckResult, RankedEntry, RankedEntryWithMovement };
 
 export const SITE_URL = "https://gitbuddy-project.vercel.app";
@@ -56,8 +58,18 @@ async function parse<T>(res: Response): Promise<T> {
   return body as T;
 }
 
-export async function fetchBoard(limit = 50, user?: string | null, signal?: AbortSignal, league?: League | null): Promise<Board> {
-  const q = `limit=${limit}${user ? `&user=${encodeURIComponent(user)}` : ""}${league ? `&league=${league}` : ""}`;
+export async function fetchBoard(
+  limit = 50,
+  user?: string | null,
+  signal?: AbortSignal,
+  league?: League | null,
+  period: Period = "year",
+): Promise<Board> {
+  const q =
+    `limit=${limit}` +
+    `${user ? `&user=${encodeURIComponent(user)}` : ""}` +
+    `${league ? `&league=${league}` : ""}` +
+    `${period !== "year" ? `&period=${period}` : ""}`;
   return parse<Board>(await fetch(`/api/leaderboard?${q}`, { signal }));
 }
 

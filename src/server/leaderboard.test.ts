@@ -267,6 +267,46 @@ describe("ranking", () => {
     expect((await readBoard(store, 0)).top).toHaveLength(10);
     expect((await readBoard(store, 3)).top[0]).toMatchObject({ login: "u59", rank: 1 });
   });
+
+  it("enforces 7-day and 30-day stale-row boundaries on week and month boards", async () => {
+    const DAY = 24 * HOUR;
+    const now = Date.UTC(2026, 11, 1, 12, 0, 0);
+    const store = new MemoryStore(() => now);
+    const period = (n: number) => ({ activeDays: n, longestStreak: n, contributions: n * 5, commits: n * 4, prs: n, reviews: 1, repos: 1 });
+
+    // Legacy row (no week/month snapshot) stays on year, excluded from week/month.
+    await store.upsert({ login: "legacy", displayLogin: "legacy", name: null, avatarUrl: "x", ...activity(20) });
+    // Fresh row checked at t = 0.
+    await store.upsert({
+      login: "alice",
+      displayLogin: "alice",
+      name: null,
+      avatarUrl: "x",
+      ...activity(10),
+      week: period(4),
+      month: period(12),
+    });
+
+    // At exact 7-day boundary: included on week and month.
+    const at7d = new Date(now + 7 * DAY);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "week", at7d)).top.map((e) => e.login)).toEqual(["alice"]);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "week", at7d)).me?.login).toBe("alice");
+
+    // 1 ms past 7 days: excluded from week, still included on month and year.
+    const past7d = new Date(now + 7 * DAY + 1);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "week", past7d)).top).toEqual([]);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "week", past7d)).me).toBeNull();
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "month", past7d)).top.map((e) => e.login)).toEqual(["alice"]);
+
+    // At exact 30-day boundary: included on month.
+    const at30d = new Date(now + 30 * DAY);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "month", at30d)).top.map((e) => e.login)).toEqual(["alice"]);
+
+    // 1 ms past 30 days: excluded from month, still on year alongside legacy.
+    const past30d = new Date(now + 30 * DAY + 1);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "month", past30d)).top).toEqual([]);
+    expect((await readBoard(store, 10, "alice", undefined, undefined, "year", past30d)).top.map((e) => e.login)).toEqual(["legacy", "alice"]);
+  });
 });
 
 describe("rank movement", () => {

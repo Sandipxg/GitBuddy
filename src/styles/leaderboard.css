@@ -2259,3 +2259,68 @@ html[data-theme="dark"] .me-social--x:hover {
 .me-cardpanel__head {
   flex-wrap: wrap;
 }
+
+/* ----------------------------------------------------- period tabs (D-029) */
+.lb-board__head {
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin-bottom: 0.85rem;
+}
+.lb-live {
+  margin-left: auto;
+}
+.lb-periods {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.lb-periods button {
+  padding: 0.28rem 0.65rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.lb-periods button:hover {
+  color: var(--text);
+}
+.lb-periods button[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--brand-text);
+}
+.lb-periods button:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+@media (max-width: 760px) {
+  .lb-live {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+  .lb-periods {
+    margin-left: auto;
+  }
+}
+@media (max-width: 560px) {
+  .lb-live {
+    flex-basis: auto;
+    margin-left: auto;
+  }
+  .lb-periods {
+    order: 3;
+    margin-left: 0;
+    width: 100%;
+  }
+  .lb-periods button {
+    flex: 1;
+    min-height: 2.25rem;
+  }
+}

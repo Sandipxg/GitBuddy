@@ -84,4 +84,17 @@ describe("leaderboard route", () => {
     expect(parseRoute("/leaderboard", "?league=gold")).toEqual({ name: "leaderboard" });
     expect(buildPath({ name: "leaderboard", league: "comet" })).toBe("/leaderboard?league=comet");
   });
+
+  it("parses and builds period params and composes them with league", () => {
+    expect(parseRoute("/leaderboard", "?period=week")).toEqual({ name: "leaderboard", period: "week" });
+    expect(parseRoute("/leaderboard", "?period=MONTH")).toEqual({ name: "leaderboard", period: "month" });
+    expect(parseRoute("/leaderboard", "?period=year")).toEqual({ name: "leaderboard" });
+    expect(parseRoute("/leaderboard", "?period=quarter")).toEqual({ name: "leaderboard" });
+    expect(parseRoute("/leaderboard", "?league=Nova&period=week")).toEqual({ name: "leaderboard", league: "nova", period: "week" });
+
+    expect(buildPath({ name: "leaderboard", period: "year" })).toBe("/leaderboard");
+    expect(buildPath({ name: "leaderboard", period: "week" })).toBe("/leaderboard?period=week");
+    expect(buildPath({ name: "leaderboard", league: "nova", period: "month" })).toBe("/leaderboard?league=nova&period=month");
+    expect(buildPath({ name: "leaderboard", league: "nova", period: "year" })).toBe("/leaderboard?league=nova");
+  });
 });

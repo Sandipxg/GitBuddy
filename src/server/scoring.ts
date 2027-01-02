@@ -12,6 +12,13 @@
  * depends on who else is on the board.
  */
 
+export const PERIODS = ["week", "month", "year"] as const;
+export type Period = (typeof PERIODS)[number];
+
+export function isPeriod(value: string): value is Period {
+  return value === "week" || value === "month" || value === "year";
+}
+
 export interface ActivityStats {
   /** Weeks (of the last 52) with at least one contribution. */
   activeWeeks: number;
@@ -27,15 +34,28 @@ export interface ActivityStats {
   repos: number;
 }
 
-interface Part {
+/** Raw activity snapshot for a shorter board window (last 7 or 30 days). */
+export interface PeriodActivity {
+  /** Days in the window with at least one contribution. */
+  activeDays: number;
+  /** Longest run of consecutive contribution days within the window. */
+  longestStreak: number;
+  contributions: number;
+  commits: number;
+  prs: number;
+  reviews: number;
+  repos: number;
+}
+
+interface Part<T = ActivityStats> {
   label: string;
   points: number;
   half: number;
-  value: (s: ActivityStats) => number;
+  value: (s: T) => number;
 }
 
-/** The six parts of Pulse. Points add up to 100. */
-export const PULSE_PARTS: Part[] = [
+/** The six parts of yearly Pulse. Points add up to 100. */
+export const PULSE_PARTS: Part<ActivityStats>[] = [
   { label: "Regularity", points: 25, half: 10, value: (s) => s.activeWeeks },
   { label: "Pull requests", points: 25, half: 25, value: (s) => s.prs },
   { label: "Commits", points: 20, half: 300, value: (s) => s.commits },
@@ -43,6 +63,31 @@ export const PULSE_PARTS: Part[] = [
   { label: "Repositories", points: 10, half: 8, value: (s) => s.repos },
   { label: "Streak", points: 10, half: 14, value: (s) => s.longestStreak },
 ];
+
+/** Period-specific Pulse parts (D-020). Every period sums to 100. */
+export const PULSE_PARTS_BY_PERIOD: {
+  year: Part<ActivityStats>[];
+  month: Part<PeriodActivity>[];
+  week: Part<PeriodActivity>[];
+} = {
+  year: PULSE_PARTS,
+  month: [
+    { label: "Regularity", points: 25, half: 8, value: (s) => s.activeDays },
+    { label: "Pull requests", points: 25, half: 3, value: (s) => s.prs },
+    { label: "Commits", points: 20, half: 30, value: (s) => s.commits },
+    { label: "Reviews", points: 10, half: 2, value: (s) => s.reviews },
+    { label: "Repositories", points: 10, half: 3, value: (s) => s.repos },
+    { label: "Streak", points: 10, half: 5, value: (s) => s.longestStreak },
+  ],
+  week: [
+    { label: "Regularity", points: 25, half: 3, value: (s) => s.activeDays },
+    { label: "Pull requests", points: 25, half: 1, value: (s) => s.prs },
+    { label: "Commits", points: 20, half: 10, value: (s) => s.commits },
+    { label: "Reviews", points: 10, half: 1, value: (s) => s.reviews },
+    { label: "Repositories", points: 10, half: 2, value: (s) => s.repos },
+    { label: "Streak", points: 10, half: 3, value: (s) => s.longestStreak },
+  ],
+};
 
 const clean = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
 
@@ -52,10 +97,19 @@ export function saturate(value: number, half: number): number {
   return v / (v + half);
 }
 
-/** Pulse, 0–100, one decimal. */
-export function pulse(stats: ActivityStats): number {
-  const total = PULSE_PARTS.reduce((sum, p) => sum + p.points * saturate(p.value(stats), p.half), 0);
+function sumPulse<T>(stats: T, parts: Part<T>[]): number {
+  const total = parts.reduce((sum, p) => sum + p.points * saturate(p.value(stats), p.half), 0);
   return Math.round(total * 10) / 10;
+}
+
+/** Yearly Pulse, 0–100, one decimal. */
+export function pulse(stats: ActivityStats): number {
+  return sumPulse(stats, PULSE_PARTS);
+}
+
+/** Period Pulse (week or month), 0–100, one decimal. */
+export function pulseForPeriod(stats: PeriodActivity, period: "week" | "month"): number {
+  return sumPulse(stats, PULSE_PARTS_BY_PERIOD[period]);
 }
 
 // ── Leagues ──────────────────────────────────────────────────────────────
@@ -283,6 +337,12 @@ export const BADGE_FAMILIES: readonly BadgeFamily[] = [
   },
 ];
 
+const RANK_BADGE_BOARD: Record<Period, string> = {
+  week: "this week's board",
+  month: "this month's board",
+  year: "the GitBuddy board",
+};
+
 const meets = (f: BadgeFamily, v: number, t: number) => (f.lowerIsBetter ? v > 0 && v <= t : v >= t);
 
 /** Tier of a family's threshold at `index` (single-threshold badges are gold). */
@@ -301,8 +361,11 @@ export interface BadgeProgress {
   progress: number;
 }
 
-function describe(f: BadgeFamily, t: number): string {
-  if (f.id === "rank") return t === 1 ? "Number 1 on the GitBuddy board" : `In the top ${t} of the GitBuddy board`;
+function describe(f: BadgeFamily, t: number, period: Period = "year"): string {
+  if (f.id === "rank") {
+    const board = RANK_BADGE_BOARD[period];
+    return t === 1 ? `Number 1 on ${board}` : `In the top ${t} of ${board}`;
+  }
   if (f.id === "founder") return "One of the first 100 developers on the GitBuddy board";
   if (f.id === "on-fire") return `Contributing ${t}+ days in a row, right now`;
   if (f.id === "streak") return `Contributed ${t} days in a row (last 12 months)`;
@@ -310,14 +373,14 @@ function describe(f: BadgeFamily, t: number): string {
   return `${n(t)}+ ${f.unit} in the last 12 months`;
 }
 
-export function badgeProgress(c: BadgeContext): BadgeProgress[] {
+export function badgeProgress(c: BadgeContext, period: Period = "year"): BadgeProgress[] {
   return BADGE_FAMILIES.map((f) => {
     const value = f.value(c);
     let earned: Badge | null = null;
     let nextIndex = 0;
     for (const [i, t] of f.thresholds.entries()) {
       if (value !== null && meets(f, value, t)) {
-        earned = { id: f.id, tier: tierAt(f, i), label: f.label(t), description: describe(f, t), icon: f.icon };
+        earned = { id: f.id, tier: tierAt(f, i), label: f.label(t), description: describe(f, t, period), icon: f.icon };
         nextIndex = i + 1;
       }
     }
@@ -363,8 +426,8 @@ export function tierStates(c: BadgeContext): { family: BadgeFamily; value: numbe
 }
 
 /** Earned badges (the highest tier of each family), gold first, then family order. */
-export function badgesFor(stats: ActivityStats, rank: number | null, joinOrder: number | null = null): Badge[] {
-  return badgeProgress({ stats, rank, joinOrder })
+export function badgesFor(stats: ActivityStats, rank: number | null, joinOrder: number | null = null, period: Period = "year"): Badge[] {
+  return badgeProgress({ stats, rank, joinOrder }, period)
     .map((p) => p.earned)
     .filter((b): b is Badge => b !== null)
     .sort((a, b) => b.tier - a.tier);
@@ -409,31 +472,90 @@ export interface Scored {
   /** Order in which this developer joined the board (1 = first). */
   joinOrder: number;
   badges: Badge[];
+  /** Active days in the window for week/month boards (null on year). */
+  activeDays?: number | null;
 }
 
 /**
  * Ranks a board: Pulse desc, then contributions desc, then whoever joined
  * first, then login. Returns new objects in rank order.
+ *
+ * For `week` and `month`, entries must already carry the period snapshot;
+ * score, league, rank and displayed activity totals reflect the active period,
+ * while `level` and milestone badges stay based on 12-month stats (D-020).
  */
-export function rankEntries<T extends ActivityStats & { login: string; firstCheckedAt: string }>(entries: T[]): (T & Scored)[] {
+export function rankEntries<
+  T extends ActivityStats & {
+    login: string;
+    firstCheckedAt: string;
+    week?: PeriodActivity | null;
+    month?: PeriodActivity | null;
+  },
+>(entries: T[], period: Period = "year"): (T & Scored)[] {
   const joined = new Map(
     [...entries]
       .sort((a, b) => a.firstCheckedAt.localeCompare(b.firstCheckedAt) || a.login.localeCompare(b.login))
       .map((e, i) => [e.login, i + 1]),
   );
+
+  if (period === "year") {
+    return entries
+      .map((e) => ({ ...e, score: pulse(e), activeDays: null }))
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          b.contributions - a.contributions ||
+          a.firstCheckedAt.localeCompare(b.firstCheckedAt) ||
+          a.login.localeCompare(b.login),
+      )
+      .map((e, i) => {
+        const level = levelFor(e.contributions);
+        const joinOrder = joined.get(e.login) ?? i + 1;
+        return {
+          ...e,
+          league: leagueFor(e.score),
+          level,
+          title: titleFor(level),
+          rank: i + 1,
+          joinOrder,
+          badges: badgesFor(e, i + 1, joinOrder, "year"),
+        };
+      });
+  }
+
   return entries
-    .map((e) => ({ ...e, score: pulse(e) }))
+    .flatMap((e) => {
+      const p = period === "week" ? e.week : e.month;
+      if (!p) return [];
+      return [{ entry: e, periodStats: p, score: pulseForPeriod(p, period) }];
+    })
     .sort(
       (a, b) =>
         b.score - a.score ||
-        b.contributions - a.contributions ||
-        a.firstCheckedAt.localeCompare(b.firstCheckedAt) ||
-        a.login.localeCompare(b.login),
+        b.periodStats.contributions - a.periodStats.contributions ||
+        a.entry.firstCheckedAt.localeCompare(b.entry.firstCheckedAt) ||
+        a.entry.login.localeCompare(b.entry.login),
     )
-    .map((e, i) => {
-      const level = levelFor(e.contributions);
-      const joinOrder = joined.get(e.login) ?? i + 1;
-      return { ...e, league: leagueFor(e.score), level, title: titleFor(level), rank: i + 1, joinOrder, badges: badgesFor(e, i + 1, joinOrder) };
+    .map(({ entry, periodStats, score }, i) => {
+      const level = levelFor(entry.contributions);
+      const joinOrder = joined.get(entry.login) ?? i + 1;
+      return {
+        ...entry,
+        longestStreak: periodStats.longestStreak,
+        contributions: periodStats.contributions,
+        commits: periodStats.commits,
+        prs: periodStats.prs,
+        reviews: periodStats.reviews,
+        repos: periodStats.repos,
+        activeDays: periodStats.activeDays,
+        score,
+        league: leagueFor(score),
+        level,
+        title: titleFor(level),
+        rank: i + 1,
+        joinOrder,
+        badges: badgesFor(entry, i + 1, joinOrder, period),
+      };
     });
 }
 
@@ -446,6 +568,16 @@ export interface CalendarDay {
 
 const DAY = 86_400_000;
 const dayNumber = (date: string) => Math.round(Date.parse(`${date}T00:00:00Z`) / DAY);
+
+/** Slices calendar days to the last `windowDays` UTC dates ending at `now` (inclusive). */
+export function sliceCalendarDays(days: CalendarDay[], windowDays: number, now: Date = new Date()): CalendarDay[] {
+  const today = dayNumber(now.toISOString().slice(0, 10));
+  const start = today - (windowDays - 1);
+  return days.filter((d) => {
+    const n = dayNumber(d.date);
+    return n >= start && n <= today;
+  });
+}
 
 /** Longest run of consecutive days with count > 0. */
 export function longestStreak(days: CalendarDay[]): number {
