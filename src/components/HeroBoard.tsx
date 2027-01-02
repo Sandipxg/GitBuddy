@@ -88,10 +88,12 @@ export default function HeroBoard() {
 
       <div className="hb-me">
         {me ? (
-          <ol className="hb-list">
-            <Row entry={me} me />
+          <>
+            <ol className="hb-list">
+              <Row entry={me} me />
+            </ol>
             {gap !== null && <p className="hb-gap">{gap.toFixed(1)} Pulse to the podium</p>}
-          </ol>
+          </>
         ) : (
           <a className="hb-cta" href="/leaderboard" onClick={onNavClick({ name: "leaderboard" })}>
             <span className="hb-rank hb-rank--you">?</span>

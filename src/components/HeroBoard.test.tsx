@@ -109,7 +109,13 @@ describe("HeroBoard", () => {
     renderBoard();
 
     const row = (await screen.findByText("You")).closest("li")!;
+    const myList = row.closest("ol")!;
+    const gap = await screen.findByText("7.5 Pulse to the podium");
+
     expect(within(row).getByText("5")).toBeInTheDocument();
-    expect(screen.getByText("7.5 Pulse to the podium")).toBeInTheDocument();
+    expect(myList).toContainElement(row);
+    expect(Array.from(myList.children).every((child) => child.tagName === "LI")).toBe(true);
+    expect(gap.previousElementSibling).toBe(myList);
+    expect(gap.parentElement).toHaveClass("hb-me");
   });
   });

@@ -707,7 +707,7 @@ html[data-theme="dark"] .hb-row.is-me .hb-rank {
   color: var(--pl-orange-text);
 }
 .hb-gap {
-  margin: 0.4rem 0 0 0.85rem;
+  margin: 0.9rem 0 0 0.85rem;
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-subtle);
